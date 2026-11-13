@@ -1,0 +1,115 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                  String        @id @default(uuid())
+  memberId            String        @unique // e.g. ACS-2026-0001
+  fullName            String
+  phone               String        @unique
+  email               String?
+  passwordHash        String
+  gender              String        @default("male") // "male" | "female"
+  proxyMemberId       String?       // For female members via male relative
+  role                String        @default("MEMBER") // "MEMBER" | "MANAGER" | "ADMIN"
+  fundType            String        @default("INVESTMENT") // "SAVINGS" | "INVESTMENT"
+  activeShares        Int           @default(1)
+  monthlyCommitment   Float         @default(1000) // activeShares * 1000
+  passbookNumber      String?       @unique
+  passbookFeePaid     Boolean       @default(false)
+  joinedDate          DateTime      @default(now())
+  status              String        @default("ACTIVE") // "PENDING" | "ACTIVE" | "SUSPENDED" | "WITHDRAWN"
+
+  payments            Payment[]     @relation("MemberPayments")
+  passbookEntries     PassbookEntry[]
+  profitCredits       MemberProfitCredit[]
+  verifiedPayments    Payment[]     @relation("AdminVerifier")
+  executedDistributions ProfitDistribution[] @relation("AdminDistributor")
+
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+}
+
+model Payment {
+  id                  String        @id @default(uuid())
+  memberId            String
+  member              User          @relation("MemberPayments", fields: [memberId], references: [id])
+  installmentMonth    String        // "YYYY-MM"
+  amount              Float
+  paymentType         String        @default("MONTHLY_INSTALLMENT") // "MONTHLY_INSTALLMENT" | "ADVANCE" | "PASSBOOK_FEE"
+  paymentMethod       String        // "BKASH" | "NAGAD" | "ROCKET" | "BANK_TRANSFER" | "CASH"
+  transactionId       String?
+  senderAccount       String?
+  slipImageUrl        String?
+  submittedAt         DateTime      @default(now())
+  status              String        @default("PENDING") // "PENDING" | "VERIFIED" | "REJECTED"
+  verifiedById        String?
+  verifiedBy          User?         @relation("AdminVerifier", fields: [verifiedById], references: [id])
+  verifiedAt          DateTime?
+  rejectionReason     String?
+
+  passbookEntry       PassbookEntry?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+}
+
+model PassbookEntry {
+  id                  String        @id @default(uuid())
+  memberId            String
+  member              User          @relation(fields: [memberId], references: [id])
+  paymentId           String?       @unique
+  payment             Payment?      @relation(fields: [paymentId], references: [id])
+  entryDate           DateTime      @default(now())
+  particulars         String        // e.g. "নভেম্বর ২০২৬ কিস্তি জমা"
+  depositAmount       Float         @default(0)
+  withdrawalAmount    Float         @default(0)
+  runningBalance      Float
+  signatureHash       String        // Verification stamp hash
+  createdAt           DateTime      @default(now())
+}
+
+model BusinessInvestment {
+  id                  String        @id @default(uuid())
+  title               String        // e.g. "মুরাবাহা কৃষি পণ্য ক্রয়-বিক্রয় #১০১"
+  mode                String        // "MUDARABA" | "MUSHARAKA" | "MURABAHA" | "MUAJJAL" | "SALAM" | "ISTISNA" | "IJARAH"
+  description         String?
+  capitalInvested     Float
+  startDate           DateTime
+  expectedMaturity    DateTime?
+  status              String        @default("ACTIVE") // "ACTIVE" | "COMPLETED"
+  realizedRevenue     Float         @default(0)
+  realizedProfit      Float         @default(0)
+  createdAt           DateTime      @default(now())
+}
+
+model ProfitDistribution {
+  id                  String        @id @default(uuid())
+  cycleName           String        // e.g. "Q3 2026 Halal Profit Distribution"
+  cycleEndDate        DateTime
+  totalGrossProfit    Float
+  devFundCut40        Float         // 40%
+  distributablePool60 Float         // 60%
+  totalEligibleShares Int
+  profitPerShare      Float
+  executedById        String
+  executedBy          User          @relation("AdminDistributor", fields: [executedById], references: [id])
+  executedAt          DateTime      @default(now())
+
+  credits             MemberProfitCredit[]
+}
+
+model MemberProfitCredit {
+  id                  String        @id @default(uuid())
+  distributionId      String
+  distribution        ProfitDistribution @relation(fields: [distributionId], references: [id])
+  memberId            String
+  member              User          @relation(fields: [memberId], references: [id])
+  shareCount          Int
+  profitAmount        Float
+  creditedAt          DateTime      @default(now())
+}
