@@ -470,15 +470,10 @@ export default function MemberDashboard() {
         </main>
       ) : (
         <main className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
-          {/* Header Title Row */}
-          <div className="mb-6">
-            <h1 className="text-2xl text-acs-emerald-950 sm:text-3xl">
-              {view === "overview" ? "আপনার অ্যাকাউন্টের বিবরণ" : views.find((item) => item.id === view)?.label}
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              {view === "overview" ? "সঞ্চয়, চলতি কিস্তি ও লেনদেনের বিস্তারিত তথ্য" : member.fullName}
-            </p>
-          </div>
+          {/* Accessible screen-reader heading */}
+          <h1 className="sr-only">
+            {view === "overview" ? "আপনার অ্যাকাউন্টের বিবরণ" : views.find((item) => item.id === view)?.label} - {member.fullName}
+          </h1>
 
           {/* NID Verification Alert */}
           {member.status === "PENDING" && (
@@ -533,124 +528,155 @@ export default function MemberDashboard() {
           {view === "overview" && (
             <div className="space-y-6">
               {/* Top Row: Passbook Cover Card + Current Month Window */}
-              <div className="grid gap-5 lg:grid-cols-[1.18fr_.82fr] items-start">
-                {/* Passbook Cover Card */}
-                <section className="rounded-xl border border-acs-emerald-900 bg-acs-emerald-950 p-6 text-white shadow-sm sm:p-7">
-                  {/* Top Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <BookOpen className="h-4 w-4 text-acs-gold-400" aria-hidden="true" />
-                      <span className="text-xs font-medium tracking-wide text-acs-emerald-100">
-                        আল-ইফাদা ডিজিটাল পাসবই
-                      </span>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 rounded border border-acs-gold-600/40 bg-acs-gold-500/10 px-2.5 py-0.5 text-xs text-acs-gold-300">
-                      <FileText className="h-3 w-3 text-acs-gold-400" aria-hidden="true" />
-                      পাসবই নং {member.passbookNumber ?? "অপেক্ষমাণ"}
-                    </span>
-                  </div>
-
+              <div className="grid gap-5 lg:grid-cols-[1.18fr_.82fr] items-stretch">
+                {/* Passbook Savings Card */}
+                <section className="rounded-xl border border-acs-emerald-900 bg-acs-emerald-950 p-6 text-white shadow-sm sm:p-7 flex flex-col justify-between">
                   {/* Balance Display */}
-                  <div className="mt-5">
-                    <div className="flex items-center gap-1.5 text-xs text-acs-emerald-200">
-                      <Wallet className="h-3.5 w-3.5 text-acs-gold-400" aria-hidden="true" />
+                  <div>
+                    <div className="flex items-center gap-2 text-sm text-acs-emerald-200">
+                      <Wallet className="h-4 w-4 text-acs-gold-400" aria-hidden="true" />
                       <span>আপনার মোট সঞ্চয় স্থিতি</span>
                     </div>
-                    <p className="mt-1 break-words font-english text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                    <p className="mt-2 break-words font-english text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl">
                       {formatBDT(metrics.totalAccumulatedSavings)}
                     </p>
                   </div>
 
                   {/* Micro-Stats Grid */}
-                  <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3">
-                      <span className="flex items-center gap-1 text-[11px] text-acs-emerald-200">
-                        <Shield className="h-3 w-3 text-acs-gold-400" aria-hidden="true" />
-                        ফান্ডের ধরন
+                  <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="rounded-xl border border-white/15 bg-white/[0.06] p-3.5 sm:p-4">
+                      <span className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-acs-emerald-100">
+                        <Shield className="h-4 w-4 shrink-0 text-acs-gold-400" aria-hidden="true" />
+                        <span>ফান্ডের ধরন</span>
                       </span>
-                      <p className="mt-1 text-xs font-medium text-white sm:text-sm">
+                      <p className="mt-2 text-sm sm:text-base font-semibold text-white">
                         {member.fundType === "INVESTMENT" ? "ইনভেস্টমেন্ট ফান্ড" : "সেভিংস ফান্ড"}
                       </p>
                     </div>
 
-                    <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3">
-                      <span className="flex items-center gap-1 text-[11px] text-acs-emerald-200">
-                        <Layers className="h-3 w-3 text-acs-gold-400" aria-hidden="true" />
-                        শেয়ার সংখ্যা
+                    <div className="rounded-xl border border-white/15 bg-white/[0.06] p-3.5 sm:p-4">
+                      <span className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-acs-emerald-100">
+                        <Layers className="h-4 w-4 shrink-0 text-acs-gold-400" aria-hidden="true" />
+                        <span>শেয়ার সংখ্যা</span>
                       </span>
-                      <p className="mt-1 text-xs font-medium text-white sm:text-sm">
+                      <p className="mt-2 text-sm sm:text-base font-semibold text-white">
                         {toBengaliNumerals(member.activeShares)}টি শেয়ার
                       </p>
                     </div>
 
-                    <div className="col-span-2 rounded-lg border border-white/10 bg-white/[0.04] p-3 sm:col-span-1">
+                    <div className="rounded-xl border border-white/15 bg-white/[0.06] p-3.5 sm:p-4">
                       {member.fundType === "INVESTMENT" ? (
                         <>
-                          <span className="flex items-center gap-1 text-[11px] text-acs-emerald-200">
-                            <TrendingUp className="h-3 w-3 text-acs-gold-400" aria-hidden="true" />
-                            অর্জিত মুনাফা
+                          <span className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-acs-emerald-100">
+                            <TrendingUp className="h-4 w-4 shrink-0 text-acs-gold-400" aria-hidden="true" />
+                            <span>অর্জিত মুনাফা</span>
                           </span>
-                          <p className="mt-1 font-english text-xs font-semibold text-acs-gold-300 sm:text-sm">
+                          <p className="mt-2 font-english text-sm sm:text-base font-bold text-acs-gold-300">
                             {formatBDT(metrics.totalProfitEarned)}
                           </p>
                         </>
                       ) : (
                         <>
-                          <span className="flex items-center gap-1 text-[11px] text-acs-emerald-200">
-                            <CreditCard className="h-3 w-3 text-acs-gold-400" aria-hidden="true" />
-                            মাসিক কিস্তি
+                          <span className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-acs-emerald-100">
+                            <CreditCard className="h-4 w-4 shrink-0 text-acs-gold-400" aria-hidden="true" />
+                            <span>মাসিক কিস্তি</span>
                           </span>
-                          <p className="mt-1 font-english text-xs font-semibold text-white sm:text-sm">
+                          <p className="mt-2 font-english text-sm sm:text-base font-bold text-white">
                             {formatBDT(member.monthlyCommitment)}
                           </p>
                         </>
                       )}
                     </div>
                   </div>
-
-                  {/* Bottom Strip */}
-                  <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-3 text-xs">
-                    <span className="flex items-center gap-1 text-acs-emerald-200">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                      <span>হিসাব হালনাগাদ ও সংরক্ষিত</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => changeView("passbook")}
-                      className="inline-flex items-center gap-1 text-acs-gold-300 transition-colors hover:text-white"
-                    >
-                      <span>সম্পূর্ণ পাসবই</span>
-                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                    </button>
-                  </div>
                 </section>
 
-                {/* Current Month Window Card */}
-                <section className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h2 className="text-xl text-acs-emerald-950">চলতি মাসের কিস্তি ({currentMonth})</h2>
-                    <StatusBadge status={metrics.currentMonthStatus} />
+                {/* Current Month Window Card (Modernized & Professional) */}
+                <section className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-7">
+                  <div>
+                    {/* Header: Title + Status Badge */}
+                    <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-acs-emerald-100 bg-acs-emerald-50 text-acs-emerald-800">
+                          <Calendar className="h-5 w-5" aria-hidden="true" />
+                        </div>
+                        <div>
+                          <h2 className="text-base font-semibold text-slate-900 leading-tight">চলতি মাসের কিস্তি</h2>
+                          <p className="mt-0.5 text-xs text-slate-500">{currentMonth}</p>
+                        </div>
+                      </div>
+                      <StatusBadge status={metrics.currentMonthStatus} />
+                    </div>
+
+                    {/* Elevated Amount & Status Display Panel */}
+                    <div
+                      className={`mt-4 rounded-xl border p-4 sm:p-5 ${
+                        metrics.currentMonthStatus === "PAID"
+                          ? "border-emerald-200 bg-emerald-50/60"
+                          : metrics.currentMonthStatus === "PENDING"
+                          ? "border-amber-200 bg-amber-50/60"
+                          : metrics.currentMonthStatus === "REJECTED"
+                          ? "border-red-200 bg-red-50/60"
+                          : "border-slate-200 bg-slate-50/80"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-slate-600">
+                          {metrics.currentMonthStatus === "PAID"
+                            ? "পরিশোধিত কিস্তির পরিমাণ"
+                            : metrics.currentMonthStatus === "PENDING"
+                            ? "যাচাইাধীন কিস্তির পরিমাণ"
+                            : "নির্ধারিত কিস্তির পরিমাণ"}
+                        </span>
+                        <span className="text-xs font-medium text-slate-500">
+                          {toBengaliNumerals(member.activeShares)}টি শেয়ার
+                        </span>
+                      </div>
+
+                      <p className="mt-1.5 font-english text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+                        {formatBDT(member.monthlyCommitment)}
+                      </p>
+
+                      <div className="mt-3 flex items-start gap-2 border-t border-slate-200/60 pt-3 text-xs sm:text-sm leading-relaxed">
+                        {metrics.currentMonthStatus === "PAID" ? (
+                          <>
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" aria-hidden="true" />
+                            <span className="font-medium text-emerald-900">
+                              এই মাসের কিস্তি সফলভাবে জমা হয়েছে এবং পাসবইয়ে যোগ হয়েছে।
+                            </span>
+                          </>
+                        ) : metrics.currentMonthStatus === "PENDING" ? (
+                          <>
+                            <Clock className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" aria-hidden="true" />
+                            <span className="font-medium text-amber-900">
+                              কিস্তির তথ্য পাঠানো হয়েছে। অফিস থেকে দ্রুত যাচাই করে অনুমোদন দেওয়া হবে।
+                            </span>
+                          </>
+                        ) : metrics.currentMonthStatus === "REJECTED" ? (
+                          <>
+                            <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" aria-hidden="true" />
+                            <span className="font-medium text-red-900">
+                              আপনার পাঠানো তথ্যটি গ্রহণ করা হয়নি। বিস্তারিত দেখতে লেনদেনের ইতিহাসে যান।
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <Clock className="h-4 w-4 shrink-0 text-slate-500 mt-0.5" aria-hidden="true" />
+                            <span className="text-slate-700">
+                              এই মাসের কিস্তি এখনও জমা দেওয়া হয়নি। প্রতি মাসের ১ থেকে ১০ তারিখের মধ্যে পরিশোধ করুন।
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <div className="my-4">
-                    <p className="font-english text-3xl font-bold text-acs-emerald-950 sm:text-4xl">
-                      {formatBDT(member.monthlyCommitment)}
-                    </p>
-                    <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                      {metrics.currentMonthStatus === "PAID"
-                        ? "এই মাসের কিস্তি সফলভাবে জমা হয়েছে এবং পাসবইয়ে যোগ হয়েছে।"
-                        : metrics.currentMonthStatus === "PENDING"
-                        ? "কিস্তির তথ্য পাঠানো হয়েছে। অফিস থেকে যাচাই করে অনুমোদন দেওয়া হবে।"
-                        : metrics.currentMonthStatus === "REJECTED"
-                        ? "আপনার পাঠানো তথ্যটি গ্রহণ করা হয়নি। কারণ দেখতে লেনদেনের ইতিহাসে যান।"
-                        : "এই মাসের কিস্তি এখনও জমা দেওয়া হয়নি। ১ থেকে ১০ তারিখের মধ্যে পরিশোধ করুন।"}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+
+                  {/* Footer Meta & Actions */}
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                     <span className="flex items-center gap-1.5 text-xs text-slate-500">
                       <Clock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                       <span>জমার সময়: প্রতি মাসের ১ থেকে ১০ তারিখ</span>
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-3">
                       {metrics.currentMonthStatus !== "PAID" && member.status === "ACTIVE" && (
                         <Button type="button" variant="primary" size="sm" onClick={() => changeView("payments")}>
                           কিস্তি জমা দিন
@@ -659,7 +685,7 @@ export default function MemberDashboard() {
                       <button
                         type="button"
                         onClick={() => changeView("payments")}
-                        className="text-xs font-semibold text-acs-emerald-800 hover:underline"
+                        className="text-xs font-semibold text-acs-emerald-800 hover:text-acs-emerald-950 hover:underline"
                       >
                         লেনদেনের ইতিহাস
                       </button>
