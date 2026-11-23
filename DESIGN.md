@@ -60,18 +60,22 @@
 
 ---
 
-## 3. Typography System (Authentic Bengali Heritage)
+## 3. Typography System (Authentic Bengali Heritage + Modern Latin Pairing)
 
-ACS is built for Bangladeshi cooperative members and ethical partners. Typography strictly honors Bengali script aesthetic with zero generic AI default fonts.
+ACS is built for Bangladeshi cooperative members and ethical partners. Typography harmonizes authentic Bengali script heritage with a high-performance modern English font so customer data, transaction hashes, member IDs, emails, and English names render crisply without awkward or distorted legacy glyphs.
 
-- **Heading Font**: `Shohid Shafkat Samir` (`var(--font-heading)`)
-  - Dedicated institutional display font for all headings (`h1` through `h6`), banners, and prominent titles.
-  - Dignified, traditional Bengali calligraphic structure with strong horizontal harmony.
-- **Body & Paragraph Font**: `Kalpurush` (`var(--font-body)`)
-  - High legibility, smooth glyph rendering for all paragraphs, labels, buttons, navigation, and inputs.
-- **Monospace Font Prohibition**:
+- **English & Latin Font**: `Inter` (`var(--font-english)`)
+  - Crisp, modern neo-grotesque sans-serif loaded via Next.js Font.
+  - Automatically renders all Latin letters (A–Z, a–z), alphanumeric customer information, emails, phone numbers, and transaction IDs with perfect kerning and vertical proportion.
+- **Bengali Heading Font**: `Shohid Shafkat Samir` (`var(--font-heading)`)
+  - Dedicated institutional display font for all Bengali headings (`h1` through `h6`), banners, and prominent titles.
+  - Dignified calligraphic structure with `unicode-range: U+0980-09FF, U+200C-200D, U+25CC`.
+- **Bengali Body & Paragraph Font**: `Kalpurush` (`var(--font-body)`)
+  - Smooth, highly legible glyph rendering for Bengali paragraphs, labels, buttons, navigation, and inputs.
+  - Constrained via `unicode-range: U+0980-09FF, U+200C-200D, U+25CC` so English text seamlessly uses `Inter`.
+- **Monospace Font Prohibition (R-46)**:
   - ❌ **NO MONOSPACE FONTS**: Monospaced fonts (`font-mono`, Courier, JetBrains Mono, etc.) are strictly prohibited across the entire project.
-  - ✅ All financial figures, ledger tables, passbook codes, account numbers, and currency values ($$\text{৳}$$) are rendered using the paragraph font (`Kalpurush`).
+  - ✅ All financial figures, ledger tables, passbook codes, account numbers, and currency values ($$\text{৳}$$) are rendered using the clean institutional sans-serif stack (`Inter` for Latin/numerals, `Kalpurush` for Bengali script & currency mark).
 - **Scale & Weights**:
   - `Display / Hero Title`: `36px - 72px` (Font weight 400 / Regular, Line height `1.38` via `--hero-h1-line-height` to prevent Bengali conjunct clipping)
   - `H2 / Section Title`: `28px - 36px` (Font weight 800 / ExtraBold, Line height `1.3` via `--heading-line-height`)

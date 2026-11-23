@@ -5,7 +5,7 @@ import { getAuthenticatedUser } from "@/lib/auth";
 export async function POST(request: Request) {
   try {
     const admin = await getAuthenticatedUser(request);
-    if (!admin || admin.role !== "ADMIN") {
+    if (!admin || admin.role !== "ADMIN" || admin.status !== "ACTIVE") {
       return NextResponse.json(
         { error: "শুধুমাত্র পরিচালনা পর্ষদ ও চেয়ারম্যান লভ্যাংশ বণ্টন কার্যকর করতে পারেন।" },
         { status: 403 }

@@ -62,7 +62,9 @@ export default function AdminPage() {
   const router = useRouter();
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
   const [pendingQueue, setPendingQueue] = useState<PendingPayment[]>([]);
-  const [activeTab, setActiveTab] = useState<"verification" | "profit" | "members">("verification");
+  const [activeTab, setActiveTab] = useState<"verification" | "profit">("verification");
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   // Profit Distribution Engine State
   const [cycleName, setCycleName] = useState("Q4 2026 ব্যবসায়িক লভ্যাংশ বণ্টন");
@@ -79,9 +81,12 @@ export default function AdminPage() {
         return;
       }
       const data = await res.json();
-      if (data.success) setMetrics(data.metrics);
+      if (!res.ok) throw new Error(data.error || "অ্যাডমিন তথ্য লোড করা যায়নি।");
+      if (data.success) {
+        setMetrics(data.metrics);
+      }
     } catch (e) {
-      console.error(e);
+      setLoadError(e instanceof Error ? e.message : "অ্যাডমিন তথ্য লোড করা যায়নি।");
     }
   };
 
@@ -101,9 +106,14 @@ export default function AdminPage() {
   }, []);
 
   const handleLogout = async () => {
-    await fetch("/api/v1/auth/logout", { method: "POST" });
-    localStorage.removeItem("acs_token");
-    router.push("/");
+    setLogoutError(null);
+    try {
+      const response = await fetch("/api/v1/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error();
+      router.replace("/login");
+    } catch {
+      setLogoutError("লগআউট করা যায়নি। আবার চেষ্টা করুন।");
+    }
   };
 
   const handleVerify = async (paymentId: string) => {
@@ -181,6 +191,14 @@ export default function AdminPage() {
   };
 
   if (!metrics) {
+    if (loadError) return (
+      <main className="mx-auto max-w-xl px-5 py-20">
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-900">
+          <p>{loadError}</p>
+          <Button type="button" onClick={() => { setLoadError(null); void loadMetrics(); }} className="mt-4">আবার চেষ্টা করুন</Button>
+        </div>
+      </main>
+    );
     return (
       <div className="min-h-screen bg-acs-paper flex items-center justify-center">
         <div className="text-center flex flex-col items-center gap-3">
@@ -229,6 +247,7 @@ export default function AdminPage() {
           </div>
         </div>
       </header>
+      {logoutError && <p role="alert" className="mx-auto w-full max-w-7xl px-4 pt-3 text-red-800">{logoutError}</p>}
 
       {/* Main Admin Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full space-y-8">
@@ -264,7 +283,7 @@ export default function AdminPage() {
         </div>
 
         {/* ADMIN SECTION TABS */}
-        <div className="flex border-b border-slate-200 gap-4 text-sm font-semibold">
+        <div className="flex overflow-x-auto border-b border-slate-200 gap-4 text-sm font-semibold">
           <button
             onClick={() => setActiveTab("verification")}
             className={`pb-3 px-2 border-b-2 flex items-center gap-2 cursor-pointer ${

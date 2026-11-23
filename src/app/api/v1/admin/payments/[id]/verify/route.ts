@@ -8,7 +8,7 @@ export async function POST(
 ) {
   try {
     const admin = await getAuthenticatedUser(request);
-    if (!admin || (admin.role !== "ADMIN" && admin.role !== "MANAGER")) {
+    if (!admin || admin.status !== "ACTIVE" || (admin.role !== "ADMIN" && admin.role !== "MANAGER")) {
       return NextResponse.json({ error: "অননুমোদিত অ্যাক্সেস।" }, { status: 403 });
     }
 

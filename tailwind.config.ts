@@ -37,11 +37,12 @@ const config: Config = {
         },
       },
       fontFamily: {
-        heading: ["var(--font-heading)", "serif"],
-        body: ["var(--font-body)", "sans-serif"],
-        bengali: ["var(--font-body)", "sans-serif"],
-        sans: ["var(--font-body)", "sans-serif"],
-        mono: ["var(--font-body)", "sans-serif"], // strictly replaced by paragraph font (Kalpurush)
+        heading: ["var(--font-inter)", "var(--font-shohid)", "'Shohid Shafkat Samir'", "serif"],
+        body: ["var(--font-inter)", "var(--font-kalpurush)", "'Kalpurush'", "sans-serif"],
+        english: ["var(--font-inter)", "system-ui", "-apple-system", "sans-serif"],
+        bengali: ["var(--font-kalpurush)", "'Kalpurush'", "sans-serif"],
+        sans: ["var(--font-inter)", "var(--font-kalpurush)", "'Kalpurush'", "sans-serif"],
+        mono: ["var(--font-inter)", "sans-serif"], // strictly replaced by Inter, no monospace font (R-46)
       },
       fontSize: {
         xs: ["1rem", { lineHeight: "1.5" }],

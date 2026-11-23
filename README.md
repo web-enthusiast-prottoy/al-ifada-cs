@@ -30,7 +30,7 @@ An authentic, Shariah-compliant Islamic cooperative savings and halal investment
 # 1. Install dependencies
 npm install
 
-# 2. Initialize and seed SQLite database
+# 2. Initialize a fresh local SQLite database
 npx prisma db push
 node prisma/seed.js
 
@@ -40,6 +40,8 @@ npm run start
 # Server runs on http://localhost:3000
 ```
 
+For an existing database, skip the seed command and run `npm run db:migrate-ids` once to convert legacy member and passbook numbers without deleting records.
+
 ---
 
 ## 📱 Multi-Platform Architecture (Web + Upcoming Mobile App)
@@ -47,21 +49,22 @@ npm run start
 The backend is built **API-first** under `/api/v1` to ensure that both the Web application and the upcoming Mobile App (React Native / Expo) communicate with the exact same database, business logic, and authentication engine.
 
 ### Authentication Strategy
-- **Web App**: Uses secure `HttpOnly` session cookies (`acs_auth_token`).
+- **Web App**: Uses an `HttpOnly` session cookie (`acs_token`); the browser does not store the token in local storage.
 - **Mobile App**: Uses standard `Authorization: Bearer <JWT_TOKEN>` header (the login endpoint returns `{ success: true, token, user }`).
 
 ### REST API Endpoints (`/api/v1`)
 
 #### Authentication
 - `POST /api/v1/auth/login`: Authenticate with phone & password.
-- `POST /api/v1/auth/logout`: Invalidate session.
-- `POST /api/v1/auth/register`: Submit membership application.
+- `POST /api/v1/auth/logout`: Clear the web session cookie.
+- `POST /api/v1/auth/register`: Create a member account and sign in immediately. New accounts can view the dashboard with unverified ID status.
 
 #### Member Services
 - `GET /api/v1/member/dashboard`: Member profile, active shares, installment status, Qard al-Hasan eligibility.
-- `GET /api/v1/member/passbook`: Full cryptographically signed digital passbook records and running balances.
+- `POST /api/v1/member/nid`: Accepts NID number and date of birth for an official verification check. Returns 503 without changing account status until an Election Commission-approved integration is connected.
+- `GET /api/v1/member/passbook`: Verified digital passbook records and running balances.
 - `GET /api/v1/member/payments`: Member payment history.
-- `POST /api/v1/member/payments`: Submit installment payment (bKash, Nagad, Rocket, Bank Transfer, or Cash) with TrxID.
+- `POST /api/v1/member/payments`: Verified members submit payment method, installment month, amount, and transaction reference for admin review. No destination account is published in the portal.
 - `GET /api/v1/member/returns`: Halal profit history and Return on Spent analytics.
 
 #### Admin Command Panel
@@ -74,6 +77,10 @@ The backend is built **API-first** under `/api/v1` to ensure that both the Web a
 ---
 
 ## ⚖️ Shariah Economic Governance
+
+Member numbers use `ACS` + application year + four-digit sequence, for example `ACS20260001`. Passbook numbers are digit-only, zero-padded strings such as `0001`.
+
+New registrations have `PENDING` status for NID verification, but can view their dashboard immediately. `ACTIVE` members can submit deposit references. The old manual member-approval endpoint has been removed. ACS must obtain authorized NID verification access and its provider documentation before the NID endpoint can check an identity and activate a new member. Never treat a submitted NID number alone as a verified identity.
 
 ### 1. Two-Fund Segregation
 - **ACS Savings Fund (সেভিংস ফান্ড)**: Pure capital preservation (Amanah). 0% interest, 0% profit, maximum 7 working days withdrawal guarantee.
@@ -100,4 +107,4 @@ When net gross profit is realized from commercial trading ventures:
 | **Investment Member (3 Shares)** | `01811111111` | `member123` | `/member` |
 | **Savings Member (1 Share)** | `01922222222` | `member123` | `/member` |
 
-*(Convenient one-click demo login buttons are also provided on the `/login` screen).*
+These seeded credentials are for local testing only; the login screen does not display them.

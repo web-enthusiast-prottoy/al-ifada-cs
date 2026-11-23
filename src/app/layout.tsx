@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { Inter } from "next/font/google";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 const shohidShafkatSamir = localFont({
   src: [
@@ -15,8 +22,14 @@ const shohidShafkatSamir = localFont({
       style: "italic",
     },
   ],
-  variable: "--font-heading",
+  variable: "--font-shohid",
   display: "swap",
+  declarations: [
+    {
+      prop: "unicode-range",
+      value: "U+0980-09FF, U+200C-200D, U+25CC",
+    },
+  ],
 });
 
 const kalpurush = localFont({
@@ -27,8 +40,14 @@ const kalpurush = localFont({
       style: "normal",
     },
   ],
-  variable: "--font-body",
+  variable: "--font-kalpurush",
   display: "swap",
+  declarations: [
+    {
+      prop: "unicode-range",
+      value: "U+0980-09FF, U+200C-200D, U+25CC",
+    },
+  ],
 });
 
 export const metadata: Metadata = {
@@ -47,7 +66,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="bn" className={`${shohidShafkatSamir.variable} ${kalpurush.variable}`}>
+    <html lang="bn" className={`${inter.variable} ${shohidShafkatSamir.variable} ${kalpurush.variable}`}>
       <body className="min-h-screen flex flex-col font-body text-acs-slate-900 bg-acs-paper antialiased">
         {children}
       </body>

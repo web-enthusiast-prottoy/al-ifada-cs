@@ -1,10 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock, Phone, ArrowLeft, ShieldCheck, UserCheck } from "lucide-react";
+import {
+  Lock,
+  Phone,
+  ArrowLeft,
+  ShieldCheck,
+  Eye,
+  EyeOff,
+  HelpCircle,
+  X,
+  CheckCircle2,
+  AlertCircle,
+  FileCheck2,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
@@ -12,154 +24,336 @@ export default function LoginPage() {
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showHelpModal, setShowHelpModal] = useState(false);
+  const helpModalRef = useRef<HTMLDivElement>(null);
+
+  // Load saved phone if rememberMe was previously set
+  useEffect(() => {
+    const savedPhone = localStorage.getItem("acs_saved_phone");
+    if (savedPhone) {
+      setPhone(savedPhone);
+      setRememberMe(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!showHelpModal) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const buttons = Array.from(helpModalRef.current?.querySelectorAll("button") ?? []);
+    buttons[0]?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowHelpModal(false);
+      if (event.key !== "Tab" || buttons.length === 0) return;
+      if (event.shiftKey && document.activeElement === buttons[0]) {
+        event.preventDefault();
+        buttons[buttons.length - 1].focus();
+      } else if (!event.shiftKey && document.activeElement === buttons[buttons.length - 1]) {
+        event.preventDefault();
+        buttons[0].focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      previous?.focus();
+    };
+  }, [showHelpModal]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    const cleanPhone = phone.trim();
+    if (!cleanPhone) {
+      setError("অনুগ্রহ করে আপনার মোবাইল নম্বর প্রদান করুন।");
+      return;
+    }
+
+    if (!password) {
+      setError("অনুগ্রহ করে অ্যাকাউন্টের পাসওয়ার্ড প্রদান করুন।");
+      return;
+    }
+
     setIsLoading(true);
 
     try {
       const res = await fetch("/api/v1/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, password }),
+        body: JSON.stringify({ phone: cleanPhone, password }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || "লগইন ব্যর্থ হয়েছে।");
+        throw new Error(data.error || "লগইন ব্যর্থ হয়েছে। মোবাইল নম্বর ও পাসওয়ার্ড যাচাই করুন।");
       }
 
-      // Store mobile token in localStorage as well for client reference
-      if (data.token) {
-        localStorage.setItem("acs_token", data.token);
+      // Handle remember me
+      if (rememberMe) {
+        localStorage.setItem("acs_saved_phone", cleanPhone);
+      } else {
+        localStorage.removeItem("acs_saved_phone");
       }
 
       // Route based on role
       if (data.user?.role === "ADMIN" || data.user?.role === "MANAGER") {
-        router.push("/admin");
+        router.replace("/admin");
       } else {
-        router.push("/member");
+        router.replace("/member");
       }
     } catch (err: unknown) {
       if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError("একটি অপ্রত্যাশিত ত্রুটি ঘটেছে।");
+        setError("সার্ভারে সংযোগে সমস্যা হয়েছে। কিছুক্ষণ পর পুনরায় চেষ্টা করুন।");
       }
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleQuickDemo = (demoPhone: string, demoPass: string) => {
-    setPhone(demoPhone);
-    setPassword(demoPass);
-  };
-
   return (
-    <div className="min-h-screen bg-acs-paper flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md px-4">
-        {/* Back Link */}
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-acs-emerald-800 mb-6 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>মূল ওয়েবসাইটে ফিরে যান</span>
-        </Link>
+    <div className="min-h-screen bg-acs-paper flex flex-col lg:grid lg:grid-cols-12">
+      {/* Left Institutional & Shariah Credibility Panel (Desktop) */}
+      <div className="hidden lg:flex lg:col-span-5 bg-acs-emerald-950 text-white flex-col justify-between p-12 relative border-r border-acs-emerald-900">
+        <div>
+          {/* Back to Home Link */}
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-sm font-medium text-emerald-200/80 hover:text-white transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>মূল ওয়েবসাইটে ফিরে যান</span>
+          </Link>
 
-        {/* Logo and Header */}
-        <div className="text-center">
-          <div className="relative w-20 h-20 mx-auto rounded-full overflow-hidden border-2 border-acs-gold-500 shadow-md mb-3">
-            <Image
-              src="/brand/acs_logo.jpg"
-              alt="ACS লোগো"
-              fill
-              sizes="80px"
-              className="object-cover"
-              priority
-            />
+          {/* Emblem & Title */}
+          <div className="mt-12">
+            <div className="relative w-20 h-20 rounded-full overflow-hidden border-2 border-acs-gold-500 shadow-md mb-5 bg-white">
+              <Image
+                src="/brand/acs_logo.jpg"
+                alt="ACS Emblem"
+                fill
+                sizes="80px"
+                className="object-cover"
+                priority
+              />
+            </div>
+
+            <p className="font-heading text-3xl font-normal text-white tracking-tight leading-snug">
+              আল - ইফাদা কো-অপারেটিভ সেভিংস
+            </p>
+            <p className="text-sm font-medium text-acs-gold-400 mt-1">
+              সঞ্চয় • সহযোগিতা • সমৃদ্ধি
+            </p>
+            <p className="text-xs text-emerald-200/70 mt-3 italic border-l-2 border-acs-gold-500 pl-3">
+              &quot;সঞ্চয় আজ সমৃদ্ধ আগামীর জন্য&quot;
+            </p>
           </div>
-          <h1 className="text-2xl font-normal text-acs-slate-900 tracking-tight">
-            আল-ইফাদা পোর্টাল লগইন
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            সদস্য ড্যাশবোর্ড ও পরিচালনা পর্ষদ অ্যাডমিন প্যানেল
-          </p>
+
+          {/* Institutional Trust Pillars */}
+          <div className="mt-12 space-y-4">
+            <div className="flex items-start gap-3 bg-acs-emerald-900/60 p-4 rounded-xl border border-emerald-800/60">
+              <ShieldCheck className="w-5 h-5 text-acs-gold-400 flex-shrink-0 mt-0.5" />
+              <div>
+                <h2 className="text-sm font-bold text-white">১০০% সুদমুক্ত ও শরীয়াহসম্মত</h2>
+                <p className="text-xs text-emerald-100/75 mt-0.5 leading-relaxed">
+                  মুদারাবা ও মুশারাকা মূলনীতিতে পরিচালিত হালাল ব্যবসায়িক লাভ বণ্টন ও আমানত সংরক্ষণ।
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3 bg-acs-emerald-900/60 p-4 rounded-xl border border-emerald-800/60">
+              <FileCheck2 className="w-5 h-5 text-acs-gold-400 flex-shrink-0 mt-0.5" />
+              <div>
+                <h2 className="text-sm font-bold text-white">ডিজিটাল পাস-বই ও তাৎক্ষণিক রসিদ</h2>
+                <p className="text-xs text-emerald-100/75 mt-0.5 leading-relaxed">
+                  যাচাইকৃত কিস্তি ও চলতি স্থিতি ডিজিটাল পাস-বইয়ে দেখুন।
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3 bg-acs-emerald-900/60 p-4 rounded-xl border border-emerald-800/60">
+              <CheckCircle2 className="w-5 h-5 text-acs-gold-400 flex-shrink-0 mt-0.5" />
+              <div>
+                <h2 className="text-sm font-bold text-white">নিয়মিত সঞ্চয় শৃঙ্খলা</h2>
+                <p className="text-xs text-emerald-100/75 mt-0.5 leading-relaxed">
+                  প্রতি ইংরেজি মাসের ১ থেকে ১০ তারিখের মধ্যে সহজ ডিজিটাল কিস্তি জমাদান ব্যবস্থা।
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Card Form */}
-        <div className="mt-8 bg-white py-8 px-6 shadow-sm rounded-2xl border border-slate-200 sm:px-10">
+        {/* Bottom Institutional Info */}
+        <div className="pt-8 border-t border-emerald-900/80 text-xs text-emerald-300/60">
+          <p>© ২০২৬ আল-ইফাদা কো-অপারেটিভ সেভিংস (এসিএস)। সর্বস্বত্ব সংরক্ষিত।</p>
+        </div>
+      </div>
+
+      {/* Right Column: Authentication Card */}
+      <div className="flex-1 lg:col-span-7 flex flex-col justify-center px-4 py-8 sm:px-8 lg:px-16 max-w-2xl mx-auto w-full">
+        {/* Mobile Header (Back Button + Emblem) */}
+        <div className="lg:hidden mb-6 flex items-center justify-between">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-acs-emerald-800 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>মূল ওয়েবসাইট</span>
+          </Link>
+
+          <div className="relative w-10 h-10 rounded-full overflow-hidden border border-acs-gold-500 shadow-sm bg-white">
+            <Image
+              src="/brand/acs_logo.jpg"
+              alt="ACS Emblem"
+              fill
+              sizes="40px"
+              className="object-cover"
+            />
+          </div>
+        </div>
+
+        {/* Main Solid Form Card */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-10">
+          {/* Card Header */}
+          <div className="mb-6">
+            <h1 className="text-2xl sm:text-3xl font-normal text-slate-900 tracking-tight">
+              পোর্টাল লগইন
+            </h1>
+            <p className="text-sm text-slate-500 mt-1">
+              সদস্য ড্যাশবোর্ড ও পরিচালনা পর্ষদ অ্যাডমিন প্যানেলে প্রবেশ করুন
+            </p>
+          </div>
+
+          {/* Error Message */}
           {error && (
-            <div className="mb-6 p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs font-semibold text-red-700 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-red-600 flex-shrink-0" />
+            <div
+              role="alert"
+              className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-sm font-medium text-red-800 flex items-start gap-3"
+            >
+              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
+          {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
             <Input
+              id="login-phone"
               label="মোবাইল নম্বর"
-              type="text"
+              type="tel"
+              autoComplete="tel"
               placeholder="যেমন: 01811111111"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
+              leftIcon={<Phone className="w-4 h-4" />}
               required
             />
 
             <Input
+              id="login-password"
               label="পাসওয়ার্ড"
-              type="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              leftIcon={<Lock className="w-4 h-4" />}
+              rightElement={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:text-acs-emerald-800 focus-visible:outline-2 transition-colors motion-reduce:transition-none"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              }
+              className="pr-16"
               required
             />
 
-            <Button type="submit" variant="primary" size="lg" className="w-full font-bold" isLoading={isLoading}>
+            {/* Remember Me & Help Trigger */}
+            <div className="flex items-center justify-between text-sm">
+              <label className="flex min-h-11 items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 accent-acs-emerald-800 focus:ring-acs-gold-500"
+                />
+                <span className="text-slate-600 text-sm">নম্বর মনে রাখুন</span>
+              </label>
+
+              <button
+                type="button"
+                onClick={() => setShowHelpModal(true)}
+                className="min-h-11 font-medium text-acs-emerald-800 hover:underline text-sm"
+              >
+                পাসওয়ার্ড সহায়তা
+              </button>
+            </div>
+
+            {/* Submit Button */}
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              className="w-full font-bold shadow-sm mt-2"
+              isLoading={isLoading}
+            >
               লগইন করুন
             </Button>
           </form>
 
-          {/* Quick Demo Login Credentials Bar */}
-          <div className="mt-8 pt-6 border-t border-slate-100">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-3 text-center">
-              এক ক্লিকে ডেমো লগইন পরীক্ষা করুন
-            </span>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => handleQuickDemo("01811111111", "member123")}
-                className="p-2.5 rounded-lg border border-acs-emerald-700/30 bg-acs-emerald-50/50 hover:bg-acs-emerald-100/70 text-acs-emerald-900 font-semibold transition-colors flex items-center justify-center gap-1.5"
-              >
-                <UserCheck className="w-3.5 h-3.5 text-acs-emerald-800" />
-                <span>সদস্য ডেমো</span>
-              </button>
+        </div>
 
-              <button
-                type="button"
-                onClick={() => handleQuickDemo("01700000000", "admin123")}
-                className="p-2.5 rounded-lg border border-acs-gold-600/40 bg-acs-gold-50/60 hover:bg-acs-gold-100/80 text-acs-gold-800 font-semibold transition-colors flex items-center justify-center gap-1.5"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-acs-gold-700" />
-                <span>অ্যাডমিন ডেমো</span>
-              </button>
+        {/* Footer Link to Registration */}
+        <div className="text-center text-sm text-slate-600 mt-6">
+          এখনো সমবায়ের সদস্য হননি?{" "}
+          <Link href="/apply" className="font-bold text-acs-emerald-800 hover:underline">
+            সদস্য হওয়ার আবেদন করুন
+          </Link>
+        </div>
+      </div>
+
+      {/* Password Assistance Modal */}
+      {showHelpModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div ref={helpModalRef} role="dialog" aria-modal="true" aria-labelledby="help-title" className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl relative">
+            <button
+              type="button"
+              onClick={() => setShowHelpModal(false)}
+              className="absolute top-3 right-3 flex min-h-11 min-w-11 items-center justify-center text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors"
+              aria-label="বন্ধ করুন"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full bg-emerald-100 text-acs-emerald-800 flex items-center justify-center">
+                <HelpCircle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 id="help-title" className="text-lg font-bold text-slate-900">পাসওয়ার্ড সহায়তা</h3>
+              </div>
+            </div>
+
+            <p className="text-slate-700">পাসওয়ার্ড পরিবর্তনের জন্য নিবন্ধিত মোবাইল নম্বর ও পাস-বই নম্বর নিয়ে কেন্দ্রীয় কার্যালয়ে যোগাযোগ করুন।</p>
+
+            <div className="mt-6 pt-4 border-t border-slate-100 flex justify-end">
+              <Button variant="primary" size="sm" onClick={() => setShowHelpModal(false)}>
+                বুঝেছি
+              </Button>
             </div>
           </div>
         </div>
-
-        {/* Footer Note */}
-        <p className="text-center text-xs text-slate-500 mt-6">
-          এখনো সদস্য হননি?{" "}
-          <Link href="/apply" className="font-semibold text-acs-emerald-800 hover:underline">
-            সদস্য হওয়ার আবেদন করুন
-          </Link>
-        </p>
-      </div>
+      )}
     </div>
   );
 }

@@ -8,6 +8,12 @@ export async function GET(request: Request) {
     if (!user) {
       return NextResponse.json({ error: "অননুমোদিত। অনুগ্রহ করে লগইন করুন।" }, { status: 401 });
     }
+    if (user.role !== "MEMBER") {
+      return NextResponse.json({ error: "সদস্য অ্যাক্সেস নেই।" }, { status: 403 });
+    }
+    if (user.status !== "ACTIVE" && user.status !== "PENDING") {
+      return NextResponse.json({ success: true, member: user, access: user.status });
+    }
 
     // 1. Calculate Total Verified Savings from Passbook entries
     const latestPassbookEntry = await prisma.passbookEntry.findFirst({
@@ -17,8 +23,10 @@ export async function GET(request: Request) {
     const totalAccumulatedSavings = latestPassbookEntry ? latestPassbookEntry.runningBalance : 0;
 
     // 2. Check current month's payment status (e.g. 2026-11)
-    const currentYearMonth = new Date().toISOString().slice(0, 7); // "YYYY-MM"
-    const currentMonthPayment = await prisma.payment.findFirst({
+    const currentYearMonth = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit",
+    }).format(new Date());
+    const currentMonthPayments = await prisma.payment.findMany({
       where: {
         memberId: user.id,
         installmentMonth: currentYearMonth,
@@ -26,11 +34,12 @@ export async function GET(request: Request) {
       orderBy: { submittedAt: "desc" },
     });
 
-    let currentMonthStatus: "PAID" | "PENDING" | "DUE" = "DUE";
-    if (currentMonthPayment) {
-      if (currentMonthPayment.status === "VERIFIED") currentMonthStatus = "PAID";
-      else if (currentMonthPayment.status === "PENDING") currentMonthStatus = "PENDING";
-    }
+    const currentMonthPayment = currentMonthPayments.find((payment) => payment.status === "VERIFIED")
+      ?? currentMonthPayments.find((payment) => payment.status === "PENDING")
+      ?? currentMonthPayments[0] ?? null;
+    const currentMonthStatus = currentMonthPayment?.status === "VERIFIED" ? "PAID"
+      : currentMonthPayment?.status === "PENDING" ? "PENDING"
+      : currentMonthPayment?.status === "REJECTED" ? "REJECTED" : "DUE";
 
     // 3. Calculate Halal Profit Earned (for Investment Fund)
     const profitCredits = await prisma.memberProfitCredit.findMany({
@@ -51,8 +60,8 @@ export async function GET(request: Request) {
       0,
       (now.getFullYear() - joinDate.getFullYear()) * 12 + (now.getMonth() - joinDate.getMonth())
     );
-    const isQardEligible = monthsActive >= 12;
-    const maxQardAmount = totalAccumulatedSavings * 0.5; // Up to 50%
+    const isQardEligible = user.fundType === "SAVINGS" && monthsActive >= 12;
+    const maxQardAmount = user.fundType === "SAVINGS" ? totalAccumulatedSavings * 0.5 : 0;
 
     return NextResponse.json({
       success: true,

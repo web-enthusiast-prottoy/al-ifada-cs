@@ -5,9 +5,8 @@ import { getAuthenticatedUser } from "@/lib/auth";
 export async function GET(request: Request) {
   try {
     const user = await getAuthenticatedUser(request);
-    if (!user) {
-      return NextResponse.json({ error: "অননুমোদিত।" }, { status: 401 });
-    }
+    if (!user) return NextResponse.json({ error: "অননুমোদিত।" }, { status: 401 });
+    if (user.role !== "MEMBER" || !["ACTIVE", "PENDING"].includes(user.status)) return NextResponse.json({ error: "সদস্য অ্যাক্সেস প্রয়োজন।" }, { status: 403 });
 
     const credits = await prisma.memberProfitCredit.findMany({
       where: { memberId: user.id },

@@ -18,19 +18,14 @@ export async function POST(request: Request) {
       where: { phone: phone.trim() },
     });
 
-    if (!user) {
+    if (!user || !(await comparePassword(password, user.passwordHash))) {
       return NextResponse.json(
-        { error: "এই মোবাইল নম্বরে কোন সদস্য অ্যাকাউন্ট পাওয়া যায়নি।" },
+        { error: "মোবাইল নম্বর বা পাসওয়ার্ড সঠিক নয়।" },
         { status: 401 }
       );
     }
-
-    const isMatch = await comparePassword(password, user.passwordHash);
-    if (!isMatch) {
-      return NextResponse.json(
-        { error: "ভুল পাসওয়ার্ড। পুনরায় চেষ্টা করুন।" },
-        { status: 401 }
-      );
+    if ((user.role === "ADMIN" || user.role === "MANAGER") && user.status !== "ACTIVE") {
+      return NextResponse.json({ error: "এই প্রশাসনিক অ্যাকাউন্ট সক্রিয় নেই।" }, { status: 403 });
     }
 
     // Generate JWT token (compatible with both Web and Mobile App)
@@ -53,6 +48,7 @@ export async function POST(request: Request) {
         phone: user.phone,
         email: user.email,
         role: user.role,
+        status: user.status,
         fundType: user.fundType,
         activeShares: user.activeShares,
         monthlyCommitment: user.monthlyCommitment,

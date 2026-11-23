@@ -9,7 +9,7 @@ generator client {
 
 model User {
   id                  String        @id @default(uuid())
-  memberId            String        @unique // e.g. ACS-2026-0001
+  memberId            String        @unique // e.g. ACS20260001
   fullName            String
   phone               String        @unique
   email               String?
@@ -56,6 +56,8 @@ model Payment {
   passbookEntry       PassbookEntry?
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
+
+  @@unique([memberId, paymentMethod, transactionId])
 }
 
 model PassbookEntry {

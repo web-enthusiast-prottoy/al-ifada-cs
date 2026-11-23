@@ -5,17 +5,17 @@ import { getAuthenticatedUser } from "@/lib/auth";
 export async function GET(request: Request) {
   try {
     const user = await getAuthenticatedUser(request);
-    if (!user || (user.role !== "ADMIN" && user.role !== "MANAGER")) {
+    if (!user || user.status !== "ACTIVE" || (user.role !== "ADMIN" && user.role !== "MANAGER")) {
       return NextResponse.json({ error: "অননুমোদিত অ্যাডমিন অ্যাক্সেস।" }, { status: 403 });
     }
 
     // 1. Total Members
-    const totalMembers = await prisma.user.count({ where: { role: "MEMBER" } });
+    const totalMembers = await prisma.user.count({ where: { role: "MEMBER", status: "ACTIVE" } });
     const investmentMembers = await prisma.user.count({
-      where: { role: "MEMBER", fundType: "INVESTMENT" },
+      where: { role: "MEMBER", status: "ACTIVE", fundType: "INVESTMENT" },
     });
     const savingsMembers = await prisma.user.count({
-      where: { role: "MEMBER", fundType: "SAVINGS" },
+      where: { role: "MEMBER", status: "ACTIVE", fundType: "SAVINGS" },
     });
 
     // 2. Pending Payments Queue
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
 
     // 3. Total AUM (Sum of all latest passbook balances)
     const members = await prisma.user.findMany({
-      where: { role: "MEMBER" },
+      where: { role: "MEMBER", status: "ACTIVE" },
       select: { id: true, activeShares: true },
     });
 
@@ -65,6 +65,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       success: true,
+      viewerRole: user.role,
       metrics: {
         totalAUM,
         totalMembers,

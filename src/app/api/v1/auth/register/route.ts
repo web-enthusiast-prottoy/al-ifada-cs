@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { hashPassword } from "@/lib/auth";
+import { hashPassword, signToken } from "@/lib/auth";
+import { nextMemberIdentifiers } from "@/lib/member-identifiers";
 
 export async function POST(request: Request) {
   try {
@@ -23,8 +24,10 @@ export async function POST(request: Request) {
       );
     }
 
+    const cleanPhone = phone.trim();
+
     const existingUser = await prisma.user.findUnique({
-      where: { phone: phone.trim() },
+      where: { phone: cleanPhone },
     });
 
     if (existingUser) {
@@ -37,33 +40,64 @@ export async function POST(request: Request) {
     const sharesCount = Math.max(1, parseInt(activeShares, 10) || 1);
     const monthlyCommitment = sharesCount * 1000;
     const passwordHash = await hashPassword(password);
+    const year = Number(new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Dhaka", year: "numeric",
+    }).format(new Date()));
 
-    // Count existing members to generate sequential Member ID
-    const totalCount = await prisma.user.count();
-    const memberId = `ACS-2026-${String(totalCount + 1).padStart(4, "0")}`;
-    const passbookNumber = `PB-${String(totalCount + 1).padStart(3, "0")}`;
+    let newUser;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const members = await prisma.user.findMany({
+        where: { role: "MEMBER" },
+        select: { memberId: true, passbookNumber: true },
+      });
+      const { memberId, passbookNumber } = nextMemberIdentifiers(members, year);
+      try {
+        newUser = await prisma.user.create({
+          data: {
+            memberId,
+            fullName: fullName.trim(),
+            phone: cleanPhone,
+            email: email ? email.trim() : null,
+            passwordHash,
+            gender: gender || "male",
+            proxyMemberId: proxyName ? proxyName.trim() : null,
+            fundType: fundType === "SAVINGS" ? "SAVINGS" : "INVESTMENT",
+            activeShares: sharesCount,
+            monthlyCommitment,
+            passbookNumber,
+            status: "PENDING",
+          },
+        });
+        break;
+      } catch (error) {
+        if (!(error && typeof error === "object" && "code" in error && error.code === "P2002")) throw error;
+      }
+    }
+    if (!newUser) {
+      return NextResponse.json({ error: "সদস্য নম্বর তৈরি করা যায়নি। পুনরায় চেষ্টা করুন।" }, { status: 503 });
+    }
 
-    const newUser = await prisma.user.create({
-      data: {
-        memberId,
-        fullName: fullName.trim(),
-        phone: phone.trim(),
-        email: email ? email.trim() : null,
-        passwordHash,
-        gender: gender || "male",
-        fundType: fundType === "SAVINGS" ? "SAVINGS" : "INVESTMENT",
-        activeShares: sharesCount,
-        monthlyCommitment,
-        passbookNumber,
-        status: "PENDING", // Requires Admin approval
-      },
-    });
-
-    return NextResponse.json({
-      success: true,
-      message: "সদস্য আবেদন সফলভাবে জমা হয়েছে। পরিচালনা পরিষদ যাচাই শেষে অ্যাকাউন্ট সক্রিয় করবেন।",
+    const token = signToken({
+      userId: newUser.id,
       memberId: newUser.memberId,
+      phone: newUser.phone,
+      role: newUser.role,
+      fundType: newUser.fundType,
     });
+    const response = NextResponse.json({
+      success: true,
+      message: "সদস্য হিসাব তৈরি হয়েছে। NID যাচাই সম্পন্ন করুন।",
+      memberId: newUser.memberId,
+      passbookNumber: newUser.passbookNumber,
+    });
+    response.cookies.set("acs_token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 30 * 24 * 60 * 60,
+      path: "/",
+    });
+    return response;
   } catch (error) {
     console.error("Register API error:", error);
     return NextResponse.json(

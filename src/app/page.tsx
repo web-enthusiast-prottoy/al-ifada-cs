@@ -205,7 +205,7 @@ export default function HomePage() {
                 আল্লাহ সুদকে করেছেন হারাম আর ব্যাবসাকে করেছেন হালাল।
               </h2>
               <p className="mt-3 text-slate-600 text-base sm:text-lg font-medium">
-                কোন পথটি বেছে নেবেন টা আপনার সিদ্ধান্ত
+                কোন পথটি বেছে নেবেন তা আপনার সিদ্ধান্ত
               </p>
             </div>
 
@@ -668,42 +668,52 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => setShares((current) => Math.max(1, current - 1))}
-                    disabled={shares === 1}
+                    disabled={shares <= 1}
                     aria-label="একটি শেয়ার কমান"
                     className="w-12 h-12 flex items-center justify-center rounded-md border border-acs-emerald-100 bg-acs-emerald-50 text-acs-emerald-800 hover:bg-acs-emerald-100 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Minus className="w-5 h-5" aria-hidden="true" />
                   </button>
-                  <output htmlFor="share-count" className="min-w-12 text-center text-4xl font-bold text-acs-emerald-950">
-                    {toBengaliNumerals(shares)}
-                  </output>
+                  <input
+                    id="share-count"
+                    type="number"
+                    min="1"
+                    value={shares}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value, 10);
+                      setShares(isNaN(val) || val < 1 ? 1 : val);
+                    }}
+                    aria-label="শেয়ার সংখ্যা"
+                    className="w-24 text-center text-3xl sm:text-4xl font-bold text-acs-emerald-950 font-body border border-slate-200 rounded-lg py-1 px-2 focus:outline-none focus:ring-2 focus:ring-acs-gold-500"
+                  />
                   <button
                     type="button"
-                    onClick={() => setShares((current) => Math.min(20, current + 1))}
-                    disabled={shares === 20}
+                    onClick={() => setShares((current) => current + 1)}
                     aria-label="একটি শেয়ার বাড়ান"
-                    className="w-12 h-12 flex items-center justify-center rounded-md border border-acs-emerald-100 bg-acs-emerald-50 text-acs-emerald-800 hover:bg-acs-emerald-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="w-12 h-12 flex items-center justify-center rounded-md border border-acs-emerald-100 bg-acs-emerald-50 text-acs-emerald-800 hover:bg-acs-emerald-100 transition-colors"
                   >
                     <Plus className="w-5 h-5" aria-hidden="true" />
                   </button>
-                  <span className="text-slate-700">শেয়ার</span>
+                  <span className="text-slate-700">টি শেয়ার</span>
                 </div>
 
-                <label htmlFor="share-count" className="sr-only">শেয়ার সংখ্যা</label>
-                <input
-                  id="share-count"
-                  type="range"
-                  min="1"
-                  max="20"
-                  step="1"
-                  value={shares}
-                  onChange={(e) => setShares(parseInt(e.target.value, 10))}
-                  aria-valuetext={`${toBengaliNumerals(shares)}টি শেয়ার`}
-                  className="w-full h-11 mt-6 cursor-pointer accent-acs-emerald-800"
-                />
-                <div className="flex justify-between text-slate-600 mt-1">
-                  <span>১ শেয়ার</span>
-                  <span>২০ শেয়ার</span>
+                {/* Quick Select Preset Chips */}
+                <div className="flex flex-wrap items-center gap-2 mt-5">
+                  <span className="text-xs font-semibold text-slate-500 mr-1">দ্রুত নির্বাচন:</span>
+                  {[1, 5, 10, 20, 50, 100].map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => setShares(num)}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                        shares === num
+                          ? "bg-acs-emerald-800 text-white"
+                          : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+                      }`}
+                    >
+                      {toBengaliNumerals(num)} শেয়ার
+                    </button>
+                  ))}
                 </div>
 
                 <p className="mt-8 pt-5 border-t border-acs-emerald-100 text-slate-700 lg:mt-auto">
@@ -730,7 +740,7 @@ export default function HomePage() {
                     প্রায় {formatBDT(estimatedAnnualReturn)}
                   </strong>
                   <p className="mt-2 text-slate-200">
-                    ব্যবসায় ১০% লাভ ধরা হয়েছে। সেই লাভের ৬০% সদস্যদের জন্য।
+                    লাভের ৬০% সদস্যদের জন্য এবং ৪০% প্রতিষ্ঠানের
                   </p>
                 </div>
 

@@ -5,7 +5,7 @@ import { getAuthenticatedUser } from "@/lib/auth";
 export async function GET(request: Request) {
   try {
     const user = await getAuthenticatedUser(request);
-    if (!user || (user.role !== "ADMIN" && user.role !== "MANAGER")) {
+    if (!user || user.status !== "ACTIVE" || (user.role !== "ADMIN" && user.role !== "MANAGER")) {
       return NextResponse.json({ error: "অননুমোদিত অ্যাক্সেস।" }, { status: 403 });
     }
 

@@ -20,7 +20,7 @@ async function main() {
   // 1. Create Admin / Chairman
   const admin = await prisma.user.create({
     data: {
-      memberId: "ACS-ADMIN-01",
+      memberId: "ACSADMIN01",
       fullName: "মাওলানা মুহাম্মাদ তাওহীদুর রহমান",
       phone: "01700000000",
       email: "admin@acs.org",
@@ -29,7 +29,7 @@ async function main() {
       fundType: "INVESTMENT",
       activeShares: 5,
       monthlyCommitment: 5000,
-      passbookNumber: "PB-ADMIN-01",
+      passbookNumber: null,
       passbookFeePaid: true,
       status: "ACTIVE",
     },
@@ -38,7 +38,7 @@ async function main() {
   // 2. Create Demo Member 1: Investment Fund (3 Shares)
   const member1 = await prisma.user.create({
     data: {
-      memberId: "ACS-2026-0001",
+      memberId: "ACS20260001",
       fullName: "মুহাম্মাদ আব্দুল্লাহ",
       phone: "01811111111",
       email: "abdullah@example.com",
@@ -47,7 +47,7 @@ async function main() {
       fundType: "INVESTMENT",
       activeShares: 3,
       monthlyCommitment: 3000,
-      passbookNumber: "PB-001",
+      passbookNumber: "0001",
       passbookFeePaid: true,
       joinedDate: new Date("2026-08-01"),
       status: "ACTIVE",
@@ -57,7 +57,7 @@ async function main() {
   // 3. Create Demo Member 2: Savings Fund (1 Share)
   const member2 = await prisma.user.create({
     data: {
-      memberId: "ACS-2026-0002",
+      memberId: "ACS20260002",
       fullName: "আব্দুর রহমান চৌধুরী",
       phone: "01922222222",
       email: "rahman@example.com",
@@ -66,7 +66,7 @@ async function main() {
       fundType: "SAVINGS",
       activeShares: 1,
       monthlyCommitment: 1000,
-      passbookNumber: "PB-002",
+      passbookNumber: "0002",
       passbookFeePaid: true,
       joinedDate: new Date("2026-08-01"),
       status: "ACTIVE",

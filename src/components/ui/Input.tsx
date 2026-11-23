@@ -1,35 +1,64 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 
-interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
   helperText?: string;
+  leftIcon?: React.ReactNode;
+  rightElement?: React.ReactNode;
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, error, helperText, id, ...props }, ref) => {
-    const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
+  ({ className, label, error, helperText, leftIcon, rightElement, id, ...props }, ref) => {
+    const generatedId = React.useId();
+    const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : generatedId);
+    const errorId = error ? `${inputId}-error` : undefined;
+    const helperId = helperText ? `${inputId}-helper` : undefined;
 
     return (
       <div className="w-full flex flex-col gap-1.5">
         {label && (
-          <label htmlFor={inputId} className="text-sm font-semibold text-slate-700">
+          <label htmlFor={inputId} className="text-sm font-semibold text-slate-800">
             {label}
           </label>
         )}
-        <input
-          ref={ref}
-          id={inputId}
-          className={cn(
-            "w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-acs-gold-500 focus:border-acs-gold-500 min-h-[44px] transition-colors text-base",
-            error && "border-red-500 focus:ring-red-500 focus:border-red-500",
-            className
+        <div className="relative w-full flex items-center">
+          {leftIcon && (
+            <div className="absolute left-3.5 flex items-center justify-center pointer-events-none text-slate-400">
+              {leftIcon}
+            </div>
           )}
-          {...props}
-        />
-        {error && <span className="text-xs font-medium text-red-600">{error}</span>}
-        {helperText && !error && <span className="text-xs text-slate-500">{helperText}</span>}
+          <input
+            ref={ref}
+            id={inputId}
+            aria-invalid={error ? "true" : undefined}
+            aria-describedby={errorId || helperId || undefined}
+            className={cn(
+              "w-full rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-acs-gold-500 focus:border-acs-gold-500 min-h-[44px] transition-colors text-base font-body",
+              leftIcon ? "pl-10 pr-4 py-2.5" : "px-4 py-2.5",
+              rightElement && "pr-12",
+              error && "border-red-500 focus:ring-red-500 focus:border-red-500",
+              className
+            )}
+            {...props}
+          />
+          {rightElement && (
+            <div className="absolute right-2 flex items-center justify-center">
+              {rightElement}
+            </div>
+          )}
+        </div>
+        {error && (
+          <span id={errorId} className="text-xs font-medium text-red-600">
+            {error}
+          </span>
+        )}
+        {helperText && !error && (
+          <span id={helperId} className="text-xs text-slate-500">
+            {helperText}
+          </span>
+        )}
       </div>
     );
   }

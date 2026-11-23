@@ -8,6 +8,7 @@
   font-weight: 400;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0980-09FF, U+200C-200D, U+25CC;
 }
 
 @font-face {
@@ -16,6 +17,7 @@
   font-weight: 400;
   font-style: italic;
   font-display: swap;
+  unicode-range: U+0980-09FF, U+200C-200D, U+25CC;
 }
 
 @font-face {
@@ -24,11 +26,13 @@
   font-weight: 400;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0980-09FF, U+200C-200D, U+25CC;
 }
 
 :root {
-  --font-heading: 'Shohid Shafkat Samir', serif;
-  --font-body: 'Kalpurush', sans-serif;
+  --font-english: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: var(--font-inter), var(--font-shohid), 'Shohid Shafkat Samir', serif;
+  --font-body: var(--font-inter), var(--font-kalpurush), 'Kalpurush', sans-serif;
 
   /* Typography Line Heights & Weights (Unified System) */
   --hero-h1-line-height: 1.38;
@@ -53,6 +57,10 @@
   --acs-paper: #FBFBF9;
   --acs-card: #FFFFFF;
   --acs-border: #E2E8F0;
+  --space-sm: 0.75rem;
+  --space-md: 1.25rem;
+  --space-lg: 2rem;
+  --space-xl: 2.5rem;
 
   /* Button Tokens for Consistent Application Across App */
   --btn-primary-bg: #0A5C36;
@@ -74,32 +82,47 @@
   body {
     background-color: var(--acs-paper);
     color: #1E293B;
-    font-family: var(--font-body), system-ui, -apple-system, sans-serif;
+    font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Form inputs & controls must explicitly use the font-body stack */
+  input,
+  textarea,
+  select,
+  button {
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    font-family: var(--font-body);
+  }
+
   h1 {
-    font-family: var(--font-heading), serif;
+    font-family: var(--font-heading);
     font-weight: 400;
   }
 
   h2 {
-    font-family: var(--font-heading), serif;
+    font-family: var(--font-heading);
     font-size: var(--heading-h2, 2.5rem);
     font-weight: var(--heading-font-weight, 800);
     line-height: var(--heading-line-height, 1.3);
   }
 
   h3, h4, h5, h6 {
-    font-family: var(--font-heading), serif;
+    font-family: var(--font-heading);
     font-weight: 400;
     line-height: var(--heading-line-height, 1.3);
   }
 
-  /* Replace any monospace styling with body font */
+  /* Replace any monospace styling with English/body font (R-46) */
   code, kbd, samp, pre {
-    font-family: var(--font-body), sans-serif;
+    font-family: var(--font-body);
   }
 
   /* Accessible focus ring */
@@ -110,7 +133,7 @@
 }
 
 .hero-title {
-  font-family: var(--font-heading), serif;
+  font-family: var(--font-heading);
   font-weight: var(--hero-h1-font-weight, 400);
   line-height: var(--hero-h1-line-height, 1.38);
 }

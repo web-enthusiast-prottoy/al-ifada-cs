@@ -3,7 +3,10 @@ import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
 
-const JWT_SECRET = process.env.JWT_SECRET || "acs_secret_jwt_key_2026";
+function jwtSecret() {
+  if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET must be configured");
+  return process.env.JWT_SECRET;
+}
 
 export interface JWTPayload {
   userId: string;
@@ -14,12 +17,12 @@ export interface JWTPayload {
 }
 
 export function signToken(payload: JWTPayload): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: "30d" });
+  return jwt.sign(payload, jwtSecret(), { expiresIn: "30d" });
 }
 
 export function verifyToken(token: string): JWTPayload | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as JWTPayload;
+    return jwt.verify(token, jwtSecret()) as JWTPayload;
   } catch {
     return null;
   }
