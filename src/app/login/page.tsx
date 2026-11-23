@@ -69,12 +69,12 @@ export default function LoginPage() {
 
     const cleanPhone = phone.trim();
     if (!cleanPhone) {
-      setError("অনুগ্রহ করে আপনার মোবাইল নম্বর প্রদান করুন।");
+      setError("আপনার মোবাইল নম্বর দিন।");
       return;
     }
 
     if (!password) {
-      setError("অনুগ্রহ করে অ্যাকাউন্টের পাসওয়ার্ড প্রদান করুন।");
+      setError("আপনার পাসওয়ার্ড দিন।");
       return;
     }
 
@@ -90,7 +90,7 @@ export default function LoginPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || "লগইন ব্যর্থ হয়েছে। মোবাইল নম্বর ও পাসওয়ার্ড যাচাই করুন।");
+        throw new Error(data.error || "লগইন করা যায়নি। মোবাইল নম্বর বা পাসওয়ার্ড ভুল হয়েছে।");
       }
 
       // Handle remember me
@@ -110,7 +110,7 @@ export default function LoginPage() {
       if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError("সার্ভারে সংযোগে সমস্যা হয়েছে। কিছুক্ষণ পর পুনরায় চেষ্টা করুন।");
+        setError("সার্ভারের সাথে সংযোগ করা যাচ্ছে না। একটু পর আবার চেষ্টা করুন।");
       }
     } finally {
       setIsLoading(false);
@@ -118,7 +118,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-acs-paper flex flex-col lg:grid lg:grid-cols-12">
+    <div className="min-h-screen bg-acs-paper flex flex-col lg:grid lg:grid-cols-12 text-slate-800">
       {/* Left Institutional & Shariah Credibility Panel (Desktop) */}
       <div className="hidden lg:flex lg:col-span-5 bg-acs-emerald-950 text-white flex-col justify-between p-12 relative border-r border-acs-emerald-900">
         <div>
@@ -128,7 +128,7 @@ export default function LoginPage() {
             className="inline-flex items-center gap-2 text-sm font-medium text-emerald-200/80 hover:text-white transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>মূল ওয়েবসাইটে ফিরে যান</span>
+            <span>মূল পাতায় ফিরে যান</span>
           </Link>
 
           {/* Emblem & Title */}
@@ -148,7 +148,7 @@ export default function LoginPage() {
               আল - ইফাদা কো-অপারেটিভ সেভিংস
             </p>
             <p className="text-sm font-medium text-acs-gold-400 mt-1">
-              সঞ্চয় • সহযোগিতা • সমৃদ্ধি
+              সঞ্চয়, সহযোগিতা ও সমৃদ্ধি
             </p>
             <p className="text-xs text-emerald-200/70 mt-3 italic border-l-2 border-acs-gold-500 pl-3">
               &quot;সঞ্চয় আজ সমৃদ্ধ আগামীর জন্য&quot;
@@ -160,9 +160,9 @@ export default function LoginPage() {
             <div className="flex items-start gap-3 bg-acs-emerald-900/60 p-4 rounded-xl border border-emerald-800/60">
               <ShieldCheck className="w-5 h-5 text-acs-gold-400 flex-shrink-0 mt-0.5" />
               <div>
-                <h2 className="text-sm font-bold text-white">১০০% সুদমুক্ত ও শরীয়াহসম্মত</h2>
+                <h2 className="text-sm font-semibold text-white">১০০% সুদমুক্ত ও শরীয়াহসম্মত</h2>
                 <p className="text-xs text-emerald-100/75 mt-0.5 leading-relaxed">
-                  মুদারাবা ও মুশারাকা মূলনীতিতে পরিচালিত হালাল ব্যবসায়িক লাভ বণ্টন ও আমানত সংরক্ষণ।
+                  মুদারাবা ও মুশারাকা নীতিতে পরিচালিত ব্যবসায়িক মুনাফা বণ্টন এবং আমানতের পূর্ণ নিশ্চয়তা।
                 </p>
               </div>
             </div>
@@ -170,9 +170,9 @@ export default function LoginPage() {
             <div className="flex items-start gap-3 bg-acs-emerald-900/60 p-4 rounded-xl border border-emerald-800/60">
               <FileCheck2 className="w-5 h-5 text-acs-gold-400 flex-shrink-0 mt-0.5" />
               <div>
-                <h2 className="text-sm font-bold text-white">ডিজিটাল পাস-বই ও তাৎক্ষণিক রসিদ</h2>
+                <h2 className="text-sm font-semibold text-white">ডিজিটাল পাসবই ও তাৎক্ষণিক রসিদ</h2>
                 <p className="text-xs text-emerald-100/75 mt-0.5 leading-relaxed">
-                  যাচাইকৃত কিস্তি ও চলতি স্থিতি ডিজিটাল পাস-বইয়ে দেখুন।
+                  অনুমোদিত প্রতিটি কিস্তি ও বর্তমান ব্যালেন্স সরাসরি আপনার পাসবইয়ে দেখতে পাবেন।
                 </p>
               </div>
             </div>
@@ -180,9 +180,9 @@ export default function LoginPage() {
             <div className="flex items-start gap-3 bg-acs-emerald-900/60 p-4 rounded-xl border border-emerald-800/60">
               <CheckCircle2 className="w-5 h-5 text-acs-gold-400 flex-shrink-0 mt-0.5" />
               <div>
-                <h2 className="text-sm font-bold text-white">নিয়মিত সঞ্চয় শৃঙ্খলা</h2>
+                <h2 className="text-sm font-semibold text-white">সহজ ও নিয়মিত কিস্তি জমা</h2>
                 <p className="text-xs text-emerald-100/75 mt-0.5 leading-relaxed">
-                  প্রতি ইংরেজি মাসের ১ থেকে ১০ তারিখের মধ্যে সহজ ডিজিটাল কিস্তি জমাদান ব্যবস্থা।
+                  প্রতি মাসের ১ থেকে ১০ তারিখের মধ্যে ঘরে বসেই যেকোনো সময় কিস্তির টাকা জমা দিন।
                 </p>
               </div>
             </div>
@@ -204,7 +204,7 @@ export default function LoginPage() {
             className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-acs-emerald-800 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>মূল ওয়েবসাইট</span>
+            <span>মূল পাতায় ফিরে যান</span>
           </Link>
 
           <div className="relative w-10 h-10 rounded-full overflow-hidden border border-acs-gold-500 shadow-sm bg-white">
@@ -223,10 +223,10 @@ export default function LoginPage() {
           {/* Card Header */}
           <div className="mb-6">
             <h1 className="text-2xl sm:text-3xl font-normal text-slate-900 tracking-tight">
-              পোর্টাল লগইন
+              অ্যাকাউন্টে লগইন করুন
             </h1>
             <p className="text-sm text-slate-500 mt-1">
-              সদস্য ড্যাশবোর্ড ও পরিচালনা পর্ষদ অ্যাডমিন প্যানেলে প্রবেশ করুন
+              আপনার নিবন্ধিত মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে ড্যাশবোর্ডে প্রবেশ করুন
             </p>
           </div>
 
@@ -260,7 +260,7 @@ export default function LoginPage() {
               label="পাসওয়ার্ড"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
-              placeholder="••••••••"
+              placeholder="পাসওয়ার্ড লিখুন"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               leftIcon={<Lock className="w-4 h-4" />}
@@ -295,7 +295,7 @@ export default function LoginPage() {
                 onClick={() => setShowHelpModal(true)}
                 className="min-h-11 font-medium text-acs-emerald-800 hover:underline text-sm"
               >
-                পাসওয়ার্ড সহায়তা
+                পাসওয়ার্ড ভুলে গেছেন?
               </button>
             </div>
 
@@ -304,20 +304,19 @@ export default function LoginPage() {
               type="submit"
               variant="primary"
               size="lg"
-              className="w-full font-bold shadow-sm mt-2"
+              className="w-full shadow-sm mt-2"
               isLoading={isLoading}
             >
-              লগইন করুন
+              {isLoading ? "প্রবেশ করা হচ্ছে..." : "লগইন করুন"}
             </Button>
           </form>
-
         </div>
 
         {/* Footer Link to Registration */}
         <div className="text-center text-sm text-slate-600 mt-6">
-          এখনো সমবায়ের সদস্য হননি?{" "}
-          <Link href="/apply" className="font-bold text-acs-emerald-800 hover:underline">
-            সদস্য হওয়ার আবেদন করুন
+          এখনও সমবায়ের সদস্য হননি?{" "}
+          <Link href="/apply" className="font-semibold text-acs-emerald-800 hover:underline">
+            নতুন সদস্য হওয়ার আবেদন করুন
           </Link>
         </div>
       </div>
@@ -325,7 +324,13 @@ export default function LoginPage() {
       {/* Password Assistance Modal */}
       {showHelpModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div ref={helpModalRef} role="dialog" aria-modal="true" aria-labelledby="help-title" className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl relative">
+          <div
+            ref={helpModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="help-title"
+            className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl relative"
+          >
             <button
               type="button"
               onClick={() => setShowHelpModal(false)}
@@ -340,15 +345,19 @@ export default function LoginPage() {
                 <HelpCircle className="w-5 h-5" />
               </div>
               <div>
-                <h3 id="help-title" className="text-lg font-bold text-slate-900">পাসওয়ার্ড সহায়তা</h3>
+                <h3 id="help-title" className="text-lg font-semibold text-slate-900">
+                  পাসওয়ার্ড ভুলে গেছেন?
+                </h3>
               </div>
             </div>
 
-            <p className="text-slate-700">পাসওয়ার্ড পরিবর্তনের জন্য নিবন্ধিত মোবাইল নম্বর ও পাস-বই নম্বর নিয়ে কেন্দ্রীয় কার্যালয়ে যোগাযোগ করুন।</p>
+            <p className="text-sm leading-relaxed text-slate-700">
+              নিরাপত্তার স্বার্থে পাসওয়ার্ড পরিবর্তন বা রিসেট করতে আপনার নিবন্ধিত মোবাইল নম্বর ও পাসবই নম্বরসহ সমিতির কেন্দ্রীয় কার্যালয়ে বা অফিসিয়াল হটলাইনে যোগাযোগ করুন।
+            </p>
 
             <div className="mt-6 pt-4 border-t border-slate-100 flex justify-end">
               <Button variant="primary" size="sm" onClick={() => setShowHelpModal(false)}>
-                বুঝেছি
+                ঠিক আছে
               </Button>
             </div>
           </div>

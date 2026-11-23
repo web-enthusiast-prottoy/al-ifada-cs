@@ -53,7 +53,7 @@ const kalpurush = localFont({
 export const metadata: Metadata = {
   title: "আল - ইফাদা কো-অপারেটিভ সেভিংস | Al-Ifada Co-operative Savings",
   description:
-    "সম্পূর্ণ শরীয়াহভিত্তিক, সুদমুক্ত, সেবামূলক সমবায় আর্থিক প্রতিষ্ঠান। সঞ্চয় • সহযোগিতা • সমৃদ্ধি।",
+    "সম্পূর্ণ শরীয়াহভিত্তিক, সুদমুক্ত, সেবামূলক সমবায় আর্থিক প্রতিষ্ঠান। সঞ্চয়, সহযোগিতা ও সমৃদ্ধি।",
   icons: {
     icon: "/brand/bengali_cooperative_savings_emblem.png",
     apple: "/brand/bengali_cooperative_savings_emblem.png",

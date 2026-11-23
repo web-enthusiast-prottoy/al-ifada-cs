@@ -447,8 +447,9 @@ export default function ApplyPage() {
                           {formData.fundType === "INVESTMENT" && <Check className="w-3 h-3" />}
                         </div>
                       </div>
-                      <div className="text-xs font-semibold text-acs-gold-800 mb-1">
-                        ব্যবসায়িক অংশীদারিত্ব • ৬০% লভ্যাংশ বণ্টন
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-acs-gold-800 mb-1">
+                        <TrendingUp className="w-3.5 h-3.5 shrink-0 text-acs-gold-700" aria-hidden="true" />
+                        <span>ব্যবসায়িক অংশীদারিত্ব (৬০% লভ্যাংশ বণ্টন)</span>
                       </div>
                       <p className="text-xs text-slate-500 leading-relaxed">
                         মুরাবাহা ও বাণিজ্যিক প্রকল্পে বিনিয়োগ। অর্জিত নিট মুনাফার ৬০% সদস্যদের মাঝে বণ্টন করা হয়।
@@ -477,8 +478,9 @@ export default function ApplyPage() {
                           {formData.fundType === "SAVINGS" && <Check className="w-3 h-3" />}
                         </div>
                       </div>
-                      <div className="text-xs font-semibold text-acs-emerald-800 mb-1">
-                        মূলধন সংরক্ষণ • ০% মুনাফা
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-acs-emerald-800 mb-1">
+                        <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-acs-emerald-700" aria-hidden="true" />
+                        <span>মূলধন সংরক্ষণ (০% মুনাফা)</span>
                       </div>
                       <p className="text-xs text-slate-500 leading-relaxed">
                         সুদমুক্ত নিরাপদ আমানত। মূলধন সম্পূর্ণ অক্ষত থাকে এবং নিয়ম অনুযায়ী সঞ্চিত অর্থ উত্তোলনযোগ্য।

@@ -18,7 +18,7 @@ export function Footer() {
               />
               <span className="font-heading text-xl leading-tight">আল-ইফাদা কো-অপারেটিভ সেভিংস</span>
             </Link>
-            <p className="mt-4 font-heading text-2xl text-acs-emerald-800">সঞ্চয় • সহযোগিতা • সমৃদ্ধি</p>
+            <p className="mt-4 font-heading text-2xl text-acs-emerald-800">সঞ্চয়, সহযোগিতা ও সমৃদ্ধি</p>
             <p className="mt-3 text-slate-700 leading-relaxed">
               একটি সম্পূর্ণ শরীয়াহভিত্তিক, সুদমুক্ত এবং সেবামূলক সমবায় আর্থিক প্রতিষ্ঠান। সমাজের প্রতিটি স্তরে হালাল অর্থনীতি ও কর্জে হাসানাহর প্রসারে আমরা নিবেদিত।
             </p>

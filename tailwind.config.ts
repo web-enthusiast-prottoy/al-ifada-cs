@@ -8,6 +8,9 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontWeight: {
+        bold: "400",
+      },
       colors: {
         acs: {
           emerald: {
