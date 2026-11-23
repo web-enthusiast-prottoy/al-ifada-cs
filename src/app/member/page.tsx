@@ -31,6 +31,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { formatBDT, toBengaliNumerals } from "@/lib/utils";
 import { PaymentReceipt } from "./payment-receipt";
+import { QardApplication } from "./qard-application";
 import { MemberNavigation, memberViews, type MemberView } from "./member-navigation";
 
 type PaymentStatus = "PENDING" | "VERIFIED" | "REJECTED";
@@ -1331,23 +1332,13 @@ export default function MemberDashboard() {
 
           {/* VIEW: QARD */}
           {view === "qard" && (
-            <section className="max-w-2xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xl text-acs-emerald-950 sm:text-2xl">
-                  কর্জে হাসানাহ (সুদমুক্ত জরুরি ঋণ)
-                </h2>
-                <span className="inline-flex items-center gap-1 rounded border border-acs-gold-600/40 bg-acs-gold-50 px-2.5 py-0.5 text-xs font-semibold text-acs-gold-900">
-                  <Clock className="h-3 w-3 text-acs-gold-700" aria-hidden="true" />
-                  <span>প্রস্তুতি চলছে</span>
-                </span>
-              </div>
-              <p className="mt-3 text-xs leading-relaxed text-slate-700">
-                জরুরি প্রয়োজনে সদস্যদের জন্য এই সুদমুক্ত ঋণ সুবিধাটি চালু করা হচ্ছে। পরিচালনা পর্ষদের চূড়ান্ত অনুমোদনের পর এখান থেকেই সরাসরি আবেদন করা যাবে।
-              </p>
+            <section className="max-w-2xl rounded-xl border border-slate-200 bg-white p-4 sm:p-7">
+              <h2 className="text-xl text-acs-emerald-950 sm:text-2xl">সুদমুক্ত ঋণ</h2>
+              <p className="mt-2 text-sm text-slate-700">কর্জে হাসানাহ হলো জরুরি প্রয়োজনে দেওয়া সুদমুক্ত ঋণ।</p>
               {member.fundType === "SAVINGS" ? (
                 <div className="mt-6 border-t border-slate-200 pt-5 text-sm">
                   <div className="flex justify-between text-xs text-slate-600">
-                    <span>সদস্যতার বয়স</span>
+                    <span>সদস্যতার মেয়াদ</span>
                     <span>
                       {toBengaliNumerals(metrics.qardStatus.monthsActive)} /{" "}
                       {toBengaliNumerals(metrics.qardStatus.monthsRequired)} মাস
@@ -1357,17 +1348,17 @@ export default function MemberDashboard() {
                     className="mt-2 h-3 rounded-full bg-slate-100"
                     role="progressbar"
                     aria-label="সদস্যতার সময়"
-                    aria-valuenow={Math.min(metrics.qardStatus.monthsActive, 12)}
+                    aria-valuenow={Math.min(metrics.qardStatus.monthsActive, metrics.qardStatus.monthsRequired)}
                     aria-valuemin={0}
-                    aria-valuemax={12}
+                    aria-valuemax={metrics.qardStatus.monthsRequired}
                   >
                     <div
                       className="h-full rounded-full bg-acs-emerald-800 transition-all"
-                      style={{ width: `${Math.min(100, (metrics.qardStatus.monthsActive / 12) * 100)}%` }}
+                      style={{ width: `${Math.min(100, (metrics.qardStatus.monthsActive / metrics.qardStatus.monthsRequired) * 100)}%` }}
                     />
                   </div>
                   <p className="mt-4 text-xs text-slate-700">
-                    বর্তমান সঞ্চয়ের ভিত্তিতে আপনি সর্বোচ্চ ঋণ পেতে পারেন:{" "}
+                    বর্তমান সঞ্চয়ের ভিত্তিতে সম্ভাব্য ঋণসীমা:{" "}
                     <strong className="text-base text-acs-emerald-950 font-english">
                       {formatBDT(metrics.qardStatus.maxBorrowingLimit)}
                     </strong>
@@ -1391,6 +1382,14 @@ export default function MemberDashboard() {
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </div>
+              )}
+              {member.fundType === "SAVINGS" && (
+                member.status === "ACTIVE" ? (
+                  <QardApplication name={member.fullName} memberId={member.memberId}
+                    limit={metrics.qardStatus.maxBorrowingLimit} isEligible={metrics.qardStatus.isEligible} />
+                ) : (
+                  <p className="mt-4 text-sm text-slate-700">আবেদনের আগে জাতীয় পরিচয়পত্র যাচাই করুন।</p>
+                )
               )}
             </section>
           )}

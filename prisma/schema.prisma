@@ -28,6 +28,7 @@ model User {
   payments            Payment[]     @relation("MemberPayments")
   passbookEntries     PassbookEntry[]
   profitCredits       MemberProfitCredit[]
+  qardApplications    QardApplication[]
   verifiedPayments    Payment[]     @relation("AdminVerifier")
   executedDistributions ProfitDistribution[] @relation("AdminDistributor")
 
@@ -114,4 +115,22 @@ model MemberProfitCredit {
   shareCount          Int
   profitAmount        Float
   creditedAt          DateTime      @default(now())
+}
+
+
+model QardApplication {
+  id                  String   @id @default(uuid())
+  applicantId         String
+  applicant           User     @relation(fields: [applicantId], references: [id])
+  submissionId        String
+  amountPoisha        Int
+  repaymentMonths     Int
+  reason              String
+  note                String
+  guarantorName       String
+  guarantorPhone      String
+  submittedAt         DateTime @default(now())
+
+  @@unique([applicantId, submissionId])
+  @@index([submittedAt])
 }

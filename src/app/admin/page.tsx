@@ -307,6 +307,9 @@ export default function AdminPage() {
             <TrendingUp className="w-4 h-4" />
             <span>৪০/৬০ লভ্যাংশ বণ্টন ইঞ্জিন</span>
           </button>
+          <Link href="/admin/qard" className="flex min-h-11 shrink-0 items-center gap-2 px-2 text-acs-emerald-800 hover:underline">
+            সুদমুক্ত ঋণের আবেদন
+          </Link>
         </div>
 
         {/* TAB 1: PAYMENT VERIFICATION QUEUE */}
