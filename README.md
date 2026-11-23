@@ -64,7 +64,7 @@ The backend is built **API-first** under `/api/v1` to ensure that both the Web a
 - `POST /api/v1/member/nid`: Accepts NID number and date of birth for an official verification check. Returns 503 without changing account status until an Election Commission-approved integration is connected.
 - `GET /api/v1/member/passbook`: Verified digital passbook records and running balances.
 - `GET /api/v1/member/payments`: Member payment history.
-- `POST /api/v1/member/payments`: Verified members submit payment method, installment month, amount, and transaction reference for admin review. No destination account is published in the portal.
+- `POST /api/v1/member/payments`: Verified members submit payment method, installment month, amount, and transaction reference for admin review. Configured receiving details appear in the payment popup for active members.
 - `GET /api/v1/member/returns`: Halal profit history and Return on Spent analytics.
 
 #### Admin Command Panel
@@ -108,3 +108,20 @@ When net gross profit is realized from commercial trading ventures:
 | **Savings Member (1 Share)** | `01922222222` | `member123` | `/member` |
 
 These seeded credentials are for local testing only; the login screen does not display them.
+
+
+## Payment receiving details
+
+Configure the cooperative’s official accounts using server-side deployment variables.
+
+| Method | Variables |
+| --- | --- |
+| bKash | `ACS_BKASH_NUMBER` |
+| Nagad | `ACS_NAGAD_NUMBER` |
+| Rocket | `ACS_ROCKET_NUMBER` |
+| Bank transfer | `ACS_BANK_NAME`, `ACS_BANK_ACCOUNT_NAME`, and `ACS_BANK_ACCOUNT_NUMBER` |
+| Optional bank details | `ACS_BANK_BRANCH` and `ACS_BANK_ROUTING_NUMBER` |
+
+The authenticated Payments endpoint includes account details for active members. If a method is unconfigured, the popup directs members to the cooperative and still accepts details for transfers already made.
+
+Payment brand assets are sourced from [bKash on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:BKash_Logo_(bangla).svg), [Nagad on Logo.wine](https://www.logo.wine/logo/Nagad), and [Rocket on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Rocket_mobile_banking_logo.svg).

@@ -13,7 +13,38 @@ export async function GET(request: Request) {
       orderBy: { submittedAt: "desc" },
     });
 
-    return NextResponse.json({ success: true, payments });
+    const receivingAccounts: Record<string, { label: string; value: string }[]> = {};
+    if (user.status === "ACTIVE") {
+      const mobileNumbers = {
+        BKASH: process.env.ACS_BKASH_NUMBER,
+        NAGAD: process.env.ACS_NAGAD_NUMBER,
+        ROCKET: process.env.ACS_ROCKET_NUMBER,
+      };
+      for (const [method, number] of Object.entries(mobileNumbers)) {
+        const value = number?.trim();
+        if (value) receivingAccounts[method] = [{ label: "নম্বর", value }];
+      }
+
+      const bankName = process.env.ACS_BANK_NAME?.trim();
+      const accountName = process.env.ACS_BANK_ACCOUNT_NAME?.trim();
+      const accountNumber = process.env.ACS_BANK_ACCOUNT_NUMBER?.trim();
+      if (bankName && accountName && accountNumber) {
+        receivingAccounts.BANK_TRANSFER = [
+          { label: "ব্যাংকের নাম", value: bankName },
+          { label: "অ্যাকাউন্টের নাম", value: accountName },
+          { label: "অ্যাকাউন্ট নম্বর", value: accountNumber },
+        ];
+        const branch = process.env.ACS_BANK_BRANCH?.trim();
+        const routingNumber = process.env.ACS_BANK_ROUTING_NUMBER?.trim();
+        if (branch) receivingAccounts.BANK_TRANSFER.push({ label: "শাখা", value: branch });
+        if (routingNumber) receivingAccounts.BANK_TRANSFER.push({ label: "রাউটিং নম্বর", value: routingNumber });
+      }
+    }
+
+    return NextResponse.json(
+      { success: true, payments, receivingAccounts },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch (error) {
     console.error("Get payments error:", error);
     return NextResponse.json({ error: "পেমেন্ট তালিকা লোড ব্যর্থ।" }, { status: 500 });

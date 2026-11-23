@@ -11,6 +11,9 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ChevronRight,
+  ChevronLeft,
+  Copy,
+  Landmark,
   X,
   Wallet,
   Calendar,
@@ -114,6 +117,16 @@ const transactionIcons = {
   withdrawal: { Icon: ArrowUpRight, style: "bg-red-50 text-red-700" },
 };
 
+const paymentOptions = [
+  { method: "BKASH", logo: "/brand/payments/bkash.svg" },
+  { method: "NAGAD", logo: "/brand/payments/nagad.svg" },
+  { method: "ROCKET", logo: "/brand/payments/rocket.svg" },
+  { method: "BANK_TRANSFER", logo: null },
+] as const;
+
+type PaymentMethod = (typeof paymentOptions)[number]["method"];
+type ReceivingAccounts = Partial<Record<PaymentMethod, { label: string; value: string }[]>>;
+
 const paymentMethods: Record<string, string> = {
   BKASH: "বিকাশ",
   NAGAD: "নগদ",
@@ -165,7 +178,7 @@ function StatusBadge({ status }: { status: Metrics["currentMonthStatus"] | Payme
       : status === "PENDING"
       ? "যাচাই চলছে"
       : status === "REJECTED"
-      ? "বাতিল হয়েছে"
+      ? "অনুমোদন হয়নি"
       : "বাকি আছে";
 
   const style = isPaid
@@ -369,7 +382,11 @@ export default function MemberDashboard() {
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [nidError, setNidError] = useState<string | null>(null);
   const [nidBusy, setNidBusy] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState("BKASH");
+  const paymentDialog = useRef<HTMLDialogElement>(null);
+  const paymentHeading = useRef<HTMLHeadingElement>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
+  const [receivingAccounts, setReceivingAccounts] = useState<ReceivingAccounts>({});
+  const [copyStatus, setCopyStatus] = useState<string | null>(null);
   const [transactionId, setTransactionId] = useState("");
   const [senderAccount, setSenderAccount] = useState("");
   const [paymentAmount, setPaymentAmount] = useState("");
@@ -411,8 +428,10 @@ export default function MemberDashboard() {
         const path = paths[index];
         if (result.status === "rejected") {
           failures.push(path);
+          if (path === "payments") setReceivingAccounts({});
         } else if (path === "payments") {
           setPayments(result.value.payments ?? []);
+          setReceivingAccounts(result.value.receivingAccounts ?? {});
         } else if (path === "passbook") {
           setPassbook(result.value.entries ?? []);
         } else {
@@ -440,6 +459,10 @@ export default function MemberDashboard() {
     window.addEventListener("popstate", syncView);
     return () => window.removeEventListener("popstate", syncView);
   }, []);
+
+  useEffect(() => {
+    if (view === "payments" && paymentDialog.current?.open) paymentHeading.current?.focus();
+  }, [paymentMethod, view]);
 
   const changeView = (next: View) => {
     window.history.pushState(null, "", next === "overview" ? "/member" : `/member?view=${next}`);
@@ -482,6 +505,7 @@ export default function MemberDashboard() {
 
   const submitPayment = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!paymentMethod || paymentBusy) return;
     setPaymentError(null);
     setPaymentSuccess(null);
     setPaymentBusy(true);
@@ -502,7 +526,8 @@ export default function MemberDashboard() {
       setTransactionId("");
       setSenderAccount("");
       setPaymentAmount("");
-      setPaymentSuccess("আপনার কিস্তির তথ্য সফলভাবে জমা দেওয়া হয়েছে। যাচাই শেষে এটি পাসবইয়ে যুক্ত হবে।");
+      setPaymentSuccess("কিস্তির তথ্য পাওয়া গেছে। যাচাই চলছে।");
+      paymentDialog.current?.close();
       await load();
     } catch (cause) {
       setPaymentError(cause instanceof Error ? cause.message : "কিস্তির তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
@@ -1181,177 +1206,211 @@ export default function MemberDashboard() {
 
           {/* VIEW: PAYMENTS */}
           {view === "payments" && (
-            <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-              <div className="space-y-6">
-                {member.status === "ACTIVE" ? (
-                  <section className="rounded-xl border border-slate-200 border-l-4 border-l-acs-emerald-800 bg-white p-6 shadow-sm sm:p-7">
-                    <h2 className="text-xl text-acs-emerald-950 sm:text-2xl">কিস্তির টাকা জমা দিন</h2>
-                    <p className="mt-1 text-xs text-slate-600">
-                      সমিতির নম্বরে টাকা পাঠানোর পর নিচের ফর্মে ট্রানজেকশন আইডি (TrxID) দিয়ে সাবমিট করুন। যাচাই শেষে আপনার অ্যাকাউন্টে ব্যালেন্স যোগ হবে।
-                    </p>
-                    <form onSubmit={submitPayment} className="mt-5 grid gap-4 sm:grid-cols-2">
-                      <Input
-                        id="payment-month"
-                        label="কোন মাসের কিস্তি"
-                        type="month"
-                        value={installmentMonth}
-                        onChange={(event) => setInstallmentMonth(event.target.value)}
-                        required
-                      />
-                      <Input
-                        id="payment-amount"
-                        label="টাকার পরিমাণ (৳)"
-                        type="number"
-                        min="1"
-                        max="10000000"
-                        step="0.01"
-                        inputMode="decimal"
-                        value={paymentAmount}
-                        onChange={(event) => setPaymentAmount(event.target.value)}
-                        required
-                      />
-                      <div className="flex flex-col gap-1.5">
-                        <label htmlFor="payment-method" className="text-xs font-semibold text-slate-700">
-                          পেমেন্ট মেথড (মাধ্যম)
-                        </label>
-                        <select
-                          id="payment-method"
-                          value={paymentMethod}
-                          onChange={(event) => setPaymentMethod(event.target.value)}
-                          className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-acs-gold-500"
-                        >
-                          <option value="BKASH">বিকাশ (bKash)</option>
-                          <option value="NAGAD">নগদ (Nagad)</option>
-                          <option value="ROCKET">রকেট (Rocket)</option>
-                          <option value="BANK_TRANSFER">ব্যাংক ট্রান্সফার</option>
-                        </select>
-                      </div>
-                      <Input
-                        id="payment-reference"
-                        label="ট্রানজেকশন আইডি (TrxID)"
-                        value={transactionId}
-                        onChange={(event) => setTransactionId(event.target.value)}
-                        maxLength={100}
-                        required
-                      />
-                      <Input
-                        id="payment-sender"
-                        label="যে নম্বর থেকে পাঠিয়েছেন (ঐচ্ছিক)"
-                        value={senderAccount}
-                        onChange={(event) => setSenderAccount(event.target.value)}
-                        maxLength={100}
-                      />
-                      <div className="flex items-end">
-                        <Button type="submit" variant="primary" disabled={paymentBusy} className="min-h-11 w-full sm:w-auto">
-                          {paymentBusy ? "সাবমিট হচ্ছে..." : "জমা নিশ্চিত করুন"}
-                        </Button>
-                      </div>
-                    </form>
-                    {paymentError && (
-                      <p role="alert" className="mt-4 text-sm text-red-800">
-                        {paymentError}
-                      </p>
-                    )}
-                    {paymentSuccess && (
-                      <p role="status" className="mt-4 text-sm font-semibold text-acs-emerald-900">
-                        {paymentSuccess}
-                      </p>
-                    )}
-                  </section>
-                ) : (
-                  <section className="rounded-xl border border-amber-300 bg-white p-6 shadow-sm">
-                    <h2 className="text-xl text-acs-emerald-950">আগে NID ভেরিফিকেশন সম্পন্ন করুন</h2>
-                    <p className="mt-2 text-sm text-slate-700">
-                      জাতীয় পরিচয়পত্র ভেরিফাই করার পরই কেবল কিস্তির টাকা জমা দেওয়া যাবে।
-                    </p>
-                    <Button type="button" variant="outline" onClick={() => changeView("overview")} className="mt-4">
-                      ভেরিফিকেশন পেজে যান
+            <div className="space-y-5">
+              <section aria-labelledby="payments-heading" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <h2 id="payments-heading" className="text-xl text-acs-emerald-950 sm:text-2xl">কিস্তি ও লেনদেন</h2>
+                    <p className="mt-3 text-sm text-slate-600">কিস্তি দেওয়ার সময়</p>
+                    <p className="font-semibold text-slate-900">প্রতি মাসের ১ থেকে ১০ তারিখ</p>
+                  </div>
+                  {member.status === "ACTIVE" ? (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      aria-haspopup="dialog"
+                      disabled={loading}
+                      onClick={() => {
+                        setPaymentSuccess(null);
+                        setPaymentError(null);
+                        setPaymentMethod(null);
+                        setCopyStatus(null);
+                        setTransactionId("");
+                        setSenderAccount("");
+                        setPaymentAmount(String(member.monthlyCommitment));
+                        paymentDialog.current?.showModal();
+                      }}
+                    >
+                      কিস্তি দিন
                     </Button>
-                  </section>
-                )}
-
-                <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-                  <h2 className="text-lg text-acs-emerald-950 sm:text-xl">কিস্তি জমার ইতিহাস</h2>
-                  {detailErrors.includes("payments") ? (
-                    <div className="mt-4">
-                      <ErrorPanel retry={() => void load()} />
-                    </div>
-                  ) : payments.length === 0 ? (
-                    <div className="mt-4">
-                      <EmptyPanel message="এখনও কোনো কিস্তির তথ্য পাঠানো হয়নি।" />
-                    </div>
                   ) : (
-                    <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
-                      {payments.map((payment) => (
-                        <li key={payment.id} className="flex flex-wrap justify-between gap-4 py-4 text-sm">
-                          <div>
-                            <strong className="block text-slate-900">
-                              {formatInstallmentMonth(payment.installmentMonth)} কিস্তি
-                            </strong>
-                            <div className="mt-1 flex flex-wrap items-center gap-2.5 text-xs text-slate-500">
-                              <span className="inline-flex items-center gap-1">
-                                <Calendar className="h-3 w-3 text-slate-400" aria-hidden="true" />
-                                <span>{formatMemberDate(payment.submittedAt)}</span>
-                              </span>
-                              <span className="inline-flex items-center gap-1">
-                                <CreditCard className="h-3 w-3 text-slate-400" aria-hidden="true" />
-                                <span>{payment.paymentMethod}</span>
-                              </span>
-                            </div>
+                    <Button type="button" variant="outline" onClick={() => changeView("overview")}>
+                      পরিচয়পত্র যাচাই করুন
+                    </Button>
+                  )}
+                </div>
+                {paymentSuccess && (
+                  <p role="status" className="mt-4 rounded-lg bg-acs-emerald-50 px-3 py-2 text-acs-emerald-800">
+                    {paymentSuccess}
+                  </p>
+                )}
+              </section>
+
+              <section aria-labelledby="payment-history-heading" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
+                <h2 id="payment-history-heading" className="text-xl text-acs-emerald-950">কিস্তির ইতিহাস</h2>
+                {detailErrors.includes("payments") ? (
+                  <div className="mt-4"><ErrorPanel retry={() => void load()} /></div>
+                ) : payments.length === 0 ? (
+                  <p className="mt-4 border-t border-slate-200 pt-4 text-sm text-slate-600">এখনও কোনো কিস্তির তথ্য পাঠানো হয়নি।</p>
+                ) : (
+                  <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-200">
+                    {payments.map((payment) => (
+                      <li key={payment.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-3.5">
+                        <div className="flex min-w-0 items-start gap-2.5">
+                          <TransactionIcon kind="payment" />
+                          <div className="min-w-0">
+                            <p className="break-words font-semibold text-slate-900">{formatInstallmentMonth(payment.installmentMonth)} কিস্তি</p>
+                            <time dateTime={payment.submittedAt} className="text-xs text-slate-600">
+                              {formatMemberDate(payment.submittedAt)}
+                            </time>
                             {payment.status === "REJECTED" && payment.rejectionReason && (
-                              <p className="mt-1 text-xs text-red-800">বাতিলের কারণ: {payment.rejectionReason}</p>
+                              <p className="mt-1 break-words text-sm text-red-800">কারণ: {payment.rejectionReason}</p>
                             )}
                           </div>
-                          <div className="text-right">
-                            <strong className="mb-1 block text-slate-900 font-english">{formatBDT(payment.amount)}</strong>
-                            <StatusBadge status={payment.status} />
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              </div>
+                        </div>
+                        <div className="text-right sm:flex sm:items-center sm:gap-4">
+                          <strong className={`mb-1 block whitespace-nowrap tabular-nums sm:mb-0 ${transactionTones[payment.status === "VERIFIED" ? "positive" : payment.status === "PENDING" ? "pending" : "negative"].amount}`}>
+                            {formatBDT(payment.amount)}
+                          </strong>
+                          <div className="sm:w-36"><StatusBadge status={payment.status} /></div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
 
-              <aside className="h-fit rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-base font-semibold text-acs-emerald-950">টাকা পাঠানোর নিয়মাবলী</h2>
-                  <span className="inline-flex items-center gap-1 rounded border border-acs-emerald-700/30 bg-acs-emerald-50 px-2 py-0.5 text-xs font-semibold text-acs-emerald-800">
-                    <Shield className="h-3 w-3 text-acs-emerald-700" aria-hidden="true" />
-                    <span>জরুরি নিয়ম</span>
-                  </span>
-                </div>
-                <ol className="mt-4 space-y-2.5 text-xs text-slate-700">
-                  <li className="flex items-start gap-2">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-acs-paper text-[11px] font-bold text-acs-emerald-900 border border-slate-200">
-                      ১
-                    </span>
-                    <span className="pt-0.5">সমিতির নির্ধারিত বিকাশ, নগদ বা ব্যাংক অ্যাকাউন্টে কিস্তির টাকা পাঠান।</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-acs-paper text-[11px] font-bold text-acs-emerald-900 border border-slate-200">
-                      ২
-                    </span>
-                    <span className="pt-0.5">টাকা পাঠানো শেষে ফিরতি মেসেজের TrxID কপি করে এই ফর্মে লিখে পাঠান।</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-acs-paper text-[11px] font-bold text-acs-emerald-900 border border-slate-200">
-                      ৩
-                    </span>
-                    <span className="pt-0.5">কোনো ভুল তথ্য দিলে জমা অনুমোদন করা হবে না।</span>
-                  </li>
-                </ol>
-                <div className="mt-5 space-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
-                  <div className="flex items-center gap-1.5">
-                    <Clock className="h-3.5 w-3.5 text-acs-emerald-700" aria-hidden="true" />
-                    <span>কিস্তি দেওয়ার সময়: প্রতি মাসের ১ থেকে ১০ তারিখ</span>
+              {member.status === "ACTIVE" && (
+                <dialog
+                  ref={paymentDialog}
+                  aria-labelledby="payment-dialog-heading"
+                  onClose={() => setPaymentMethod(null)}
+                  onCancel={(event) => { if (paymentBusy) event.preventDefault(); }}
+                  onClick={(event) => {
+                    if (!paymentBusy && event.target === event.currentTarget) event.currentTarget.close();
+                  }}
+                  className="fixed inset-0 mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/45 sm:m-auto sm:max-w-lg sm:rounded-xl"
+                >
+                  <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
+                    <header className="flex items-center justify-between gap-3">
+                      <h2 ref={paymentHeading} tabIndex={-1} id="payment-dialog-heading" className="text-xl text-acs-emerald-950 sm:text-2xl">
+                        {paymentMethod ? `${paymentMethods[paymentMethod]} দিয়ে কিস্তি দিন` : "পেমেন্ট মাধ্যম বেছে নিন"}
+                      </h2>
+                      <button
+                        type="button"
+                        aria-label="পেমেন্টের পপআপ বন্ধ করুন"
+                        disabled={paymentBusy}
+                        onClick={() => paymentDialog.current?.close()}
+                        className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-600 hover:bg-acs-paper disabled:opacity-60"
+                      >
+                        <X className="h-5 w-5" aria-hidden="true" />
+                      </button>
+                    </header>
+
+                    {!paymentMethod ? (
+                      <ul className="mt-4 space-y-2">
+                        {paymentOptions.map((option) => (
+                          <li key={option.method}>
+                            <button
+                              type="button"
+                              aria-label={paymentMethods[option.method]}
+                              onClick={() => setPaymentMethod(option.method)}
+                              className="flex min-h-16 w-full items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-2 text-left hover:border-acs-emerald-800 hover:bg-acs-emerald-50"
+                            >
+                              {option.logo ? (
+                                <Image src={option.logo} alt="" width={110} height={42} className="h-10 w-[110px] object-contain object-left" />
+                              ) : (
+                                <span className="inline-flex items-center gap-3 font-semibold">
+                                  <Landmark className="h-6 w-6 text-acs-emerald-800" aria-hidden="true" />
+                                  ব্যাংক ট্রান্সফার
+                                </span>
+                              )}
+                              <ChevronRight className="h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          disabled={paymentBusy}
+                          onClick={() => {
+                            setPaymentMethod(null);
+                            setTransactionId("");
+                            setSenderAccount("");
+                            setPaymentError(null);
+                            setCopyStatus(null);
+                          }}
+                          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-acs-emerald-800 hover:underline"
+                        >
+                          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                          মাধ্যম বদলান
+                        </button>
+
+                        <section className="rounded-lg bg-acs-emerald-50 p-4">
+                          <h3 className="text-base text-acs-emerald-950">আল-ইফাদার পেমেন্টের তথ্য</h3>
+                          {receivingAccounts[paymentMethod] ? (
+                            <>
+                              <dl className="mt-2 space-y-2 text-sm">
+                                {receivingAccounts[paymentMethod].map(({ label, value }) => (
+                                  <div key={label} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                                    <dt className="text-slate-600">{label}</dt>
+                                    <dd className="break-all font-semibold text-slate-900">{value}</dd>
+                                  </div>
+                                ))}
+                              </dl>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const details = receivingAccounts[paymentMethod];
+                                  if (!details) return;
+                                  try {
+                                    await navigator.clipboard.writeText(details.map(({ label, value }) => `${label}: ${value}`).join("\n"));
+                                    setCopyStatus("পেমেন্টের তথ্য কপি হয়েছে।");
+                                  } catch {
+                                    setCopyStatus("কপি করা যায়নি। তথ্য নির্বাচন করে কপি করুন।");
+                                  }
+                                }}
+                                className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-acs-emerald-800 hover:bg-white"
+                              >
+                                <Copy className="h-4 w-4" aria-hidden="true" />
+                                কপি করুন
+                              </button>
+                              {copyStatus && <p role="status" className="mt-1 text-sm text-slate-700">{copyStatus}</p>}
+                            </>
+                          ) : (
+                            <p className="mt-2 text-sm text-slate-700">
+                              পেমেন্টের তথ্য জানতে সমিতির সঙ্গে যোগাযোগ করুন। টাকা পাঠিয়ে থাকলে নিচে তথ্য দিন।
+                            </p>
+                          )}
+                        </section>
+
+                        <h3 className="mt-5 text-xl text-acs-emerald-950">কিস্তির তথ্য দিন</h3>
+                        <p className="mt-1 text-sm text-slate-600">টাকা পাঠানোর পর এই ফর্মটি পূরণ করুন।</p>
+                        <form onSubmit={submitPayment} className="mt-4 grid grid-cols-2 gap-3">
+                          <Input id="payment-month" label="কিস্তির মাস" type="month" value={installmentMonth}
+                            onChange={(event) => setInstallmentMonth(event.target.value)} required />
+                          <Input id="payment-amount" label="টাকার পরিমাণ" type="number" min="1" max="10000000" step="0.01"
+                            inputMode="decimal" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} required />
+                          <div className="col-span-2">
+                            <Input id="payment-reference" label="ট্রানজেকশন আইডি (TrxID)" value={transactionId}
+                              onChange={(event) => setTransactionId(event.target.value)} maxLength={100} required />
+                          </div>
+                          <div className="col-span-2">
+                            <Input id="payment-sender" label="প্রেরকের নম্বর বা অ্যাকাউন্ট (ঐচ্ছিক)" value={senderAccount}
+                              onChange={(event) => setSenderAccount(event.target.value)} maxLength={100} />
+                          </div>
+                          {paymentError && <p role="alert" className="col-span-2 text-sm text-red-800">{paymentError}</p>}
+                          <Button type="submit" variant="primary" disabled={paymentBusy} className="col-span-2 min-h-11 w-full">
+                            {paymentBusy ? "পাঠানো হচ্ছে..." : "কিস্তির তথ্য পাঠান"}
+                          </Button>
+                        </form>
+                      </>
+                    )}
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <Layers className="h-3.5 w-3.5 text-acs-emerald-700" aria-hidden="true" />
-                    <span>প্রতি শেয়ার: মাসে ১,০০০ টাকা</span>
-                  </div>
-                </div>
-              </aside>
+                </dialog>
+              )}
             </div>
           )}
 
