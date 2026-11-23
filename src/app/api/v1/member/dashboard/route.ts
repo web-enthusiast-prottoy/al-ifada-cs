@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
+import { qardEligibility } from "@/lib/qard";
 
 export async function GET(request: Request) {
   try {
@@ -53,16 +54,6 @@ export async function GET(request: Request) {
         ? ((totalProfitEarned / totalAccumulatedSavings) * 100).toFixed(1)
         : "0.0";
 
-    // 4. Qard Hasan Eligibility: Requires 1 year tenure
-    const joinDate = new Date(user.joinedDate);
-    const now = new Date();
-    const monthsActive = Math.max(
-      0,
-      (now.getFullYear() - joinDate.getFullYear()) * 12 + (now.getMonth() - joinDate.getMonth())
-    );
-    const isQardEligible = user.fundType === "SAVINGS" && monthsActive >= 12;
-    const maxQardAmount = user.fundType === "SAVINGS" ? totalAccumulatedSavings * 0.5 : 0;
-
     return NextResponse.json({
       success: true,
       member: user,
@@ -74,12 +65,7 @@ export async function GET(request: Request) {
         currentMonthPayment,
         totalProfitEarned,
         returnOnSpentPercent,
-        qardStatus: {
-          isEligible: isQardEligible,
-          monthsActive,
-          monthsRequired: 12,
-          maxBorrowingLimit: maxQardAmount,
-        },
+        qardStatus: qardEligibility(user, totalAccumulatedSavings),
       },
     });
   } catch (error) {

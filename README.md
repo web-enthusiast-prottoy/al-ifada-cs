@@ -125,3 +125,14 @@ Configure the cooperative’s official accounts using server-side deployment var
 The authenticated Payments endpoint includes account details for active members. If a method is unconfigured, the popup directs members to the cooperative and still accepts details for transfers already made.
 
 Payment brand assets are sourced from [bKash on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:BKash_Logo_(bangla).svg), [Nagad on Logo.wine](https://www.logo.wine/logo/Nagad), and [Rocket on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Rocket_mobile_banking_logo.svg).
+
+
+## Qard applications
+
+Qard applications are closed by default. Before opening applications, apply the additive Qard schema to the deployment database using the existing `npm run db:push` command, then set `ACS_QARD_APPLICATIONS_OPEN=true` in that deployment.
+
+- `ACS_QARD_REPAYMENT_MONTHS` overrides the default choices of 1, 6, and 12 months. Use a comma-separated list.
+- `ACS_QARD_REASONS` overrides the default reasons of medical expenses, education expenses, family emergencies, and other. Separate Bengali labels with `|`.
+- `ACS_QARD_OFFICE_DOCUMENTS` overrides the office checklist. Separate Bengali items with `|`. Documents are brought to the office.
+
+Active savings members with 12 completed months can request up to 50% of their current savings balance. Submitting the form records an application. Active admins can review the submissions at `/admin/qard`, with decisions handled through the office.
