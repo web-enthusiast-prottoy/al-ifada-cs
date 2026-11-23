@@ -2,11 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BookOpen,
-  LogOut,
   ArrowRight,
   ArrowDownLeft,
   ArrowUpRight,
@@ -33,8 +31,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { formatBDT, toBengaliNumerals } from "@/lib/utils";
 import { PaymentReceipt } from "./payment-receipt";
+import { MemberNavigation, memberViews, type MemberView } from "./member-navigation";
 
-type View = "overview" | "passbook" | "payments" | "returns" | "qard";
 type PaymentStatus = "PENDING" | "VERIFIED" | "REJECTED";
 
 interface Member {
@@ -136,14 +134,6 @@ const paymentMethods: Record<string, string> = {
   BANK_TRANSFER: "ব্যাংক ট্রান্সফার",
   CASH: "নগদ টাকা",
 };
-
-const views: { id: View; label: string }[] = [
-  { id: "overview", label: "মূল পাতা" },
-  { id: "passbook", label: "ডিজিটাল পাসবই" },
-  { id: "payments", label: "কিস্তি ও লেনদেন" },
-  { id: "returns", label: "মুনাফার হিসাব" },
-  { id: "qard", label: "সুদমুক্ত ঋণ (কর্জ)" },
-];
 
 function paymentLabel(status: PaymentStatus) {
   return status === "VERIFIED" ? "অনুমোদিত" : status === "PENDING" ? "যাচাই চলছে" : "অনুমোদন হয়নি";
@@ -489,7 +479,7 @@ function ProfitReturns({
 
 export default function MemberDashboard() {
   const router = useRouter();
-  const [view, setView] = useState<View>("overview");
+  const [view, setView] = useState<MemberView>("overview");
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [passbook, setPassbook] = useState<PassbookEntry[]>([]);
@@ -575,7 +565,7 @@ export default function MemberDashboard() {
   useEffect(() => {
     const syncView = () => {
       const candidate = new URLSearchParams(window.location.search).get("view");
-      setView(views.some((item) => item.id === candidate) ? (candidate as View) : "overview");
+      setView(memberViews.some((item) => item.id === candidate) ? (candidate as MemberView) : "overview");
       if (candidate !== "payments") setReceiptPaymentId(null);
     };
     syncView();
@@ -587,7 +577,7 @@ export default function MemberDashboard() {
     if (view === "payments" && paymentDialog.current?.open) paymentHeading.current?.focus();
   }, [paymentMethod, view]);
 
-  const changeView = (next: View) => {
+  const changeView = (next: MemberView) => {
     window.history.pushState(null, "", next === "overview" ? "/member" : `/member?view=${next}`);
     setView(next);
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -662,7 +652,7 @@ export default function MemberDashboard() {
   if (loading && !dashboard) {
     return (
       <div className="min-h-screen bg-acs-paper" aria-busy="true">
-        <div className="h-[92px] w-full bg-acs-emerald-950" />
+        <div className="h-[66px] w-full border-b border-slate-200 bg-white lg:h-[74px]" />
         <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
           <div className="h-8 w-60 rounded bg-slate-200 motion-safe:animate-pulse" />
           <div className="mt-8 grid gap-5 lg:grid-cols-[1.18fr_.82fr]">
@@ -679,7 +669,7 @@ export default function MemberDashboard() {
   if (error || !dashboard) {
     return (
       <div className="min-h-screen bg-acs-paper">
-        <div className="h-[92px] w-full bg-acs-emerald-950" />
+        <div className="h-[66px] w-full border-b border-slate-200 bg-white lg:h-[74px]" />
         <main className="mx-auto max-w-xl px-5 py-20">
           <ErrorPanel retry={() => void load()} message={error ?? undefined} />
         </main>
@@ -747,71 +737,24 @@ export default function MemberDashboard() {
   transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   return (
-    <div className="min-h-screen bg-acs-paper text-slate-800">
-      {/* Sovereign Ledger Header Band */}
-      <header className="border-b border-acs-emerald-900/40 bg-acs-emerald-950 text-white shadow-sm">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3 sm:px-8">
-          <Link href="/" className="flex min-w-0 items-center gap-3 rounded focus-visible:outline-2">
-            <Image
-              src="/brand/bengali_cooperative_savings_emblem.png"
-              alt="ACS Emblem"
-              width={44}
-              height={44}
-              priority
-              className="h-10 w-10 shrink-0 object-contain"
-            />
-            <span className="font-heading text-sm leading-tight text-acs-gold-400 sm:text-base">
-              আল-ইফাদা
-              <br />
-              কো-অপারেটিভ সেভিংস
-            </span>
-          </Link>
-          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
-            <div className="hidden text-right sm:block">
-              <span className="block max-w-52 truncate text-sm font-semibold text-white">{member.fullName}</span>
-              <span className="text-xs text-acs-emerald-100">মেম্বার আইডি: {member.memberId}</span>
-            </div>
-            <button
-              type="button"
-              onClick={logout}
-              className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-3 text-sm text-acs-emerald-100 transition-colors motion-reduce:transition-none hover:bg-white/10 hover:text-white"
-              aria-label="লগআউট"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden md:inline">লগআউট</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Heritage Gold Divider Rule */}
-        <div className="h-[3px] bg-acs-gold-600" aria-hidden="true" />
-
-        {/* Passbook Spine Tab Navigation */}
-        {!dashboard.access && (
-          <nav aria-label="সদস্য পোর্টাল" className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-5 sm:px-8">
-            {views
-              .filter((item) => item.id !== "returns" || member.fundType === "INVESTMENT")
-              .map((item) => {
-                const active = view === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => changeView(item.id)}
-                    aria-current={active ? "page" : undefined}
-                    className={`min-h-11 shrink-0 border-b-[3px] px-4 py-2.5 text-sm font-semibold transition-colors motion-reduce:transition-none ${
-                      active
-                        ? "border-acs-gold-500 text-white"
-                        : "border-transparent text-acs-emerald-100 hover:border-acs-gold-700/60 hover:text-white"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-          </nav>
-        )}
-      </header>
+    <div className={`min-h-screen bg-acs-paper text-slate-800 ${dashboard.access ? "" : "pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 print:pb-0"}`}>
+      <MemberNavigation
+        name={member.fullName}
+        memberId={member.memberId}
+        profile={[
+          { label: "নাম", value: member.fullName },
+          { label: "সদস্য আইডি", value: member.memberId },
+          { label: "ফান্ডের ধরন", value: member.fundType === "INVESTMENT" ? "ইনভেস্টমেন্ট ফান্ড" : "সেভিংস ফান্ড" },
+          { label: "পাসবই নম্বর", value: member.passbookNumber ?? "অপেক্ষমাণ" },
+          { label: "যোগদানের তারিখ", value: formatMemberDate(member.joinedDate) },
+          { label: "শেয়ার সংখ্যা", value: `${toBengaliNumerals(member.activeShares)}টি শেয়ার` },
+        ]}
+        view={view}
+        canNavigate={!dashboard.access}
+        showReturns={member.fundType === "INVESTMENT"}
+        onNavigate={changeView}
+        onLogout={logout}
+      />
 
       {logoutError && (
         <div role="alert" className="mx-auto max-w-5xl px-5 pt-3 text-sm text-red-800">
@@ -840,7 +783,7 @@ export default function MemberDashboard() {
         <main className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
           {/* Accessible screen-reader heading */}
           <h1 className="sr-only">
-            {view === "overview" ? "আপনার অ্যাকাউন্টের বিবরণ" : views.find((item) => item.id === view)?.label} - {member.fullName}
+            {view === "overview" ? "আপনার অ্যাকাউন্টের বিবরণ" : memberViews.find((item) => item.id === view)?.label} - {member.fullName}
           </h1>
 
           {/* NID Verification Alert */}
