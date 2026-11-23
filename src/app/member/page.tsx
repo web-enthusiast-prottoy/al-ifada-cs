@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,10 +8,15 @@ import {
   BookOpen,
   LogOut,
   ArrowRight,
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronRight,
+  X,
   Wallet,
   Calendar,
   Layers,
   CreditCard,
+  Coins,
   Shield,
   TrendingUp,
   CheckCircle2,
@@ -62,6 +67,8 @@ interface Payment {
   installmentMonth: string;
   amount: number;
   paymentMethod: string;
+  transactionId: string | null;
+  paymentType?: string;
   status: PaymentStatus;
   submittedAt: string;
   rejectionReason: string | null;
@@ -83,6 +90,37 @@ interface ProfitCredit {
   shareCount: number;
   distribution: { cycleName: string };
 }
+
+type RecentTransaction = {
+  id: string;
+  kind: "payment" | "profit" | "withdrawal";
+  date: string;
+  title: string;
+  amount: number;
+  status: string;
+  tone: "positive" | "pending" | "negative";
+  details: { label: string; value: string }[];
+};
+
+const transactionTones = {
+  positive: { amount: "text-acs-emerald-800", badge: "bg-acs-emerald-50 text-acs-emerald-800" },
+  pending: { amount: "text-amber-800", badge: "bg-amber-50 text-amber-800" },
+  negative: { amount: "text-red-700", badge: "bg-red-50 text-red-800" },
+};
+
+const transactionIcons = {
+  payment: { Icon: ArrowDownLeft, style: "bg-acs-emerald-50 text-acs-emerald-800" },
+  profit: { Icon: Coins, style: "bg-acs-gold-50 text-acs-gold-800" },
+  withdrawal: { Icon: ArrowUpRight, style: "bg-red-50 text-red-700" },
+};
+
+const paymentMethods: Record<string, string> = {
+  BKASH: "বিকাশ",
+  NAGAD: "নগদ",
+  ROCKET: "রকেট",
+  BANK_TRANSFER: "ব্যাংক ট্রান্সফার",
+  CASH: "নগদ টাকা",
+};
 
 const views: { id: View; label: string }[] = [
   { id: "overview", label: "মূল পাতা" },
@@ -163,6 +201,157 @@ function ErrorPanel({ retry, message = "তথ্য লোড করা যা�
 
 function EmptyPanel({ message }: { message: string }) {
   return <p className="rounded-xl border border-slate-200 bg-white p-6 text-slate-600">{message}</p>;
+}
+
+function transactionAmount(transaction: RecentTransaction) {
+  const { amount, kind, tone } = transaction;
+  const sign = kind === "withdrawal" || amount < 0 ? "−" : tone === "negative" || amount === 0 ? "" : "+";
+  const value = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 }).format(Math.abs(amount));
+  return `${sign}৳${value}`;
+}
+
+function TransactionIcon({ kind }: { kind: RecentTransaction["kind"] }) {
+  const { Icon, style } = transactionIcons[kind];
+  return (
+    <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg sm:h-10 sm:w-10 ${style}`}>
+      <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+    </span>
+  );
+}
+
+function RecentTransactions({
+  items,
+  hasError,
+  onRetry,
+  onPassbook,
+}: {
+  items: RecentTransaction[];
+  hasError: boolean;
+  onRetry: () => void;
+  onPassbook: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [selected, setSelected] = useState<RecentTransaction | null>(null);
+
+  useEffect(() => {
+    if (!selected) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [selected]);
+
+  return (
+    <section aria-labelledby="recent-transactions-title" className="grid grid-cols-[minmax(0,1fr)_auto] rounded-xl border border-slate-200 bg-white">
+      <h2 id="recent-transactions-title" className="col-span-2 px-4 pb-3 pt-4 text-lg text-acs-emerald-950 sm:col-span-1 sm:self-center sm:px-6 sm:py-4 sm:text-xl">
+        সাম্প্রতিক লেনদেন
+      </h2>
+
+      {hasError && (
+        <div className="col-span-2 px-4 pb-4 sm:px-6">
+          <ErrorPanel retry={onRetry} message="কিছু লেনদেন লোড করা যায়নি।" />
+        </div>
+      )}
+
+      {items.length === 0 ? (
+        <p className="col-span-2 mx-4 border-t border-slate-200 py-5 text-sm text-slate-600 sm:mx-6">
+          এখানে আপনার কিস্তি, মুনাফা ও উত্তোলনের তথ্য দেখা যাবে।
+        </p>
+      ) : (
+        <ul className="col-span-2 mx-3 divide-y divide-slate-100 border-t border-slate-200 sm:mx-5">
+          {items.map((item) => (
+            <li key={`${item.kind}-${item.id}`} className="py-1">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setSelected(item);
+                  dialog.current?.showModal();
+                }}
+                className="flex min-h-[68px] w-full items-center gap-2 rounded-lg px-1.5 py-2 text-left transition-colors hover:bg-acs-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-acs-emerald-800 motion-reduce:transition-none sm:gap-3 sm:px-2"
+              >
+                <TransactionIcon kind={item.kind} />
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words font-semibold leading-snug text-slate-900">{item.title}</span>
+                  <time dateTime={item.date} className="mt-0.5 block text-xs leading-snug text-slate-600">
+                    {formatMemberDate(item.date)}
+                  </time>
+                </span>
+                <span className={`shrink-0 whitespace-nowrap font-body font-semibold tabular-nums sm:text-lg ${transactionTones[item.tone].amount}`}>
+                  {transactionAmount(item)}
+                </span>
+                <span className="sr-only">{item.status}</span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <button
+        type="button"
+        onClick={onPassbook}
+        className="col-span-2 mx-4 flex min-h-11 items-center justify-between gap-2 border-t border-slate-200 py-2 text-sm font-semibold text-acs-emerald-800 hover:underline focus-visible:outline-2 focus-visible:outline-acs-emerald-800 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mr-6 sm:mt-1 sm:self-center sm:border-0"
+      >
+        পাসবই দেখুন
+        <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </button>
+
+      <dialog
+        ref={dialog}
+        aria-labelledby="transaction-detail-title"
+        onClose={() => setSelected(null)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+        className="fixed inset-0 mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/45 sm:m-auto sm:max-w-lg sm:rounded-xl"
+      >
+        <div className="px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 sm:p-6">
+          <header className="mb-3 flex items-center justify-between gap-3">
+            <h2 id="transaction-detail-title" className="text-xl text-acs-emerald-950 sm:text-2xl">লেনদেনের বিবরণ</h2>
+            <button
+              type="button"
+              aria-label="লেনদেনের বিবরণ বন্ধ করুন"
+              onClick={() => dialog.current?.close()}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-600 hover:bg-acs-paper focus-visible:outline-2 focus-visible:outline-acs-emerald-800"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </header>
+
+          {selected && (
+            <>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-acs-emerald-50 p-3">
+                <TransactionIcon kind={selected.kind} />
+                <div className="min-w-0 flex-1">
+                  <h3 className="break-words font-body text-base font-semibold leading-snug">{selected.title}</h3>
+                  <p className="text-xs text-slate-600">টাকার পরিমাণ</p>
+                </div>
+                <strong className={`ml-auto whitespace-nowrap font-body text-xl tabular-nums sm:text-3xl ${transactionTones[selected.tone].amount}`}>
+                  {transactionAmount(selected)}
+                </strong>
+              </div>
+
+              <dl className="mt-3 divide-y divide-slate-100 text-sm">
+                <div className="flex items-center justify-between gap-3 py-2.5">
+                  <dt className="text-slate-600">স্ট্যাটাস</dt>
+                  <dd className={`rounded-md px-2 py-0.5 text-right text-xs font-medium ${transactionTones[selected.tone].badge}`}>
+                    {selected.status}
+                  </dd>
+                </div>
+
+                {[{ label: "তারিখ", value: formatMemberDate(selected.date) }, ...selected.details].map(({ label, value }) => (
+                  <div key={label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-3 py-2.5">
+                    <dt className="text-slate-600">{label}</dt>
+                    <dd className="break-words text-right font-medium">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+        </div>
+      </dialog>
+    </section>
+  );
 }
 
 export default function MemberDashboard() {
@@ -357,24 +546,61 @@ export default function MemberDashboard() {
     year: "numeric",
   }).format(new Date());
 
-  const recent = [
-    ...payments.map((payment) => ({
+  const transactions: RecentTransaction[] = payments.map((payment) => {
+    const month = formatInstallmentMonth(payment.installmentMonth);
+    const isInstallment = !payment.paymentType || payment.paymentType === "MONTHLY_INSTALLMENT";
+    const title = isInstallment
+      ? `${month} কিস্তি`
+      : payment.paymentType === "PASSBOOK_FEE" ? "পাসবই ফি" : payment.paymentType === "ADVANCE" ? "অগ্রিম জমা" : "জমা";
+    const details = [{ label: "পেমেন্ট মাধ্যম", value: paymentMethods[payment.paymentMethod] ?? payment.paymentMethod }];
+    if (isInstallment) details.unshift({ label: "কিস্তির মাস", value: month });
+    if (payment.transactionId) details.push({ label: "ট্রানজেকশন আইডি", value: payment.transactionId });
+    if (payment.status === "REJECTED" && payment.rejectionReason) {
+      details.push({ label: "প্রত্যাখ্যানের কারণ", value: payment.rejectionReason });
+    }
+    return {
       id: payment.id,
+      kind: "payment",
       date: payment.submittedAt,
-      title: `${formatInstallmentMonth(payment.installmentMonth)} কিস্তি`,
-      detail: payment.paymentMethod,
+      title,
       amount: payment.amount,
-      status: paymentLabel(payment.status),
-    })),
-    ...profits.map((profit) => ({
+      status: payment.status === "REJECTED" ? "প্রত্যাখ্যাত" : paymentLabel(payment.status),
+      tone: payment.status === "VERIFIED" ? "positive" : payment.status === "PENDING" ? "pending" : "negative",
+      details,
+    };
+  });
+
+  for (const profit of profits) {
+    transactions.push({
       id: profit.id,
+      kind: "profit",
       date: profit.creditedAt,
       title: profit.distribution.cycleName,
-      detail: `${toBengaliNumerals(profit.shareCount)}টি শেয়ার`,
       amount: profit.profitAmount,
       status: "অ্যাকাউন্টে যোগ হয়েছে",
-    })),
-  ]
+      tone: "positive",
+      details: [{ label: "শেয়ার সংখ্যা", value: toBengaliNumerals(profit.shareCount) }],
+    });
+  }
+
+  for (const entry of passbook) {
+    if (entry.withdrawalAmount <= 0) continue;
+    transactions.push({
+      id: entry.id,
+      kind: "withdrawal",
+      date: entry.entryDate,
+      title: "উত্তোলন",
+      amount: entry.withdrawalAmount,
+      status: "কেটে নেওয়া হয়েছে",
+      tone: "negative",
+      details: [
+        { label: "বিবরণ", value: entry.particulars },
+        { label: "লেনদেনের পর স্থিতি", value: formatBDT(entry.runningBalance) },
+      ],
+    });
+  }
+
+  const recent = transactions
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 3);
 
@@ -668,99 +894,12 @@ export default function MemberDashboard() {
                 </section>
               </div>
 
-              {/* Recent Ledger Table Preview */}
-              <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-                  <h2 className="text-lg text-acs-emerald-950 sm:text-xl">সাম্প্রতিক লেনদেন</h2>
-                  <button
-                    type="button"
-                    onClick={() => changeView("passbook")}
-                    className="inline-flex items-center gap-1 text-sm font-semibold text-acs-emerald-800 hover:underline"
-                  >
-                    <span>সম্পূর্ণ পাসবই দেখুন</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-
-                {detailErrors.length > 0 && (
-                  <div className="p-5">
-                    <ErrorPanel retry={() => void load()} message="কিছু লেনদেন লোড করা যায়নি।" />
-                  </div>
-                )}
-
-                {recent.length === 0 ? (
-                  <p className="p-6 text-sm text-slate-600">
-                    এখনও কোনো লেনদেন সম্পন্ন হয়নি। কিস্তি জমা বা মুনাফা পেলে এখানে দেখতে পাবেন।
-                  </p>
-                ) : (
-                  <>
-                    <div className="hidden md:block">
-                      <table className="w-full text-left text-sm">
-                        <thead className="bg-acs-paper text-xs font-semibold uppercase tracking-wider text-slate-600">
-                          <tr>
-                            <th className="px-6 py-3">তারিখ</th>
-                            <th className="px-6 py-3">বিবরণ</th>
-                            <th className="px-6 py-3 text-right">টাকার পরিমাণ</th>
-                            <th className="px-6 py-3 text-right">স্ট্যাটাস</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {recent.map((item) => (
-                            <tr key={item.id} className="hover:bg-acs-paper/60">
-                              <td className="px-6 py-4 whitespace-nowrap text-slate-600">
-                                <span className="inline-flex items-center gap-1.5">
-                                  <Calendar className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                                  <span>{formatMemberDate(item.date)}</span>
-                                </span>
-                              </td>
-                              <td className="px-6 py-4">
-                                <strong className="block text-slate-900">{item.title}</strong>
-                                <span className="text-xs text-slate-500">{item.detail}</span>
-                              </td>
-                              <td className="px-6 py-4 text-right font-semibold text-acs-emerald-950 font-english">
-                                {formatBDT(item.amount)}
-                              </td>
-                              <td className="px-6 py-4 text-right">
-                                <span className="inline-flex items-center gap-1 rounded border border-emerald-700/30 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">
-                                  <CheckCircle2 className="h-3 w-3 text-emerald-600" aria-hidden="true" />
-                                  <span>{item.status}</span>
-                                </span>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    <ul className="divide-y divide-slate-100 md:hidden">
-                      {recent.map((item) => (
-                        <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-5">
-                          <div className="min-w-0">
-                            <strong className="block break-words text-slate-900">{item.title}</strong>
-                            <div className="mt-1 flex flex-wrap items-center gap-2.5 text-xs text-slate-500">
-                              <span className="inline-flex items-center gap-1">
-                                <Calendar className="h-3 w-3 text-slate-400" aria-hidden="true" />
-                                <span>{formatMemberDate(item.date)}</span>
-                              </span>
-                              <span className="inline-flex items-center gap-1">
-                                <CreditCard className="h-3 w-3 text-slate-400" aria-hidden="true" />
-                                <span>{item.detail}</span>
-                              </span>
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <strong className="block text-acs-emerald-950 font-english">{formatBDT(item.amount)}</strong>
-                            <span className="mt-1 inline-flex items-center gap-1 rounded border border-emerald-700/30 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">
-                              <CheckCircle2 className="h-3 w-3 text-emerald-600" aria-hidden="true" />
-                              <span>{item.status}</span>
-                            </span>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </section>
+              <RecentTransactions
+                items={recent}
+                hasError={detailErrors.length > 0}
+                onRetry={() => void load()}
+                onPassbook={() => changeView("passbook")}
+              />
 
               {/* Bottom Row: Member Details & Qard Status */}
               <div className="grid gap-5 sm:grid-cols-2">
