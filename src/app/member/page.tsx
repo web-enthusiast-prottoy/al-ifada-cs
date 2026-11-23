@@ -16,7 +16,8 @@ import {
   TrendingUp,
   CheckCircle2,
   Clock,
-  User,
+  Printer,
+  Check,
   FileText,
   AlertCircle,
 } from "lucide-react";
@@ -84,12 +85,14 @@ interface ProfitCredit {
   distribution: { cycleName: string };
 }
 
+const paymentUnderReview = "কিস্তির তথ্য পাওয়া গেছে। যাচাই চলছে।";
+
 const views: { id: View; label: string }[] = [
   { id: "overview", label: "মূল পাতা" },
   { id: "passbook", label: "ডিজিটাল পাসবই" },
   { id: "payments", label: "কিস্তি ও লেনদেন" },
   { id: "returns", label: "মুনাফার হিসাব" },
-  { id: "qard", label: "সুদমুক্ত ঋণ (কর্জ)" },
+  { id: "qard", label: "সুদমুক্ত ঋণ" },
 ];
 
 function paymentLabel(status: PaymentStatus) {
@@ -163,6 +166,15 @@ function ErrorPanel({ retry, message = "তথ্য লোড করা যা�
 
 function EmptyPanel({ message }: { message: string }) {
   return <p className="rounded-xl border border-slate-200 bg-white p-6 text-slate-600">{message}</p>;
+}
+
+function PassbookVerified() {
+  return (
+    <span className="inline-flex items-center gap-1 text-sm text-acs-emerald-800">
+      <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      যাচাইকৃত
+    </span>
+  );
 }
 
 export default function MemberDashboard() {
@@ -313,7 +325,7 @@ export default function MemberDashboard() {
       setTransactionId("");
       setSenderAccount("");
       setPaymentAmount("");
-      setPaymentSuccess("আপনার কিস্তির তথ্য সফলভাবে জমা দেওয়া হয়েছে। যাচাই শেষে এটি পাসবইয়ে যুক্ত হবে।");
+      setPaymentSuccess(paymentUnderReview);
       await load();
     } catch (cause) {
       setPaymentError(cause instanceof Error ? cause.message : "কিস্তির তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
@@ -351,6 +363,8 @@ export default function MemberDashboard() {
   }
 
   const { member, metrics } = dashboard;
+  const isPassbookView = view === "passbook" && !dashboard.access && Boolean(metrics);
+  const passbookEntries = isPassbookView ? [...passbook].reverse() : [];
   const currentMonth = new Intl.DateTimeFormat("bn-BD", {
     timeZone: "Asia/Dhaka",
     month: "long",
@@ -379,9 +393,9 @@ export default function MemberDashboard() {
     .slice(0, 3);
 
   return (
-    <div className="min-h-screen bg-acs-paper text-slate-800">
+    <div className={`min-h-screen bg-acs-paper text-slate-800 ${isPassbookView ? "print:min-h-0 print:bg-white" : ""}`}>
       {/* Sovereign Ledger Header Band */}
-      <header className="border-b border-acs-emerald-900/40 bg-acs-emerald-950 text-white shadow-sm">
+      <header className={`border-b border-acs-emerald-900/40 bg-acs-emerald-950 text-white shadow-sm ${isPassbookView ? "print:hidden" : ""}`}>
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3 sm:px-8">
           <Link href="/" className="flex min-w-0 items-center gap-3 rounded focus-visible:outline-2">
             <Image
@@ -446,7 +460,7 @@ export default function MemberDashboard() {
       </header>
 
       {logoutError && (
-        <div role="alert" className="mx-auto max-w-5xl px-5 pt-3 text-sm text-red-800">
+        <div role="alert" className={`mx-auto max-w-5xl px-5 pt-3 text-sm text-red-800 ${isPassbookView ? "print:hidden" : ""}`}>
           {logoutError}
         </div>
       )}
@@ -469,7 +483,7 @@ export default function MemberDashboard() {
           </div>
         </main>
       ) : (
-        <main className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
+        <main className={`mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-10 ${isPassbookView ? "print:max-w-none print:p-0" : ""}`}>
           {/* Accessible screen-reader heading */}
           <h1 className="sr-only">
             {view === "overview" ? "আপনার অ্যাকাউন্টের বিবরণ" : views.find((item) => item.id === view)?.label} - {member.fullName}
@@ -478,7 +492,7 @@ export default function MemberDashboard() {
           {/* NID Verification Alert */}
           {member.status === "PENDING" && (
             <section
-              className="mb-7 rounded-xl border border-amber-300 bg-white p-6 shadow-sm sm:p-7"
+              className={`mb-7 rounded-xl border border-amber-300 bg-white p-6 shadow-sm sm:p-7 ${isPassbookView ? "print:hidden" : ""}`}
               aria-labelledby="nid-heading"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -535,7 +549,7 @@ export default function MemberDashboard() {
                   <div>
                     <div className="flex items-center gap-2 text-sm text-acs-emerald-200">
                       <Wallet className="h-4 w-4 text-acs-gold-400" aria-hidden="true" />
-                      <span>আপনার মোট সঞ্চয় স্থিতি</span>
+                      <span>বর্তমান ব্যালেন্স</span>
                     </div>
                     <p className="mt-2 break-words font-english text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl">
                       {formatBDT(metrics.totalAccumulatedSavings)}
@@ -641,21 +655,21 @@ export default function MemberDashboard() {
                           <>
                             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" aria-hidden="true" />
                             <span className="font-medium text-emerald-900">
-                              এই মাসের কিস্তি সফলভাবে জমা হয়েছে এবং পাসবইয়ে যোগ হয়েছে।
+                              এই মাসের কিস্তি পাসবইয়ে যোগ হয়েছে।
                             </span>
                           </>
                         ) : metrics.currentMonthStatus === "PENDING" ? (
                           <>
                             <Clock className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" aria-hidden="true" />
                             <span className="font-medium text-amber-900">
-                              কিস্তির তথ্য পাঠানো হয়েছে। অফিস থেকে দ্রুত যাচাই করে অনুমোদন দেওয়া হবে।
+                              {paymentUnderReview}
                             </span>
                           </>
                         ) : metrics.currentMonthStatus === "REJECTED" ? (
                           <>
                             <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" aria-hidden="true" />
                             <span className="font-medium text-red-900">
-                              আপনার পাঠানো তথ্যটি গ্রহণ করা হয়নি। বিস্তারিত দেখতে লেনদেনের ইতিহাসে যান।
+                              কিস্তি অনুমোদন হয়নি। কারণ জানতে লেনদেনের বিবরণ দেখুন।
                             </span>
                           </>
                         ) : (
@@ -828,7 +842,7 @@ export default function MemberDashboard() {
 
                 <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-lg text-acs-emerald-950 sm:text-xl">সুদমুক্ত ঋণ (কর্জে হাসানাহ)</h2>
+                    <h2 className="text-lg text-acs-emerald-950 sm:text-xl">সুদমুক্ত ঋণ</h2>
                     <span className="inline-flex items-center gap-1 rounded border border-acs-gold-600/40 bg-acs-gold-50 px-2.5 py-0.5 text-xs font-semibold text-acs-gold-900">
                       <Clock className="h-3 w-3 text-acs-gold-700" aria-hidden="true" />
                       প্রস্তুতি চলছে
@@ -892,146 +906,157 @@ export default function MemberDashboard() {
 
           {/* VIEW: PASSBOOK */}
           {view === "passbook" && (
-            <section className="overflow-hidden rounded-xl border border-acs-emerald-900/30 bg-white shadow-sm">
-              {/* Passbook Header Strip */}
-              <div className="border-b-[3px] border-acs-gold-600 bg-acs-emerald-950 px-6 py-5 text-white">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <BookOpen className="h-6 w-6 text-acs-gold-400" aria-hidden="true" />
-                    <div>
-                      <h2 className="text-lg text-white">আল-ইফাদা ডিজিটাল পাসবই</h2>
-                      <p className="text-xs text-acs-gold-400">"সঞ্চয় আজ সমৃদ্ধ আগামীর জন্য"</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xs text-acs-emerald-100">পাসবই নম্বর</p>
-                    <strong className="text-base text-acs-gold-400">
-                      {member.passbookNumber ?? "অপেক্ষমাণ"}
-                    </strong>
+            <section
+              aria-labelledby="passbook-heading"
+              className="overflow-hidden rounded-xl border border-slate-200 bg-white print:overflow-visible print:rounded-none print:border-0"
+            >
+              <div className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-4 bg-acs-emerald-900 px-4 py-5 text-white sm:px-6 print:break-inside-avoid print:border-b print:border-slate-300 print:bg-white print:px-0 print:pt-0 print:text-slate-900">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Image
+                    src="/brand/bengali_cooperative_savings_emblem.png"
+                    alt=""
+                    width={52}
+                    height={52}
+                    loading="eager"
+                    className="h-10 w-10 shrink-0 object-contain sm:h-[52px] sm:w-[52px]"
+                  />
+                  <div>
+                    <h2 id="passbook-heading" className="text-lg leading-snug sm:text-2xl">
+                      আল-ইফাদা ডিজিটাল পাসবই
+                    </h2>
+                    <p className="mt-1 text-xs text-acs-emerald-100 print:text-slate-700">
+                      সঞ্চয় আজ সমৃদ্ধ আগামীর জন্য
+                    </p>
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-3 text-xs text-acs-emerald-100">
-                  <span className="inline-flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.5 text-acs-gold-400" aria-hidden="true" />
-                    <span>নাম: {member.fullName}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CreditCard className="h-3.5 w-3.5 text-acs-gold-400" aria-hidden="true" />
-                    <span>আইডি: {member.memberId}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5 text-acs-gold-400" aria-hidden="true" />
-                    <span>যোগদান: {formatMemberDate(member.joinedDate)}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Layers className="h-3.5 w-3.5 text-acs-gold-400" aria-hidden="true" />
-                    <span>{toBengaliNumerals(member.activeShares)}টি শেয়ার</span>
-                  </span>
+
+                <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:w-auto">
+                  <dl className="text-sm">
+                    <dt className="text-xs text-acs-emerald-100 print:text-slate-700">পাসবই নম্বর</dt>
+                    <dd className="font-semibold">{member.passbookNumber ?? "অপেক্ষমাণ"}</dd>
+                  </dl>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    disabled={loading || detailErrors.includes("passbook")}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/35 px-3 text-sm font-semibold text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60 print:hidden"
+                  >
+                    <Printer className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    পাসবই প্রিন্ট করুন
+                  </button>
                 </div>
+                <span aria-hidden="true" className="absolute bottom-0 left-4 h-0.5 w-8 bg-acs-gold-500 sm:left-6 print:hidden" />
               </div>
+
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 px-4 py-4 sm:grid-cols-4 sm:px-6 print:break-inside-avoid print:grid-cols-4 print:px-0">
+                {[
+                  ["সদস্যের নাম", member.fullName],
+                  ["সদস্য আইডি", member.memberId],
+                  ["যোগদানের তারিখ", formatMemberDate(member.joinedDate)],
+                  ["সক্রিয় শেয়ার", `${toBengaliNumerals(member.activeShares)}টি শেয়ার`],
+                ].map(([label, value]) => (
+                  <div key={label} className="min-w-0">
+                    <dt className="text-xs text-slate-600">{label}</dt>
+                    <dd className="mt-0.5 break-words font-semibold text-slate-900">{value}</dd>
+                  </div>
+                ))}
+              </dl>
 
               {detailErrors.includes("passbook") ? (
                 <div className="p-5">
                   <ErrorPanel retry={() => void load()} />
                 </div>
               ) : passbook.length === 0 ? (
-                <div className="p-6">
-                  <EmptyPanel message="এখনও কোনো লেনদেন লিপিবদ্ধ হয়নি। কিস্তি অনুমোদনের পর স্বয়ংক্রিয়ভাবে পাসবইয়ে যোগ হবে।" />
+                <div className="border-t border-slate-200 p-4 sm:px-6 print:px-0">
+                  <p className="text-sm text-slate-600">
+                    পাসবইয়ে এখনও কোনো লেনদেন নেই। কিস্তি যাচাই হলে এখানে দেখা যাবে।
+                  </p>
+                  <div className="mt-3 hidden justify-between font-semibold print:flex">
+                    <span>বর্তমান ব্যালেন্স</span>
+                    <span>{formatBDT(metrics.totalAccumulatedSavings)}</span>
+                  </div>
                 </div>
               ) : (
                 <>
-                  <div className="hidden overflow-x-auto md:block">
-                    <table className="w-full min-w-[640px] text-left text-sm">
-                      <thead className="bg-acs-paper text-xs font-semibold uppercase tracking-wider text-slate-600">
-                        <tr className="border-b-2 border-slate-200">
-                          <th className="border-r border-slate-200 px-5 py-3.5">তারিখ</th>
-                          <th className="border-r border-slate-200 px-5 py-3.5">বিবরণ / ভাউচার নং</th>
-                          <th className="border-r border-slate-200 px-5 py-3.5 text-right">জমা (+)</th>
-                          <th className="border-r border-slate-200 px-5 py-3.5 text-right">উত্তোলন (-)</th>
-                          <th className="border-r border-slate-200 px-5 py-3.5 text-right">মোট ব্যালেন্স</th>
-                          <th className="px-5 py-3.5 text-center">অফিসিয়াল সিল</th>
+                  <div className="hidden overflow-x-auto md:block print:block print:overflow-visible">
+                    <table className="w-full min-w-[640px] text-left text-sm print:min-w-0 print:table-fixed print:text-[11pt]">
+                      <caption className="sr-only">পাসবইয়ের লেনদেন</caption>
+                      <thead className="border-y border-slate-200 text-slate-600 print:table-header-group">
+                        <tr>
+                          <th scope="col" className="px-3 py-3 font-medium lg:pl-6 print:w-[17%] print:px-1">তারিখ</th>
+                          <th scope="col" className="px-3 py-3 font-medium print:w-[29%] print:px-1">বিবরণ / ভাউচার নং</th>
+                          <th scope="col" className="px-3 py-3 text-right font-medium print:w-[12%] print:px-1">জমা (+)</th>
+                          <th scope="col" className="px-3 py-3 text-right font-medium print:w-[13%] print:px-1">উত্তোলন (−)</th>
+                          <th scope="col" className="px-3 py-3 text-right font-medium print:w-[16%] print:px-1">মোট ব্যালেন্স</th>
+                          <th scope="col" className="px-3 py-3 text-right font-medium lg:pr-6 print:w-[13%] print:px-1">অফিসিয়াল সিল</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {[...passbook].reverse().map((entry, index) => (
-                          <tr key={entry.id} className={index % 2 === 0 ? "bg-white" : "bg-acs-paper/40"}>
-                            <td className="border-r border-slate-100 px-5 py-3.5 whitespace-nowrap text-slate-600">
-                              <span className="inline-flex items-center gap-1.5">
-                                <Calendar className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                                <span>{formatMemberDate(entry.entryDate)}</span>
-                              </span>
+                        {passbookEntries.map((entry) => (
+                          <tr key={entry.id} className="print:break-inside-avoid">
+                            <td className="px-3 py-3.5 text-slate-600 lg:pl-6 print:px-1 print:py-2">
+                              <time dateTime={entry.entryDate}>{formatMemberDate(entry.entryDate)}</time>
                             </td>
-                            <td className="border-r border-slate-100 px-5 py-3.5 font-semibold text-slate-900">
+                            <td className="break-words px-3 py-3.5 font-semibold text-slate-900 print:px-1 print:py-2">
                               {entry.particulars}
                             </td>
-                            <td className="border-r border-slate-100 px-5 py-3.5 text-right font-semibold text-acs-emerald-900 font-english">
-                              {entry.depositAmount ? formatBDT(entry.depositAmount) : <span className="text-slate-300">—</span>}
+                            <td className="whitespace-nowrap px-3 py-3.5 text-right font-medium tabular-nums text-acs-emerald-800 print:px-1 print:py-2">
+                              {entry.depositAmount ? `+${formatBDT(entry.depositAmount)}` : <span className="text-slate-500">—</span>}
                             </td>
-                            <td className="border-r border-slate-100 px-5 py-3.5 text-right text-red-700 font-english">
-                              {entry.withdrawalAmount ? formatBDT(entry.withdrawalAmount) : <span className="text-slate-300">—</span>}
+                            <td className="whitespace-nowrap px-3 py-3.5 text-right font-medium tabular-nums text-red-700 print:px-1 print:py-2">
+                              {entry.withdrawalAmount ? `−${formatBDT(entry.withdrawalAmount)}` : <span className="text-slate-500">—</span>}
                             </td>
-                            <td className="border-r border-slate-100 px-5 py-3.5 text-right font-bold text-acs-emerald-950 font-english">
+                            <td className="whitespace-nowrap px-3 py-3.5 text-right font-semibold tabular-nums text-acs-emerald-950 print:px-1 print:py-2">
                               {formatBDT(entry.runningBalance)}
                             </td>
-                            <td className="px-5 py-3.5 text-center">
-                              <span className="inline-flex items-center gap-1 rounded border border-emerald-700/30 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">
-                                <CheckCircle2 className="h-3 w-3 text-emerald-600" aria-hidden="true" />
-                                <span>যাচাইকৃত</span>
-                              </span>
+                            <td className="px-3 py-3.5 text-right lg:pr-6 print:px-1 print:py-2">
+                              <PassbookVerified />
                             </td>
                           </tr>
                         ))}
                       </tbody>
-                      {passbook.length > 0 && (
-                        <tfoot className="border-t-2 border-acs-emerald-900/20 bg-acs-paper">
-                          <tr>
-                            <td colSpan={4} className="px-5 py-3.5 text-sm font-semibold text-slate-700">
-                              বর্তমান মোট সঞ্চয় স্থিতি
-                            </td>
-                            <td className="px-5 py-3.5 text-right text-base font-bold text-acs-emerald-950 font-english">
-                              {formatBDT(metrics.totalAccumulatedSavings)}
-                            </td>
-                            <td className="px-5 py-3.5 text-center">
-                              <span className="inline-flex items-center gap-1 rounded border border-acs-gold-600/40 bg-acs-gold-50 px-2.5 py-0.5 text-xs font-semibold text-acs-gold-900">
-                                <CheckCircle2 className="h-3 w-3 text-acs-gold-700" aria-hidden="true" />
-                                <span>হিসাব চূড়ান্ত</span>
-                              </span>
-                            </td>
-                          </tr>
-                        </tfoot>
-                      )}
+                      <tfoot className="border-t border-slate-200 bg-acs-emerald-50 print:table-row-group print:bg-white">
+                        <tr className="print:break-inside-avoid">
+                          <th scope="row" colSpan={4} className="px-3 py-3.5 font-semibold text-slate-900 lg:pl-6 print:px-1">
+                            বর্তমান ব্যালেন্স
+                          </th>
+                          <td className="whitespace-nowrap px-3 py-3.5 text-right text-lg font-semibold tabular-nums text-acs-emerald-800 print:px-1">
+                            {formatBDT(metrics.totalAccumulatedSavings)}
+                          </td>
+                          <td className="px-3 py-3.5 text-right text-sm text-acs-emerald-800 lg:pr-6 print:px-1">
+                            হিসাব চূড়ান্ত
+                          </td>
+                        </tr>
+                      </tfoot>
                     </table>
                   </div>
 
-                  <ul className="divide-y divide-slate-100 md:hidden">
-                    {[...passbook].reverse().map((entry) => (
-                      <li key={entry.id} className="p-5">
-                        <div className="flex justify-between gap-3">
-                          <strong className="text-slate-900">{entry.particulars}</strong>
-                          <span className="inline-flex items-center gap-1 rounded border border-emerald-700/30 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 shrink-0">
-                            <CheckCircle2 className="h-3 w-3 text-emerald-600" aria-hidden="true" />
-                            <span>যাচাইকৃত</span>
-                          </span>
+                  <ul className="divide-y divide-slate-100 border-t border-slate-200 px-4 md:hidden print:hidden">
+                    {passbookEntries.map((entry) => (
+                      <li key={entry.id} className="py-3.5">
+                        <p className="break-words font-semibold text-slate-900">{entry.particulars}</p>
+                        <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-slate-600">
+                          <time dateTime={entry.entryDate}>{formatMemberDate(entry.entryDate)}</time>
+                          <PassbookVerified />
                         </div>
-                        <p className="mt-1 text-xs text-slate-500">{formatMemberDate(entry.entryDate)}</p>
-                        <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                        <dl className="mt-2 grid grid-cols-3 gap-2 text-xs tabular-nums">
                           <div>
-                            <p className="text-slate-500">জমা (+)</p>
-                            <strong className="text-acs-emerald-900 font-english">
-                              {entry.depositAmount ? formatBDT(entry.depositAmount) : "—"}
-                            </strong>
+                            <dt className="text-slate-600">জমা (+)</dt>
+                            <dd className="break-words font-semibold text-acs-emerald-800">
+                              {entry.depositAmount ? `+${formatBDT(entry.depositAmount)}` : <span className="text-slate-500">—</span>}
+                            </dd>
                           </div>
                           <div>
-                            <p className="text-slate-500">উত্তোলন (-)</p>
-                            <strong className="text-red-700 font-english">
-                              {entry.withdrawalAmount ? formatBDT(entry.withdrawalAmount) : "—"}
-                            </strong>
+                            <dt className="text-slate-600">উত্তোলন (−)</dt>
+                            <dd className="break-words font-semibold text-red-700">
+                              {entry.withdrawalAmount ? `−${formatBDT(entry.withdrawalAmount)}` : <span className="text-slate-500">—</span>}
+                            </dd>
                           </div>
                           <div>
-                            <p className="text-slate-500">ব্যালেন্স</p>
-                            <strong className="text-slate-900 font-english">{formatBDT(entry.runningBalance)}</strong>
+                            <dt className="text-slate-600">ব্যালেন্স</dt>
+                            <dd className="break-words font-semibold text-acs-emerald-950">{formatBDT(entry.runningBalance)}</dd>
                           </div>
-                        </div>
+                        </dl>
                       </li>
                     ))}
                   </ul>
@@ -1039,6 +1064,7 @@ export default function MemberDashboard() {
               )}
             </section>
           )}
+
 
           {/* VIEW: PAYMENTS */}
           {view === "payments" && (
@@ -1239,7 +1265,7 @@ export default function MemberDashboard() {
                 </div>
               ) : profits.length === 0 ? (
                 <div className="p-6">
-                  <EmptyPanel message="এখনও কোনো ব্যবসায়িক লভ্যাংশ বণ্টন করা হয়নি। সমিতি মুনাফা ঘোষণা করলে এখানে দেখতে পাবেন।" />
+                  <EmptyPanel message="এখনও কোনো মুনাফা দেওয়া হয়নি। মুনাফা যোগ হলে এখানে দেখা যাবে।" />
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -1295,7 +1321,7 @@ export default function MemberDashboard() {
             <section className="max-w-2xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl text-acs-emerald-950 sm:text-2xl">
-                  কর্জে হাসানাহ (সুদমুক্ত জরুরি ঋণ)
+                  সুদমুক্ত ঋণ
                 </h2>
                 <span className="inline-flex items-center gap-1 rounded border border-acs-gold-600/40 bg-acs-gold-50 px-2.5 py-0.5 text-xs font-semibold text-acs-gold-900">
                   <Clock className="h-3 w-3 text-acs-gold-700" aria-hidden="true" />
@@ -1303,7 +1329,7 @@ export default function MemberDashboard() {
                 </span>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-slate-700">
-                জরুরি প্রয়োজনে সদস্যদের জন্য এই সুদমুক্ত ঋণ সুবিধাটি চালু করা হচ্ছে। পরিচালনা পর্ষদের চূড়ান্ত অনুমোদনের পর এখান থেকেই সরাসরি আবেদন করা যাবে।
+                কর্জে হাসানাহ হলো জরুরি প্রয়োজনে দেওয়া সুদমুক্ত ঋণ। পরিচালনা পর্ষদ অনুমোদন দিলে এখান থেকে আবেদন করা যাবে।
               </p>
               {member.fundType === "SAVINGS" ? (
                 <div className="mt-6 border-t border-slate-200 pt-5 text-sm">
