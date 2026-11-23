@@ -11,6 +11,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ChevronRight,
+  ChevronDown,
   ChevronLeft,
   Copy,
   Landmark,
@@ -95,7 +96,7 @@ interface ProfitCredit {
   distribution: { cycleName: string };
 }
 
-type RecentTransaction = {
+type MemberTransaction = {
   id: string;
   kind: "payment" | "profit" | "withdrawal";
   date: string;
@@ -145,7 +146,7 @@ const views: { id: View; label: string }[] = [
 ];
 
 function paymentLabel(status: PaymentStatus) {
-  return status === "VERIFIED" ? "অনুমোদিত" : status === "PENDING" ? "যাচাই চলছে" : "বাতিল";
+  return status === "VERIFIED" ? "অনুমোদিত" : status === "PENDING" ? "যাচাই চলছে" : "অনুমোদন হয়নি";
 }
 
 function formatMemberDate(value: string) {
@@ -217,14 +218,17 @@ function EmptyPanel({ message }: { message: string }) {
   return <p className="rounded-xl border border-slate-200 bg-white p-6 text-slate-600">{message}</p>;
 }
 
-function transactionAmount(transaction: RecentTransaction) {
-  const { amount, kind, tone } = transaction;
-  const sign = kind === "withdrawal" || amount < 0 ? "−" : tone === "negative" || amount === 0 ? "" : "+";
-  const value = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 }).format(Math.abs(amount));
-  return `${sign}৳${value}`;
+function formatMemberAmount(amount: number) {
+  return `৳${new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 }).format(amount)}`;
 }
 
-function TransactionIcon({ kind }: { kind: RecentTransaction["kind"] }) {
+function transactionAmount(transaction: MemberTransaction) {
+  const { amount, kind, tone } = transaction;
+  const sign = kind === "withdrawal" || amount < 0 ? "−" : tone === "negative" || amount === 0 ? "" : "+";
+  return `${sign}${formatMemberAmount(Math.abs(amount))}`;
+}
+
+function TransactionIcon({ kind }: { kind: MemberTransaction["kind"] }) {
   const { Icon, style } = transactionIcons[kind];
   return (
     <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg sm:h-10 sm:w-10 ${style}`}>
@@ -233,19 +237,21 @@ function TransactionIcon({ kind }: { kind: RecentTransaction["kind"] }) {
   );
 }
 
-function RecentTransactions({
+function TransactionHistory({
   items,
   hasError,
   onRetry,
   onPassbook,
+  onPayment,
 }: {
-  items: RecentTransaction[];
+  items: MemberTransaction[];
   hasError: boolean;
   onRetry: () => void;
   onPassbook: () => void;
+  onPayment: (id: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [selected, setSelected] = useState<RecentTransaction | null>(null);
+  const [selected, setSelected] = useState<MemberTransaction | null>(null);
 
   useEffect(() => {
     if (!selected) return;
@@ -254,18 +260,27 @@ function RecentTransactions({
     return () => { document.body.style.overflow = previous; };
   }, [selected]);
 
+  const openTransaction = (item: MemberTransaction) => {
+    if (item.kind === "payment") {
+      onPayment(item.id);
+      return;
+    }
+    setSelected(item);
+    dialog.current?.showModal();
+  };
+
   return (
-    <section aria-labelledby="recent-transactions-title" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-        <h2 id="recent-transactions-title" className="text-lg text-acs-emerald-950 sm:text-xl">
-          সাম্প্রতিক লেনদেন
+    <section aria-labelledby="transaction-history-title" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 border-b border-slate-200 px-4 py-3 sm:px-6">
+        <h2 id="transaction-history-title" className="text-lg text-acs-emerald-950 sm:text-xl">
+          লেনদেনের ইতিহাস
         </h2>
         <button
           type="button"
           onClick={onPassbook}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-acs-emerald-800 hover:underline"
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-acs-emerald-800 hover:underline"
         >
-          <span>সম্পূর্ণ পাসবই দেখুন</span>
+          <span>পাসবই দেখুন</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
@@ -282,84 +297,43 @@ function RecentTransactions({
         </p>
       ) : (
         <>
-          {/* Desktop Table View */}
-          <div className="hidden md:block">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-acs-paper text-xs font-semibold uppercase tracking-wider text-slate-600">
-                <tr>
-                  <th className="px-6 py-3">তারিখ</th>
-                  <th className="px-6 py-3">বিবরণ</th>
-                  <th className="px-6 py-3 text-right">টাকার পরিমাণ</th>
-                  <th className="px-6 py-3 text-right">স্ট্যাটাস</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {items.map((item) => (
-                  <tr
-                    key={`${item.kind}-${item.id}`}
-                    onClick={() => {
-                      setSelected(item);
-                      dialog.current?.showModal();
-                    }}
-                    className="cursor-pointer hover:bg-acs-paper/70 transition-colors"
-                  >
-                    <td className="px-6 py-4 whitespace-nowrap text-slate-600">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                        <span>{formatMemberDate(item.date)}</span>
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <strong className="block text-slate-900">{item.title}</strong>
-                      <span className="text-xs text-slate-500">
-                        {item.details.map((d) => d.value).join(" ")}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right font-semibold text-acs-emerald-950 font-english">
-                      {formatBDT(item.amount)}
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <span className="inline-flex items-center gap-1 rounded border border-emerald-700/30 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-                        <CheckCircle2 className="h-3 w-3 text-emerald-600" aria-hidden="true" />
-                        <span>{item.status}</span>
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto_minmax(8rem,auto)_1rem] items-center gap-4 border-b border-slate-200 bg-acs-paper px-6 py-3 text-sm font-medium text-slate-600 md:grid">
+            <span>তারিখ</span>
+            <span>বিবরণ</span>
+            <span className="w-28 text-right">টাকার পরিমাণ</span>
+            <span className="text-right">অবস্থা</span>
           </div>
-
-          {/* Mobile List View */}
-          <ul className="divide-y divide-slate-100 md:hidden">
+          <ul className="divide-y divide-slate-100">
             {items.map((item) => (
               <li key={`${item.kind}-${item.id}`}>
                 <button
                   type="button"
                   aria-haspopup="dialog"
-                  onClick={() => {
-                    setSelected(item);
-                    dialog.current?.showModal();
-                  }}
-                  className="flex min-h-[68px] w-full items-center justify-between gap-3 p-4 text-left transition-colors hover:bg-acs-emerald-50"
+                  onClick={() => openTransaction(item)}
+                  className="grid min-h-[68px] w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-4 py-3 text-left hover:bg-acs-emerald-50 focus-visible:-outline-offset-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto_minmax(8rem,auto)_1rem] md:gap-4 md:px-6"
                 >
-                  <div className="min-w-0 flex-1">
-                    <strong className="block break-words text-slate-900">{item.title}</strong>
-                    <div className="mt-1 flex flex-wrap items-center gap-2.5 text-xs text-slate-500">
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar className="h-3 w-3 text-slate-400" aria-hidden="true" />
-                        <span>{formatMemberDate(item.date)}</span>
-                      </span>
-                      <span>{item.details.map((d) => d.value).join(" ")}</span>
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <strong className="block text-acs-emerald-950 font-english">{formatBDT(item.amount)}</strong>
-                    <span className="mt-1 inline-flex items-center gap-1 rounded border border-emerald-700/30 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">
-                      <CheckCircle2 className="h-3 w-3 text-emerald-600" aria-hidden="true" />
-                      <span>{item.status}</span>
+                  <time dateTime={item.date} className="hidden text-sm text-slate-600 md:block">
+                    {formatMemberDate(item.date)}
+                  </time>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <TransactionIcon kind={item.kind} />
+                    <span className="min-w-0">
+                      <strong className="block break-words leading-snug text-slate-900">{item.title}</strong>
+                      <span className="mt-0.5 block text-xs text-slate-600 md:hidden">{formatMemberDate(item.date)}</span>
                     </span>
-                  </div>
+                  </span>
+                  <span className="text-right">
+                    <strong className={`block whitespace-nowrap tabular-nums md:w-28 ${transactionTones[item.tone].amount}`}>
+                      {transactionAmount(item)}
+                    </strong>
+                    <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-xs ${transactionTones[item.tone].badge} md:hidden`}>
+                      {item.status}
+                    </span>
+                  </span>
+                  <span className="hidden justify-end md:flex">
+                    <span className={`rounded px-2 py-0.5 text-sm ${transactionTones[item.tone].badge}`}>{item.status}</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-slate-600" aria-hidden="true" />
                 </button>
               </li>
             ))}
@@ -421,6 +395,94 @@ function RecentTransactions({
           )}
         </div>
       </dialog>
+    </section>
+  );
+}
+
+function ProfitReturns({
+  total,
+  credits,
+  loading,
+  hasError,
+  onRetry,
+  onViewAll,
+}: {
+  total: number;
+  credits: ProfitCredit[];
+  loading: boolean;
+  hasError: boolean;
+  onRetry: () => void;
+  onViewAll?: () => void;
+}) {
+  const shown = onViewAll ? credits.slice(0, 3) : credits;
+  return (
+    <section className="space-y-4" aria-labelledby="returns-heading">
+      <h2 id="returns-heading" className="text-xl text-acs-emerald-950 sm:text-2xl">মুনাফার হিসাব</h2>
+      <div className="flex items-start justify-between gap-3 rounded-xl border border-acs-emerald-100 bg-acs-emerald-50 p-4 sm:p-6">
+        <div className="min-w-0">
+          <p className="font-semibold text-acs-emerald-950">এ পর্যন্ত পাওয়া মুনাফা</p>
+          <p className="mt-2 break-words text-3xl font-semibold tabular-nums text-acs-emerald-950 sm:text-5xl">
+            {formatMemberAmount(total)}
+          </p>
+        </div>
+        <TransactionIcon kind="profit" />
+      </div>
+
+      <section className="rounded-xl border border-slate-200 bg-white px-4 sm:px-6" aria-labelledby="profit-history-heading">
+        <h3 id="profit-history-heading" className="border-b border-slate-200 py-4 text-lg text-acs-emerald-950 sm:text-xl">
+          মুনাফার ইতিহাস
+        </h3>
+        {hasError ? (
+          <div className="py-4">
+            <ErrorPanel retry={onRetry} message="মুনাফার হিসাব লোড করা যায়নি।" />
+          </div>
+        ) : !shown.length ? (
+          <p className="py-4 text-sm text-slate-600" role="status">
+            {loading ? "মুনাফার হিসাব লোড হচ্ছে..." : "এখনও কোনো মুনাফা দেওয়া হয়নি। মুনাফা যোগ হলে এখানে দেখা যাবে।"}
+          </p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {shown.map((profit) => (
+              <li key={profit.id} className="py-1">
+                <details className="group">
+                  <summary className="flex min-h-[68px] cursor-pointer list-none items-center gap-2 rounded-lg px-1.5 py-2 hover:bg-acs-emerald-50 focus-visible:outline-2 focus-visible:outline-acs-emerald-800 sm:gap-3 sm:px-2 [&::-webkit-details-marker]:hidden">
+                    <TransactionIcon kind="profit" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words font-semibold leading-snug text-slate-900">{profit.distribution.cycleName}</span>
+                      <time dateTime={profit.creditedAt} className="mt-0.5 block text-xs text-slate-600">
+                        {formatMemberDate(profit.creditedAt)}
+                      </time>
+                    </span>
+                    <strong className="shrink-0 whitespace-nowrap tabular-nums text-acs-emerald-800 sm:text-lg">
+                      {profit.profitAmount > 0 ? "+" : ""}{formatMemberAmount(profit.profitAmount)}
+                    </strong>
+                    <ChevronDown className="h-4 w-4 shrink-0 text-slate-600 group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <dl className="mb-2 mt-1 divide-y divide-slate-200 rounded-lg bg-acs-emerald-50 px-3 text-sm sm:ml-14 sm:px-4">
+                    <div className="flex items-center justify-between gap-2 py-2">
+                      <dt className="text-slate-600">বণ্টনের সময় আপনার শেয়ার</dt>
+                      <dd className="shrink-0 font-semibold text-slate-900">{toBengaliNumerals(profit.shareCount)}টি শেয়ার</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 py-2">
+                      <dt className="text-slate-600">অবস্থা</dt>
+                      <dd className="inline-flex items-center gap-1 text-right text-acs-emerald-800">
+                        <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        মুনাফার হিসাবে যোগ হয়েছে
+                      </dd>
+                    </div>
+                  </dl>
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
+        {onViewAll && !hasError && credits.length > shown.length && (
+          <button type="button" onClick={onViewAll} className="flex min-h-11 w-full items-center justify-between gap-2 border-t border-slate-200 text-sm font-semibold text-acs-emerald-800 hover:underline">
+            সব মুনাফা দেখুন
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </section>
     </section>
   );
 }
@@ -632,27 +694,21 @@ export default function MemberDashboard() {
     year: "numeric",
   }).format(new Date());
 
-  const transactions: RecentTransaction[] = payments.map((payment) => {
+  const transactions: MemberTransaction[] = payments.map((payment) => {
     const month = formatInstallmentMonth(payment.installmentMonth);
     const isInstallment = !payment.paymentType || payment.paymentType === "MONTHLY_INSTALLMENT";
     const title = isInstallment
       ? `${month} কিস্তি`
       : payment.paymentType === "PASSBOOK_FEE" ? "পাসবই ফি" : payment.paymentType === "ADVANCE" ? "অগ্রিম জমা" : "জমা";
-    const details = [{ label: "পেমেন্ট মাধ্যম", value: paymentMethods[payment.paymentMethod] ?? payment.paymentMethod }];
-    if (isInstallment) details.unshift({ label: "কিস্তির মাস", value: month });
-    if (payment.transactionId) details.push({ label: "ট্রানজেকশন আইডি", value: payment.transactionId });
-    if (payment.status === "REJECTED" && payment.rejectionReason) {
-      details.push({ label: "প্রত্যাখ্যানের কারণ", value: payment.rejectionReason });
-    }
     return {
       id: payment.id,
       kind: "payment",
       date: payment.submittedAt,
       title,
       amount: payment.amount,
-      status: payment.status === "REJECTED" ? "প্রত্যাখ্যাত" : paymentLabel(payment.status),
+      status: paymentLabel(payment.status),
       tone: payment.status === "VERIFIED" ? "positive" : payment.status === "PENDING" ? "pending" : "negative",
-      details,
+      details: [],
     };
   });
 
@@ -663,7 +719,7 @@ export default function MemberDashboard() {
       date: profit.creditedAt,
       title: profit.distribution.cycleName,
       amount: profit.profitAmount,
-      status: "অ্যাকাউন্টে যোগ হয়েছে",
+      status: "মুনাফার হিসাবে যোগ হয়েছে",
       tone: "positive",
       details: [{ label: "শেয়ার সংখ্যা", value: toBengaliNumerals(profit.shareCount) }],
     });
@@ -688,9 +744,7 @@ export default function MemberDashboard() {
 
   const receiptPayment = payments.find((payment) => payment.id === receiptPaymentId);
 
-  const recent = transactions
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    .slice(0, 3);
+  transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   return (
     <div className="min-h-screen bg-acs-paper text-slate-800">
@@ -857,7 +911,7 @@ export default function MemberDashboard() {
                   </div>
 
                   {/* Micro-Stats Grid */}
-                  <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className={`mt-6 grid grid-cols-1 gap-3 ${member.fundType === "INVESTMENT" ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
                     <div className="rounded-xl border border-white/15 bg-white/[0.06] p-3.5 sm:p-4">
                       <span className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-acs-emerald-100">
                         <Shield className="h-4 w-4 shrink-0 text-acs-gold-400" aria-hidden="true" />
@@ -878,29 +932,17 @@ export default function MemberDashboard() {
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-white/15 bg-white/[0.06] p-3.5 sm:p-4">
-                      {member.fundType === "INVESTMENT" ? (
-                        <>
-                          <span className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-acs-emerald-100">
-                            <TrendingUp className="h-4 w-4 shrink-0 text-acs-gold-400" aria-hidden="true" />
-                            <span>অর্জিত মুনাফা</span>
-                          </span>
-                          <p className="mt-2 font-english text-sm sm:text-base font-bold text-acs-gold-300">
-                            {formatBDT(metrics.totalProfitEarned)}
-                          </p>
-                        </>
-                      ) : (
-                        <>
-                          <span className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-acs-emerald-100">
-                            <CreditCard className="h-4 w-4 shrink-0 text-acs-gold-400" aria-hidden="true" />
-                            <span>মাসিক কিস্তি</span>
-                          </span>
-                          <p className="mt-2 font-english text-sm sm:text-base font-bold text-white">
-                            {formatBDT(member.monthlyCommitment)}
-                          </p>
-                        </>
-                      )}
-                    </div>
+                    {member.fundType === "SAVINGS" && (
+                      <div className="rounded-xl border border-white/15 bg-white/[0.06] p-3.5 sm:p-4">
+                        <span className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-acs-emerald-100">
+                          <CreditCard className="h-4 w-4 shrink-0 text-acs-gold-400" aria-hidden="true" />
+                          <span>মাসিক কিস্তি</span>
+                        </span>
+                        <p className="mt-2 font-english text-sm sm:text-base font-bold text-white">
+                          {formatBDT(member.monthlyCommitment)}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </section>
 
@@ -958,112 +1000,16 @@ export default function MemberDashboard() {
                 </section>
               </div>
 
-              <RecentTransactions
-                items={recent}
-                hasError={detailErrors.length > 0}
-                onRetry={() => void load()}
-                onPassbook={() => changeView("passbook")}
-              />
-
-              {/* Bottom Row: Member Details & Qard Status */}
-              <div className="grid gap-5 sm:grid-cols-2">
-                <section className="rounded-xl border border-slate-200 border-l-4 border-l-acs-gold-600 bg-white p-6 shadow-sm">
-                  <h2 className="text-lg text-acs-emerald-950 sm:text-xl">মেম্বারশিপ তথ্য</h2>
-                  <dl className="mt-4 divide-y divide-slate-100 border-t border-slate-100 text-sm">
-                    <div className="flex items-center justify-between py-2.5">
-                      <dt className="flex items-center gap-2 text-slate-600">
-                        <Shield className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                        <span>ফান্ডের ধরন</span>
-                      </dt>
-                      <dd className="font-semibold text-slate-900">
-                        {member.fundType === "INVESTMENT" ? "ইনভেস্টমেন্ট ফান্ড (অংশীদারিত্ব)" : "সেভিংস ফান্ড (আমানত)"}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between py-2.5">
-                      <dt className="flex items-center gap-2 text-slate-600">
-                        <Layers className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                        <span>শেয়ার সংখ্যা</span>
-                      </dt>
-                      <dd className="font-semibold text-slate-900">{toBengaliNumerals(member.activeShares)}টি</dd>
-                    </div>
-                    <div className="flex items-center justify-between py-2.5">
-                      <dt className="flex items-center gap-2 text-slate-600">
-                        <CreditCard className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                        <span>মাসিক কিস্তির পরিমাণ</span>
-                      </dt>
-                      <dd className="font-semibold text-slate-900 font-english">{formatBDT(member.monthlyCommitment)}</dd>
-                    </div>
-                    <div className="flex items-center justify-between py-2.5">
-                      <dt className="flex items-center gap-2 text-slate-600">
-                        <BookOpen className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                        <span>পাসবই নম্বর</span>
-                      </dt>
-                      <dd className="font-semibold text-slate-900">{member.passbookNumber ?? "অপেক্ষমাণ"}</dd>
-                    </div>
-                  </dl>
-                </section>
-
-                <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-lg text-acs-emerald-950 sm:text-xl">সুদমুক্ত ঋণ (কর্জে হাসানাহ)</h2>
-                    <span className="inline-flex items-center gap-1 rounded border border-acs-gold-600/40 bg-acs-gold-50 px-2.5 py-0.5 text-xs font-semibold text-acs-gold-900">
-                      <Clock className="h-3 w-3 text-acs-gold-700" aria-hidden="true" />
-                      প্রস্তুতি চলছে
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs text-slate-600">
-                    জরুরি প্রয়োজনে সদস্যদের জন্য এই সুদমুক্ত ঋণ সুবিধাটি চালু করা হচ্ছে। ১২ মাস নিয়মিত সঞ্চয় করলে জমার ৫০% পর্যন্ত ঋণ সুবিধা পাওয়া যাবে।
-                  </p>
-                  {member.fundType === "SAVINGS" ? (
-                    <div className="mt-4 border-t border-slate-100 pt-4 text-sm">
-                      <div className="flex justify-between text-xs text-slate-600">
-                        <span>সদস্যতার বয়স</span>
-                        <span>
-                          {toBengaliNumerals(metrics.qardStatus.monthsActive)} /{" "}
-                          {toBengaliNumerals(metrics.qardStatus.monthsRequired)} মাস
-                        </span>
-                      </div>
-                      <div
-                        className="mt-2 h-2.5 w-full rounded-full bg-slate-100"
-                        role="progressbar"
-                        aria-label="সদস্যতার সময়"
-                        aria-valuenow={Math.min(metrics.qardStatus.monthsActive, 12)}
-                        aria-valuemin={0}
-                        aria-valuemax={12}
-                      >
-                        <div
-                          className="h-full rounded-full bg-acs-emerald-800 transition-all"
-                          style={{ width: `${Math.min(100, (metrics.qardStatus.monthsActive / 12) * 100)}%` }}
-                        />
-                      </div>
-                      <p className="mt-3 text-xs text-slate-700">
-                        বর্তমান সঞ্চয়ের ভিত্তিতে আপনি সর্বোচ্চ ঋণ পেতে পারেন:{" "}
-                        <strong className="text-acs-emerald-950 font-english">
-                          {formatBDT(metrics.qardStatus.maxBorrowingLimit)}
-                        </strong>
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="mt-4 rounded-lg border border-slate-100 bg-slate-50/70 p-3.5 text-xs text-slate-700">
-                      <div className="flex items-center gap-1.5 font-semibold text-acs-emerald-950">
-                        <TrendingUp className="h-4 w-4 text-acs-gold-600" aria-hidden="true" />
-                        <span>ইনভেস্টমেন্ট ফান্ড অংশীদারিত্ব</span>
-                      </div>
-                      <p className="mt-1.5 leading-relaxed text-slate-600">
-                        ইনভেস্টমেন্ট ফান্ডের সদস্যদের তহবিল হালাল ব্যবসায় বিনিয়োগ থাকে এবং প্রতি কোয়ার্টারে অর্জিত লভ্যাংশ বণ্টন করা হয়।
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => changeView("returns")}
-                        className="mt-2 inline-flex items-center gap-1 font-semibold text-acs-emerald-800 hover:underline"
-                      >
-                        <span>মুনাফার হিসাব দেখুন</span>
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                  )}
-                </section>
-              </div>
+              {member.fundType === "INVESTMENT" && (
+                <ProfitReturns
+                  total={metrics.totalProfitEarned}
+                  credits={profits}
+                  loading={loading}
+                  hasError={detailErrors.includes("returns")}
+                  onRetry={() => void load()}
+                  onViewAll={() => changeView("returns")}
+                />
+              )}
             </div>
           )}
 
@@ -1259,54 +1205,20 @@ export default function MemberDashboard() {
                 )}
               </section>
 
-              <section aria-labelledby="payment-history-heading" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
-                <h2 id="payment-history-heading" className="text-xl text-acs-emerald-950">কিস্তির ইতিহাস</h2>
-                {detailErrors.includes("payments") ? (
-                  <div className="mt-4"><ErrorPanel retry={() => void load()} /></div>
-                ) : payments.length === 0 ? (
-                  <p className="mt-4 border-t border-slate-200 pt-4 text-sm text-slate-600">এখনও কোনো কিস্তির তথ্য পাঠানো হয়নি।</p>
-                ) : (
-                  <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-200">
-                    {payments.map((payment) => (
-                      <li key={payment.id} className="py-1">
-                        <button
-                          type="button"
-                          aria-haspopup="dialog"
-                          onClick={() => setReceiptPaymentId(payment.id)}
-                          className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-lg px-1 py-2.5 text-left hover:bg-acs-emerald-50 sm:gap-3 sm:px-2"
-                        >
-                          <div className="flex min-w-0 items-start gap-2.5">
-                            <TransactionIcon kind="payment" />
-                            <div className="min-w-0">
-                              <p className="break-words font-semibold text-slate-900">{formatInstallmentMonth(payment.installmentMonth)} কিস্তি</p>
-                              <time dateTime={payment.submittedAt} className="text-xs text-slate-600">
-                                {formatMemberDate(payment.submittedAt)}
-                              </time>
-                              {payment.status === "REJECTED" && payment.rejectionReason && (
-                                <p className="mt-1 break-words text-sm text-red-800">কারণ: {payment.rejectionReason}</p>
-                              )}
-                            </div>
-                          </div>
-                          <div className="text-right sm:flex sm:items-center sm:gap-4">
-                            <strong className={`mb-1 block whitespace-nowrap tabular-nums sm:mb-0 ${transactionTones[payment.status === "VERIFIED" ? "positive" : payment.status === "PENDING" ? "pending" : "negative"].amount}`}>
-                              {formatBDT(payment.amount)}
-                            </strong>
-                            <div className="sm:w-36"><StatusBadge status={payment.status} /></div>
-                          </div>
-                          <ChevronRight className="h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
+              <TransactionHistory
+                items={transactions}
+                hasError={detailErrors.length > 0}
+                onRetry={() => void load()}
+                onPassbook={() => changeView("passbook")}
+                onPayment={setReceiptPaymentId}
+              />
 
               <PaymentReceipt
                 dialogRef={receiptDialog}
                 onClose={() => setReceiptPaymentId(null)}
                 receipt={receiptPayment ? {
                   approved: receiptPayment.status === "VERIFIED",
-                  amount: `৳${new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 }).format(receiptPayment.amount)}`,
+                  amount: formatMemberAmount(receiptPayment.amount),
                   status: <StatusBadge status={receiptPayment.status} />,
                   fields: [
                     { label: "সদস্যের নাম", value: member.fullName },
@@ -1461,76 +1373,17 @@ export default function MemberDashboard() {
 
           {/* VIEW: RETURNS */}
           {view === "returns" && member.fundType === "INVESTMENT" && (
-            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-acs-paper px-6 py-4">
-                <div>
-                  <h2 className="text-xl text-acs-emerald-950">অর্জিত মুনাফার বিবরণী</h2>
-                  <p className="mt-0.5 text-xs text-slate-600">বাণিজ্যিক অংশীদারিত্বের ভিত্তিতে ত্রৈমাসিক লভ্যাংশ বণ্টন</p>
-                </div>
-                <div className="text-left sm:text-right">
-                  <span className="flex items-center gap-1 text-xs text-slate-500 sm:justify-end">
-                    <TrendingUp className="h-3.5 w-3.5 text-acs-gold-600" aria-hidden="true" />
-                    <span>মোট অর্জিত মুনাফা</span>
-                  </span>
-                  <strong className="block font-english text-xl font-bold text-acs-gold-800">{formatBDT(metrics.totalProfitEarned)}</strong>
-                </div>
-              </div>
-
-              {detailErrors.includes("returns") ? (
-                <div className="p-5">
-                  <ErrorPanel retry={() => void load()} />
-                </div>
-              ) : profits.length === 0 ? (
-                <div className="p-6">
-                  <EmptyPanel message="এখনও কোনো ব্যবসায়িক লভ্যাংশ বণ্টন করা হয়নি। সমিতি মুনাফা ঘোষণা করলে এখানে দেখতে পাবেন।" />
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="border-b border-slate-200 bg-acs-paper text-xs font-semibold uppercase tracking-wider text-slate-600">
-                      <tr>
-                        <th className="px-6 py-3">তারিখ</th>
-                        <th className="px-6 py-3">মুনাফা বণ্টন চক্র</th>
-                        <th className="px-6 py-3">আপনার শেয়ার</th>
-                        <th className="px-6 py-3 text-right">মুনাফার পরিমাণ</th>
-                        <th className="px-6 py-3 text-center">স্ট্যাটাস</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {profits.map((profit) => (
-                        <tr key={profit.id} className="hover:bg-acs-paper/40">
-                          <td className="px-6 py-3.5 whitespace-nowrap text-slate-600">
-                            <span className="inline-flex items-center gap-1.5">
-                              <Calendar className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                              <span>{formatMemberDate(profit.creditedAt)}</span>
-                            </span>
-                          </td>
-                          <td className="px-6 py-3.5 font-semibold text-slate-900">
-                            {profit.distribution.cycleName}
-                          </td>
-                          <td className="px-6 py-3.5 text-slate-700">
-                            {toBengaliNumerals(profit.shareCount)}টি শেয়ার
-                          </td>
-                          <td className="px-6 py-3.5 text-right font-bold text-acs-emerald-950 font-english">
-                            {formatBDT(profit.profitAmount)}
-                          </td>
-                          <td className="px-6 py-3.5 text-center">
-                            <span className="inline-flex items-center gap-1 rounded border border-emerald-700/30 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-                              <CheckCircle2 className="h-3 w-3 text-emerald-600" aria-hidden="true" />
-                              <span>যোগ হয়েছে</span>
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
+            <ProfitReturns
+              total={metrics.totalProfitEarned}
+              credits={profits}
+              loading={loading}
+              hasError={detailErrors.includes("returns")}
+              onRetry={() => void load()}
+            />
           )}
 
           {view === "returns" && member.fundType === "SAVINGS" && (
-            <EmptyPanel message="সেভিংস ফান্ড সম্পূর্ণ সুদমুক্ত ও লাভহীন (আমানত হিসেবে সংরক্ষিত)। আপনার জমানো মূলধন ১০০% নিরাপদ।" />
+            <EmptyPanel message="সেভিংস ফান্ডে মুনাফা দেওয়া হয় না। আপনার সঞ্চয়ের হিসাব পাসবইয়ে দেখতে পাবেন।" />
           )}
 
           {/* VIEW: QARD */}
