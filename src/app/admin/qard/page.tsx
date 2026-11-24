@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { toBengaliNumerals } from "@/lib/utils";
@@ -25,9 +24,6 @@ export default async function AdminQardPage({ searchParams }: { searchParams: Pr
 
   return (
     <main className="mx-auto max-w-4xl space-y-4 px-4 py-8 sm:px-8">
-      <Link href="/admin" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-acs-emerald-800 hover:underline">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> অ্যাডমিন প্যানেলে ফিরুন
-      </Link>
       <h1 className="text-2xl text-acs-emerald-950 sm:text-3xl">সুদমুক্ত ঋণের আবেদন</h1>
       {applications.length === 0 ? (
         <p className="rounded-xl border border-slate-200 bg-white p-4 text-slate-700">এই পাতায় কোনো আবেদন নেই।</p>

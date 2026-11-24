@@ -78,6 +78,7 @@ export async function GET(request: Request) {
         totalShares,
         pendingPaymentsCount,
         monthlyExpected,
+        currentMonth,
         currentMonthCollected,
         collectionRate,
         totalBusinessCapital,
