@@ -23,7 +23,7 @@ export const memberViews = [
   { id: "passbook", label: "ডিজিটাল পাসবই", shortLabel: "পাসবই", Icon: BookOpen },
   { id: "payments", label: "কিস্তি ও লেনদেন", shortLabel: "কিস্তি", Icon: Wallet },
   { id: "returns", label: "মুনাফার হিসাব", shortLabel: "মুনাফা", Icon: TrendingUp },
-  { id: "qard", label: "সুদমুক্ত ঋণ", shortLabel: "ঋণ", Icon: ShieldCheck },
+  { id: "qard", label: "সুদমুক্ত ঋণ (কর্জ)", shortLabel: "কর্জ", Icon: ShieldCheck },
 ] as const;
 
 export type MemberView = (typeof memberViews)[number]["id"];

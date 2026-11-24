@@ -1358,8 +1358,8 @@ export default function MemberDashboard() {
           {/* VIEW: QARD */}
           {view === "qard" && (
             <section className="max-w-2xl rounded-xl border border-slate-200 bg-white p-4 sm:p-7">
-              <h2 className="text-xl text-acs-emerald-950 sm:text-2xl">সুদমুক্ত ঋণ</h2>
-              <p className="mt-2 text-sm text-slate-700">কর্জে হাসানাহ হলো জরুরি প্রয়োজনে দেওয়া সুদমুক্ত ঋণ।</p>
+              <h2 className="text-xl text-acs-emerald-950 sm:text-2xl">সুদমুক্ত ঋণ (কর্জে হাসানাহ)</h2>
+              <p className="mt-2 text-sm text-slate-700">জরুরি প্রয়োজনে সদস্যদের জন্য এই সুদমুক্ত ঋণ সুবিধা। ১২ মাস নিয়মিত সঞ্চয় করলে জমার ৫০% পর্যন্ত ঋণ সুবিধা পাওয়া যাবে।</p>
               {member.fundType === "SAVINGS" ? (
                 <div className="mt-6 border-t border-slate-200 pt-5 text-sm">
                   <div className="flex justify-between text-xs text-slate-600">
