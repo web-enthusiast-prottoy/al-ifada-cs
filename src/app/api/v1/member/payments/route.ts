@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
+import { getPortalSettings } from "@/lib/portal-settings";
 
 export async function GET(request: Request) {
   try {
@@ -8,41 +9,44 @@ export async function GET(request: Request) {
     if (!user) return NextResponse.json({ error: "অননুমোদিত।" }, { status: 401 });
     if (user.role !== "MEMBER" || !["ACTIVE", "PENDING"].includes(user.status)) return NextResponse.json({ error: "সদস্য অ্যাক্সেস প্রয়োজন।" }, { status: 403 });
 
-    const payments = await prisma.payment.findMany({
-      where: { memberId: user.id },
-      orderBy: { submittedAt: "desc" },
-    });
+    const [payments, settings] = await Promise.all([
+      prisma.payment.findMany({
+        where: { memberId: user.id },
+        orderBy: { submittedAt: "desc" },
+      }),
+      getPortalSettings(),
+    ]);
 
     const receivingAccounts: Record<string, { label: string; value: string }[]> = {};
     if (user.status === "ACTIVE") {
       const mobileNumbers = {
-        BKASH: process.env.ACS_BKASH_NUMBER,
-        NAGAD: process.env.ACS_NAGAD_NUMBER,
-        ROCKET: process.env.ACS_ROCKET_NUMBER,
+        BKASH: settings.bkashNumber,
+        NAGAD: settings.nagadNumber,
+        ROCKET: settings.rocketNumber,
       };
       for (const [method, number] of Object.entries(mobileNumbers)) {
         const value = number?.trim();
         if (value) receivingAccounts[method] = [{ label: "নম্বর", value }];
       }
 
-      const bankName = process.env.ACS_BANK_NAME?.trim();
-      const accountName = process.env.ACS_BANK_ACCOUNT_NAME?.trim();
-      const accountNumber = process.env.ACS_BANK_ACCOUNT_NUMBER?.trim();
+      const { bankName, bankAccountName: accountName, bankAccountNumber: accountNumber,
+        bankBranch: branch, bankRoutingNumber: routingNumber } = settings;
       if (bankName && accountName && accountNumber) {
         receivingAccounts.BANK_TRANSFER = [
           { label: "ব্যাংকের নাম", value: bankName },
           { label: "অ্যাকাউন্টের নাম", value: accountName },
           { label: "অ্যাকাউন্ট নম্বর", value: accountNumber },
         ];
-        const branch = process.env.ACS_BANK_BRANCH?.trim();
-        const routingNumber = process.env.ACS_BANK_ROUTING_NUMBER?.trim();
         if (branch) receivingAccounts.BANK_TRANSFER.push({ label: "শাখা", value: branch });
         if (routingNumber) receivingAccounts.BANK_TRANSFER.push({ label: "রাউটিং নম্বর", value: routingNumber });
       }
     }
 
     return NextResponse.json(
-      { success: true, payments, receivingAccounts },
+      { success: true, payments, receivingAccounts, installmentWindow: {
+        startDay: settings.installmentStartDay,
+        endDay: settings.installmentEndDay,
+      } },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {
@@ -68,9 +72,11 @@ export async function POST(request: Request) {
   const method = typeof paymentMethod === "string" ? paymentMethod.trim() : "";
   const reference = typeof transactionId === "string" ? transactionId.trim() : "";
   const sender = typeof senderAccount === "string" ? senderAccount.trim() : "";
-  const value = typeof amount === "number" ? amount : Number(amount);
+  const value = typeof amount === "number" || typeof amount === "string" ? Number(amount) : NaN;
+  const poisha = Math.round(value * 100);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !["BKASH", "NAGAD", "ROCKET", "BANK_TRANSFER"].includes(method)
-    || !Number.isFinite(value) || value <= 0 || value > 10000000 || reference.length < 4 || reference.length > 100 || sender.length > 100) {
+    || !Number.isFinite(value) || poisha < 1 || value > 10000000 || value !== poisha / 100
+    || reference.length < 4 || reference.length > 100 || sender.length > 100) {
     return NextResponse.json({ error: "মাস, টাকার পরিমাণ, মাধ্যম এবং ট্রানজেকশন নম্বর সঠিকভাবে দিন।" }, { status: 400 });
   }
   const duplicate = await prisma.payment.findFirst({
@@ -82,7 +88,7 @@ export async function POST(request: Request) {
       data: {
         memberId: user.id,
         installmentMonth: month,
-        amount: value,
+        amount: poisha / 100,
         paymentMethod: method,
         transactionId: reference,
         senderAccount: sender || null,

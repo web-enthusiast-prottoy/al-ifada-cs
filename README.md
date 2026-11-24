@@ -61,6 +61,8 @@ The backend is built **API-first** under `/api/v1` to ensure that both the Web a
 
 #### Member Services
 - `GET /api/v1/member/dashboard`: Member profile, active shares, installment status, Qard al-Hasan eligibility.
+- `PATCH /api/v1/member/profile`: Save the member's name and optional birth date while identity verification is pending.
+- `POST /api/v1/member/profile/password`: Change a member password using the current password, then sign in again.
 - `POST /api/v1/member/nid`: Accepts NID number and date of birth for an official verification check. Returns 503 without changing account status until an Election Commission-approved integration is connected.
 - `GET /api/v1/member/passbook`: Verified digital passbook records and running balances.
 - `GET /api/v1/member/payments`: Member payment history.
@@ -80,7 +82,9 @@ The backend is built **API-first** under `/api/v1` to ensure that both the Web a
 
 Member numbers use `ACS` + application year + four-digit sequence, for example `ACS20260001`. Passbook numbers are digit-only, zero-padded strings such as `0001`.
 
-New registrations have `PENDING` status for NID verification, but can view their dashboard immediately. `ACTIVE` members can submit deposit references. The old manual member-approval endpoint has been removed. ACS must obtain authorized NID verification access and its provider documentation before the NID endpoint can check an identity and activate a new member. Never treat a submitted NID number alone as a verified identity.
+Registration creates the account and signs the member in immediately. New members start with `PENDING` identity verification. They can view the portal and edit their name and birth date under Profile. `ACTIVE` members have read-only name and birth date fields and can submit deposit references. Password changes remain available in both states.
+
+The member panel shows the NID notice and a disabled preview of the submission form. ACS must obtain authorized NID verification access before collecting NID submissions and activating members through that provider.
 
 ### 1. Two-Fund Segregation
 - **ACS Savings Fund (সেভিংস ফান্ড)**: Pure capital preservation (Amanah). 0% interest, 0% profit, maximum 7 working days withdrawal guarantee.
@@ -110,9 +114,11 @@ When net gross profit is realized from commercial trading ventures:
 These seeded credentials are for local testing only; the login screen does not display them.
 
 
-## Payment receiving details
+## Portal settings and database rollout
 
-Configure the cooperative’s official accounts using server-side deployment variables.
+Before deploying this version, apply the additive profile and portal-settings schema to the database used by the application with `npm run db:push`. Existing accounts keep their status and initialize the new session version to zero, so existing sessions continue to work until the password changes. The database must use durable storage shared by all application instances. SQLite on a persistent host and a local SQLite file on a serverless Vercel instance have different persistence characteristics.
+
+Active admins can update payment receiving accounts, the displayed installment window, and Qard options at `/admin/settings`. When no settings record exists, the app initializes it using the following deployment variables and default policy values. Subsequent changes are made through the admin page.
 
 | Method | Variables |
 | --- | --- |
@@ -129,10 +135,10 @@ Payment brand assets are sourced from [bKash on Wikimedia Commons](https://commo
 
 ## Qard applications
 
-Qard applications are closed by default. Before opening applications, apply the additive Qard schema to the deployment database using the existing `npm run db:push` command, then set `ACS_QARD_APPLICATIONS_OPEN=true` in that deployment.
+Qard applications are closed by default. When creating the first settings record, `ACS_QARD_APPLICATIONS_OPEN=true` opens applications. After that, admins control whether applications are open through the settings page.
 
-- `ACS_QARD_REPAYMENT_MONTHS` overrides the default choices of 1, 6, and 12 months. Use a comma-separated list.
-- `ACS_QARD_REASONS` overrides the default reasons of medical expenses, education expenses, family emergencies, and other. Separate Bengali labels with `|`.
-- `ACS_QARD_OFFICE_DOCUMENTS` overrides the office checklist. Separate Bengali items with `|`. Documents are brought to the office.
+- `ACS_QARD_REPAYMENT_MONTHS` initializes the default choices of 1, 6, and 12 months. Use a comma-separated list.
+- `ACS_QARD_REASONS` initializes the list of reasons. Separate Bengali labels with `|`.
+- `ACS_QARD_OFFICE_DOCUMENTS` initializes the office checklist. Separate Bengali items with `|`. Documents are brought to the office.
 
 Active savings members with 12 completed months can request up to 50% of their current savings balance. Submitting the form records an application. Active admins can review the submissions at `/admin/qard`, with decisions handled through the office.

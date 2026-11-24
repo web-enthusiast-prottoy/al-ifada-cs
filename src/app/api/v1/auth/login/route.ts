@@ -35,6 +35,7 @@ export async function POST(request: Request) {
       phone: user.phone,
       role: user.role,
       fundType: user.fundType,
+      sessionVersion: user.sessionVersion,
     });
 
     const response = NextResponse.json({

@@ -1,0 +1,171 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowRight, IdCard, LockKeyhole, ShieldCheck, UserRound } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+
+type Details = { fullName: string; dateOfBirth: string | null };
+
+export function VerificationNotice({ onOpen }: { onOpen: () => void }) {
+  return (
+    <section aria-labelledby="member-verification-heading" className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-4 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:p-5 print:hidden">
+      <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-900">
+          <IdCard className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 id="member-verification-heading" className="text-lg leading-snug text-acs-emerald-950">জাতীয় পরিচয়পত্র যাচাই বাকি</h2>
+          <p className="mt-1 text-sm leading-relaxed text-amber-950">আপনার অ্যাকাউন্ট তৈরি হয়েছে। কিস্তি জমা ও ঋণের আবেদন করতে NID যাচাই সম্পন্ন করতে হবে।</p>
+        </div>
+      </div>
+      <Button type="button" onClick={onOpen} variant="outline" className="w-full gap-2 bg-white sm:w-auto">
+        যাচাইয়ের তথ্য দেখুন <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </Button>
+    </section>
+  );
+}
+
+export function MemberProfile({
+  member, accountDetails, onSaveDetails, onPasswordChanged,
+}: {
+  member: Details & { memberId: string; status: string };
+  accountDetails: { label: string; value: string }[];
+  onSaveDetails: (details: Details) => void;
+  onPasswordChanged: () => void;
+}) {
+  const editable = member.status === "PENDING";
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [fullName, setFullName] = useState(member.fullName);
+  const [dateOfBirth, setDateOfBirth] = useState(member.dateOfBirth ?? "");
+  const [detailsError, setDetailsError] = useState("");
+  const [detailsSaved, setDetailsSaved] = useState(false);
+  const [savingDetails, setSavingDetails] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
+  const [savingPassword, setSavingPassword] = useState(false);
+
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
+
+  async function saveDetails(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setDetailsError("");
+    setDetailsSaved(false);
+    setSavingDetails(true);
+    try {
+      const response = await fetch("/api/v1/member/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullName, dateOfBirth: dateOfBirth || null }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "পরিবর্তন সংরক্ষণ করা যায়নি।");
+      onSaveDetails(result.member);
+      setFullName(result.member.fullName);
+      setDetailsSaved(true);
+    } catch (error) {
+      setDetailsError(error instanceof Error ? error.message : "পরিবর্তন সংরক্ষণ করা যায়নি।");
+    } finally {
+      setSavingDetails(false);
+    }
+  }
+
+  async function changePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPasswordError("");
+    const form = new FormData(event.currentTarget);
+    const currentPassword = form.get("currentPassword");
+    const newPassword = form.get("newPassword");
+    if (newPassword !== form.get("confirmPassword")) {
+      setPasswordError("নতুন পাসওয়ার্ড দুটি মিলছে না।");
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      const response = await fetch("/api/v1/member/profile/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "পাসওয়ার্ড পরিবর্তন করা যায়নি।");
+      onPasswordChanged();
+    } catch (error) {
+      setPasswordError(error instanceof Error ? error.message : "পাসওয়ার্ড পরিবর্তন করা যায়নি।");
+      setSavingPassword(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 ref={heading} tabIndex={-1} className="text-2xl text-acs-emerald-950 outline-none sm:text-3xl">আমার প্রোফাইল</h2>
+        <p className="text-sm text-slate-700">সদস্য আইডি <strong className="text-slate-900">{member.memberId}</strong></p>
+      </header>
+
+      <section aria-labelledby="member-nid-heading" className={`rounded-xl border p-4 sm:p-6 ${editable ? "border-amber-200 bg-amber-50" : "border-acs-emerald-100 bg-acs-emerald-50"}`}>
+        <div className="flex items-start gap-3">
+          <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg ${editable ? "bg-amber-100 text-amber-900" : "bg-white text-acs-emerald-800"}`}>
+            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div>
+            <h3 id="member-nid-heading" className="text-xl text-acs-emerald-950">জাতীয় পরিচয়পত্র (NID)</h3>
+            <p className="mt-1 text-sm text-slate-700">
+              {editable
+                ? "NID জমা দেওয়ার সুবিধা এখন বন্ধ আছে। চালু হলে এখানে আপনার NID নম্বর ও জন্মতারিখ দিয়ে যাচাই করতে পারবেন।"
+                : "আপনার অ্যাকাউন্ট সক্রিয়। নাম ও জন্মতারিখ এখানে পরিবর্তন করা যাবে না।"}
+            </p>
+          </div>
+        </div>
+        {editable && (
+          <fieldset disabled className="mt-4 grid gap-3 sm:grid-cols-2">
+            <legend className="sr-only">NID যাচাইয়ের ফর্ম</legend>
+            <Input id="profile-nid-number" label="NID নম্বর" placeholder="জাতীয় পরিচয়পত্র নম্বর" className="bg-white/70 text-slate-700" />
+            <Input id="profile-nid-birth-date" label="জন্মতারিখ (NID অনুযায়ী)" type="date" className="bg-white/70 text-slate-700" />
+            <Button type="button" disabled variant="outline" className="justify-self-start bg-white">যাচাইয়ের জন্য জমা দিন</Button>
+          </fieldset>
+        )}
+      </section>
+
+      <div className="grid items-start gap-5 md:grid-cols-2">
+        <section aria-labelledby="member-details-heading" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
+          <h3 id="member-details-heading" className="flex items-center gap-2 text-xl text-acs-emerald-950">
+            <UserRound className="h-5 w-5" aria-hidden="true" /> ব্যক্তিগত তথ্য
+          </h3>
+          {editable && <p className="mt-2 text-sm text-slate-700">NID যাচাইয়ের আগে আপনার নাম ও জন্মতারিখ পরিবর্তন করতে পারবেন।</p>}
+          <form onSubmit={editable ? saveDetails : (event) => event.preventDefault()} className="mt-4 space-y-3">
+            <Input id="profile-name" label="পুরো নাম" autoComplete="name" required maxLength={120} value={editable ? fullName : member.fullName}
+              onChange={(event) => { setFullName(event.target.value); setDetailsSaved(false); }} readOnly={!editable} className="read-only:bg-slate-50" />
+            <Input id="profile-birth-date" label="জন্মতারিখ" autoComplete="bday" type="date" value={editable ? dateOfBirth : member.dateOfBirth ?? ""}
+              onChange={(event) => { setDateOfBirth(event.target.value); setDetailsSaved(false); }} readOnly={!editable} className="read-only:bg-slate-50" />
+            {detailsError && <p role="alert" className="text-sm text-red-800">{detailsError}</p>}
+            {detailsSaved && <p role="status" className="text-sm text-acs-emerald-800">ব্যক্তিগত তথ্য সংরক্ষণ হয়েছে।</p>}
+            {editable && <Button type="submit" isLoading={savingDetails} className="w-full sm:w-auto">তথ্য সংরক্ষণ করুন</Button>}
+          </form>
+        </section>
+
+        <section aria-labelledby="member-password-heading" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
+          <h3 id="member-password-heading" className="flex items-center gap-2 text-xl text-acs-emerald-950">
+            <LockKeyhole className="h-5 w-5" aria-hidden="true" /> পাসওয়ার্ড পরিবর্তন
+          </h3>
+          <form onSubmit={changePassword} className="mt-4 space-y-3">
+            <Input id="profile-password" label="বর্তমান পাসওয়ার্ড" name="currentPassword" type="password" autoComplete="current-password" required />
+            <Input id="profile-new-password" label="নতুন পাসওয়ার্ড" name="newPassword" type="password" autoComplete="new-password"
+              helperText="কমপক্ষে ৮টি অক্ষর দিন।" minLength={8} maxLength={72} required />
+            <Input id="profile-confirm-password" label="নতুন পাসওয়ার্ড আবার লিখুন" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} maxLength={72} required />
+            {passwordError && <p role="alert" className="text-sm text-red-800">{passwordError}</p>}
+            <Button type="submit" isLoading={savingPassword} className="w-full sm:w-auto">পাসওয়ার্ড পরিবর্তন করুন</Button>
+          </form>
+        </section>
+      </div>
+
+      <dl className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm sm:grid-cols-4 sm:px-6">
+        {accountDetails.map(({ label, value }) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-slate-600">{label}</dt>
+            <dd className="mt-1 break-words font-semibold text-slate-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}

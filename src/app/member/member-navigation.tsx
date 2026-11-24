@@ -14,9 +14,7 @@ import {
   TrendingUp,
   UserRound,
   Wallet,
-  X,
 } from "lucide-react";
-import { closeMemberDialog } from "./member-dialog";
 
 export const memberViews = [
   { id: "overview", label: "মূল পাতা", shortLabel: "মূল পাতা", Icon: House },
@@ -26,7 +24,7 @@ export const memberViews = [
   { id: "qard", label: "সুদমুক্ত ঋণ (কর্জ)", shortLabel: "কর্জ", Icon: ShieldCheck },
 ] as const;
 
-export type MemberView = (typeof memberViews)[number]["id"];
+export type MemberView = (typeof memberViews)[number]["id"] | "profile";
 
 function ProfileAvatar() {
   return (
@@ -39,7 +37,6 @@ function ProfileAvatar() {
 export function MemberNavigation({
   name,
   memberId,
-  profile,
   view,
   canNavigate,
   showReturns,
@@ -48,7 +45,6 @@ export function MemberNavigation({
 }: {
   name: string;
   memberId: string;
-  profile: { label: string; value: string }[];
   view: MemberView;
   canNavigate: boolean;
   showReturns: boolean;
@@ -59,7 +55,6 @@ export function MemberNavigation({
   const [loggingOut, setLoggingOut] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const profileDialog = useRef<HTMLDialogElement>(null);
   const tabs = memberViews.filter(({ id }) => id !== "returns" || showReturns);
 
   useEffect(() => {
@@ -169,20 +164,22 @@ export function MemberNavigation({
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                onClick={() => {
-                  trigger.current?.focus();
-                  setProfileOpen(false);
-                  profileDialog.current?.showModal();
-                }}
-                className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-slate-900 hover:bg-acs-emerald-50"
-              >
-                <IdCard className="h-4 w-4 shrink-0 text-acs-emerald-800" aria-hidden="true" />
-                <span className="flex-1">সদস্যের তথ্য</span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
-              </button>
+              {canNavigate && (
+                <button
+                  type="button"
+                  aria-current={view === "profile" ? "page" : undefined}
+                  onClick={() => {
+                    trigger.current?.focus();
+                    setProfileOpen(false);
+                    onNavigate("profile");
+                  }}
+                  className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-slate-900 hover:bg-acs-emerald-50"
+                >
+                  <IdCard className="h-4 w-4 shrink-0 text-acs-emerald-800" aria-hidden="true" />
+                  <span className="flex-1">আমার প্রোফাইল</span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
+                </button>
+              )}
               <div className="border-t border-slate-100 pt-1">
                 <button
                   type="button"
@@ -200,41 +197,6 @@ export function MemberNavigation({
       </header>
 
       {canNavigate && navigation(true)}
-
-      <dialog
-        ref={profileDialog}
-        aria-labelledby="member-profile-heading"
-        onCancel={(event) => {
-          event.preventDefault();
-          closeMemberDialog(event.currentTarget);
-        }}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) closeMemberDialog(event.currentTarget);
-        }}
-        className="member-dialog fixed inset-0 mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-auto rounded-t-xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/45 sm:m-auto sm:max-w-md sm:rounded-xl print:hidden"
-      >
-        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="member-profile-heading" className="text-xl text-acs-emerald-950">সদস্যের তথ্য</h2>
-            <button
-              type="button"
-              aria-label="সদস্যের তথ্য বন্ধ করুন"
-              onClick={() => closeMemberDialog(profileDialog.current)}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-600 hover:bg-acs-paper"
-            >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
-          </div>
-          <dl className="mt-3 divide-y divide-slate-100 border-t border-slate-200 text-sm">
-            {profile.map(({ label, value }) => (
-              <div key={label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-3 py-3">
-                <dt className="text-slate-600">{label}</dt>
-                <dd className="break-words text-right font-semibold">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </dialog>
     </>
   );
 }

@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     // 3. Total AUM (Sum of all latest passbook balances)
     const members = await prisma.user.findMany({
       where: { role: "MEMBER", status: "ACTIVE" },
-      select: { id: true, activeShares: true },
+      select: { id: true, activeShares: true, monthlyCommitment: true },
     });
 
     let totalAUM = 0;
@@ -40,13 +40,17 @@ export async function GET(request: Request) {
       if (latest) totalAUM += latest.runningBalance;
     }
 
-    // 4. Current Month Collection (1st - 10th window)
-    const currentMonth = new Date().toISOString().slice(0, 7);
-    const monthlyExpected = totalShares * 1000;
+    // 4. Current Month Collection
+    const currentMonth = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit",
+    }).format(new Date());
+    const monthlyExpected = members.reduce((sum, member) => sum + member.monthlyCommitment, 0);
     const currentMonthCollectedPayments = await prisma.payment.findMany({
       where: {
         installmentMonth: currentMonth,
         status: "VERIFIED",
+        paymentType: "MONTHLY_INSTALLMENT",
+        member: { role: "MEMBER", status: "ACTIVE" },
       },
       select: { amount: true },
     });

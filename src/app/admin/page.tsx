@@ -61,6 +61,7 @@ interface PendingPayment {
 export default function AdminPage() {
   const router = useRouter();
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
+  const [viewerRole, setViewerRole] = useState<string | null>(null);
   const [pendingQueue, setPendingQueue] = useState<PendingPayment[]>([]);
   const [activeTab, setActiveTab] = useState<"verification" | "profit">("verification");
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -72,6 +73,7 @@ export default function AdminPage() {
   const [isDistributing, setIsDistributing] = useState(false);
   const [distResult, setDistResult] = useState<string | null>(null);
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [paymentActionError, setPaymentActionError] = useState<string | null>(null);
 
   const loadMetrics = async () => {
     try {
@@ -84,6 +86,7 @@ export default function AdminPage() {
       if (!res.ok) throw new Error(data.error || "অ্যাডমিন তথ্য লোড করা যায়নি।");
       if (data.success) {
         setMetrics(data.metrics);
+        setViewerRole(data.viewerRole);
       }
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : "অ্যাডমিন তথ্য লোড করা যায়নি।");
@@ -117,18 +120,23 @@ export default function AdminPage() {
   };
 
   const handleVerify = async (paymentId: string) => {
+    setPaymentActionError(null);
     setProcessingId(paymentId);
     try {
       const res = await fetch(`/api/v1/admin/payments/${paymentId}/verify`, {
         method: "POST",
       });
       const data = await res.json();
+      if (!res.ok) {
+        void loadPendingQueue();
+        throw new Error(data.error || "পেমেন্ট অনুমোদন করা যায়নি।");
+      }
       if (data.success) {
         loadMetrics();
         loadPendingQueue();
       }
     } catch (e) {
-      console.error(e);
+      setPaymentActionError(e instanceof Error ? e.message : "পেমেন্ট অনুমোদন করা যায়নি।");
     } finally {
       setProcessingId(null);
     }
@@ -138,6 +146,7 @@ export default function AdminPage() {
     const reason = prompt("পেমেন্ট বাতিলের কারণ লিখুন:", "ট্রানজেকশন আইডিতে অমিল পাওয়া গেছে।");
     if (!reason) return;
 
+    setPaymentActionError(null);
     setProcessingId(paymentId);
     try {
       const res = await fetch(`/api/v1/admin/payments/${paymentId}/reject`, {
@@ -146,12 +155,16 @@ export default function AdminPage() {
         body: JSON.stringify({ reason }),
       });
       const data = await res.json();
+      if (!res.ok) {
+        void loadPendingQueue();
+        throw new Error(data.error || "পেমেন্ট বাতিল করা যায়নি।");
+      }
       if (data.success) {
         loadMetrics();
         loadPendingQueue();
       }
     } catch (e) {
-      console.error(e);
+      setPaymentActionError(e instanceof Error ? e.message : "পেমেন্ট বাতিল করা যায়নি।");
     } finally {
       setProcessingId(null);
     }
@@ -310,11 +323,17 @@ export default function AdminPage() {
           <Link href="/admin/qard" className="flex min-h-11 shrink-0 items-center gap-2 px-2 text-acs-emerald-800 hover:underline">
             সুদমুক্ত ঋণের আবেদন
           </Link>
+          {viewerRole === "ADMIN" && (
+            <Link href="/admin/settings" className="flex min-h-11 shrink-0 items-center gap-2 px-2 text-acs-emerald-800 hover:underline">
+              পোর্টালের সেটিংস
+            </Link>
+          )}
         </div>
 
         {/* TAB 1: PAYMENT VERIFICATION QUEUE */}
         {activeTab === "verification" && (
           <div className="space-y-4">
+            {paymentActionError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{paymentActionError}</p>}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="p-6 border-b border-slate-100 flex items-center justify-between">
                 <div>
