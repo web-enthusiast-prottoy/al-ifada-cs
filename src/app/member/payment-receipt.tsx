@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import { Download, Printer, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { closeMemberDialog } from "./member-dialog";
 
 export interface PaymentReceiptData {
   approved: boolean;
@@ -73,11 +74,14 @@ export function PaymentReceipt({
       ref={dialogRef}
       aria-labelledby="payment-receipt-dialog-heading"
       onClose={() => { setExportError(false); onClose(); }}
-      onCancel={(event) => { if (downloading) event.preventDefault(); }}
-      onClick={(event) => {
-        if (!downloading && event.target === event.currentTarget) event.currentTarget.close();
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!downloading) closeMemberDialog(event.currentTarget);
       }}
-      className="payment-receipt-dialog fixed inset-0 mx-auto mb-0 mt-auto max-h-[94dvh] w-full max-w-none overflow-auto overscroll-contain rounded-t-xl border border-slate-200 bg-acs-paper p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/45 sm:m-auto sm:max-w-2xl sm:rounded-xl"
+      onClick={(event) => {
+        if (!downloading && event.target === event.currentTarget) closeMemberDialog(event.currentTarget);
+      }}
+      className="member-dialog payment-receipt-dialog fixed inset-0 mx-auto mb-0 mt-auto max-h-[94dvh] w-full max-w-none overflow-auto overscroll-contain rounded-t-xl border border-slate-200 bg-acs-paper p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/45 sm:m-auto sm:max-w-2xl sm:rounded-xl"
     >
       <style>{`
         @media print {
@@ -98,7 +102,7 @@ export function PaymentReceipt({
             type="button"
             aria-label="রসিদ বন্ধ করুন"
             disabled={downloading}
-            onClick={() => dialogRef.current?.close()}
+            onClick={() => closeMemberDialog(dialogRef.current)}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-acs-emerald-50"
           >
             <X className="h-5 w-5" aria-hidden="true" />
