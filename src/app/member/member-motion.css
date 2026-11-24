@@ -50,7 +50,7 @@
     }
   }
 
-  @supports (interpolate-size: allow-keywords) and selector(::details-content) {
+  @supports (interpolate-size: allow-keywords) {
     .member-profit-disclosure {
       interpolate-size: allow-keywords;
     }
@@ -68,7 +68,7 @@
     }
   }
 
-  @supports not ((interpolate-size: allow-keywords) and selector(::details-content)) {
+  @supports not (interpolate-size: allow-keywords) {
     .member-profit-disclosure[open] > dl {
       animation: member-enter 180ms ease-out both;
     }
