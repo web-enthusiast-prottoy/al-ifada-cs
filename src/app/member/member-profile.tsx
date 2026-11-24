@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, IdCard, LockKeyhole, ShieldCheck, UserRound } from "lucide-react";
+import {
+  ArrowRight, CalendarDays, Check, CircleUserRound, IdCard, KeyRound, LockKeyhole,
+  Save, Send, ShieldCheck, UserRound, type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
@@ -30,7 +33,7 @@ export function MemberProfile({
   member, accountDetails, onSaveDetails, onPasswordChanged,
 }: {
   member: Details & { memberId: string; status: string };
-  accountDetails: { label: string; value: string }[];
+  accountDetails: { label: string; value: string; Icon: LucideIcon }[];
   onSaveDetails: (details: Details) => void;
   onPasswordChanged: () => void;
 }) {
@@ -98,8 +101,13 @@ export function MemberProfile({
   return (
     <div className="space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 ref={heading} tabIndex={-1} className="text-2xl text-acs-emerald-950 outline-none sm:text-3xl">আমার প্রোফাইল</h2>
-        <p className="text-sm text-slate-700">সদস্য আইডি <strong className="text-slate-900">{member.memberId}</strong></p>
+        <h2 ref={heading} tabIndex={-1} className="flex items-center gap-3 text-2xl text-acs-emerald-950 outline-none sm:text-3xl">
+          <CircleUserRound className="h-6 w-6 shrink-0 text-acs-emerald-800" aria-hidden="true" /> আমার প্রোফাইল
+        </h2>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-700">
+          <IdCard className="h-4 w-4 shrink-0 text-acs-emerald-800" aria-hidden="true" />
+          সদস্য আইডি <strong className="break-all text-slate-900">{member.memberId}</strong>
+        </p>
       </header>
 
       <section aria-labelledby="member-nid-heading" className={`rounded-xl border p-4 sm:p-6 ${editable ? "border-amber-200 bg-amber-50" : "border-acs-emerald-100 bg-acs-emerald-50"}`}>
@@ -111,7 +119,7 @@ export function MemberProfile({
             <h3 id="member-nid-heading" className="text-xl text-acs-emerald-950">জাতীয় পরিচয়পত্র (NID)</h3>
             <p className="mt-1 text-sm text-slate-700">
               {editable
-                ? "NID জমা দেওয়ার সুবিধা এখন বন্ধ আছে। চালু হলে এখানে আপনার NID নম্বর ও জন্মতারিখ দিয়ে যাচাই করতে পারবেন।"
+                ? "পরিচয় যাচাইয়ের জন্য আপনার NID নম্বর ও জাতীয় পরিচয়পত্রে দেওয়া জন্মতারিখ দিন।"
                 : "আপনার অ্যাকাউন্ট সক্রিয়। নাম ও জন্মতারিখ এখানে পরিবর্তন করা যাবে না।"}
             </p>
           </div>
@@ -119,9 +127,13 @@ export function MemberProfile({
         {editable && (
           <fieldset disabled className="mt-4 grid gap-3 sm:grid-cols-2">
             <legend className="sr-only">NID যাচাইয়ের ফর্ম</legend>
-            <Input id="profile-nid-number" label="NID নম্বর" placeholder="জাতীয় পরিচয়পত্র নম্বর" className="bg-white/70 text-slate-700" />
-            <Input id="profile-nid-birth-date" label="জন্মতারিখ (NID অনুযায়ী)" type="date" className="bg-white/70 text-slate-700" />
-            <Button type="button" disabled variant="outline" className="justify-self-start bg-white">যাচাইয়ের জন্য জমা দিন</Button>
+            <Input id="profile-nid-number" label="NID নম্বর" labelIcon={<IdCard className="h-4 w-4" />}
+              inputMode="numeric" placeholder="জাতীয় পরিচয়পত্র নম্বর" className="bg-white/70 text-slate-700" />
+            <Input id="profile-nid-birth-date" label="জন্মতারিখ (NID অনুযায়ী)" labelIcon={<CalendarDays className="h-4 w-4" />}
+              type="date" className="bg-white/70 text-slate-700" />
+            <Button type="button" disabled variant="outline" className="justify-self-start gap-2 bg-white">
+              <Send className="h-4 w-4" aria-hidden="true" /> যাচাইয়ের জন্য জমা দিন
+            </Button>
           </fieldset>
         )}
       </section>
@@ -133,13 +145,19 @@ export function MemberProfile({
           </h3>
           {editable && <p className="mt-2 text-sm text-slate-700">NID যাচাইয়ের আগে আপনার নাম ও জন্মতারিখ পরিবর্তন করতে পারবেন।</p>}
           <form onSubmit={editable ? saveDetails : (event) => event.preventDefault()} className="mt-4 space-y-3">
-            <Input id="profile-name" label="পুরো নাম" autoComplete="name" required maxLength={120} value={editable ? fullName : member.fullName}
+            <Input id="profile-name" label="পুরো নাম" labelIcon={<UserRound className="h-4 w-4" />}
+              autoComplete="name" required maxLength={120} value={editable ? fullName : member.fullName}
               onChange={(event) => { setFullName(event.target.value); setDetailsSaved(false); }} readOnly={!editable} className="read-only:bg-slate-50" />
-            <Input id="profile-birth-date" label="জন্মতারিখ" autoComplete="bday" type="date" value={editable ? dateOfBirth : member.dateOfBirth ?? ""}
+            <Input id="profile-birth-date" label="জন্মতারিখ" labelIcon={<CalendarDays className="h-4 w-4" />}
+              autoComplete="bday" type="date" value={editable ? dateOfBirth : member.dateOfBirth ?? ""}
               onChange={(event) => { setDateOfBirth(event.target.value); setDetailsSaved(false); }} readOnly={!editable} className="read-only:bg-slate-50" />
             {detailsError && <p role="alert" className="text-sm text-red-800">{detailsError}</p>}
             {detailsSaved && <p role="status" className="text-sm text-acs-emerald-800">ব্যক্তিগত তথ্য সংরক্ষণ হয়েছে।</p>}
-            {editable && <Button type="submit" isLoading={savingDetails} className="w-full sm:w-auto">তথ্য সংরক্ষণ করুন</Button>}
+            {editable && (
+              <Button type="submit" isLoading={savingDetails} className="w-full gap-2 sm:w-auto">
+                <Save className="h-4 w-4" aria-hidden="true" /> তথ্য সংরক্ষণ করুন
+              </Button>
+            )}
           </form>
         </section>
 
@@ -148,21 +166,31 @@ export function MemberProfile({
             <LockKeyhole className="h-5 w-5" aria-hidden="true" /> পাসওয়ার্ড পরিবর্তন
           </h3>
           <form onSubmit={changePassword} className="mt-4 space-y-3">
-            <Input id="profile-password" label="বর্তমান পাসওয়ার্ড" name="currentPassword" type="password" autoComplete="current-password" required />
-            <Input id="profile-new-password" label="নতুন পাসওয়ার্ড" name="newPassword" type="password" autoComplete="new-password"
+            <Input id="profile-password" label="বর্তমান পাসওয়ার্ড" labelIcon={<LockKeyhole className="h-4 w-4" />}
+              name="currentPassword" type="password" autoComplete="current-password" required />
+            <Input id="profile-new-password" label="নতুন পাসওয়ার্ড" labelIcon={<KeyRound className="h-4 w-4" />}
+              name="newPassword" type="password" autoComplete="new-password"
               helperText="কমপক্ষে ৮টি অক্ষর দিন।" minLength={8} maxLength={72} required />
-            <Input id="profile-confirm-password" label="নতুন পাসওয়ার্ড আবার লিখুন" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} maxLength={72} required />
+            <Input id="profile-confirm-password" label="নতুন পাসওয়ার্ড আবার লিখুন" labelIcon={<Check className="h-4 w-4" />}
+              name="confirmPassword" type="password" autoComplete="new-password" minLength={8} maxLength={72} required />
             {passwordError && <p role="alert" className="text-sm text-red-800">{passwordError}</p>}
-            <Button type="submit" isLoading={savingPassword} className="w-full sm:w-auto">পাসওয়ার্ড পরিবর্তন করুন</Button>
+            <Button type="submit" isLoading={savingPassword} className="w-full gap-2 sm:w-auto">
+              <KeyRound className="h-4 w-4" aria-hidden="true" /> পাসওয়ার্ড পরিবর্তন করুন
+            </Button>
           </form>
         </section>
       </div>
 
       <dl className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm sm:grid-cols-4 sm:px-6">
-        {accountDetails.map(({ label, value }) => (
+        {accountDetails.map(({ label, value, Icon }) => (
           <div key={label} className="min-w-0">
-            <dt className="text-slate-600">{label}</dt>
-            <dd className="mt-1 break-words font-semibold text-slate-900">{value}</dd>
+            <dt className="flex items-center gap-2 text-slate-700">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-acs-emerald-50 text-acs-emerald-800">
+                <Icon className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span>{label}</span>
+            </dt>
+            <dd className="mt-1 break-words pl-9 font-semibold text-slate-900">{value}</dd>
           </div>
         ))}
       </dl>

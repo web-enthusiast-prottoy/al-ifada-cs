@@ -825,10 +825,10 @@ export default function MemberDashboard() {
             <MemberProfile
               member={member}
               accountDetails={[
-                { label: "ফান্ডের ধরন", value: member.fundType === "INVESTMENT" ? "ইনভেস্টমেন্ট ফান্ড" : "সেভিংস ফান্ড" },
-                { label: "পাসবই নম্বর", value: member.passbookNumber ?? "অপেক্ষমাণ" },
-                { label: "যোগদানের তারিখ", value: formatMemberDate(member.joinedDate) },
-                { label: "শেয়ার সংখ্যা", value: `${toBengaliNumerals(member.activeShares)}টি শেয়ার` },
+                { label: "ফান্ডের ধরন", value: member.fundType === "INVESTMENT" ? "ইনভেস্টমেন্ট ফান্ড" : "সেভিংস ফান্ড", Icon: Wallet },
+                { label: "পাসবই নম্বর", value: member.passbookNumber ?? "অপেক্ষমাণ", Icon: BookOpen },
+                { label: "যোগদানের তারিখ", value: formatMemberDate(member.joinedDate), Icon: Calendar },
+                { label: "শেয়ার সংখ্যা", value: `${toBengaliNumerals(member.activeShares)}টি শেয়ার`, Icon: Layers },
               ]}
               onSaveDetails={(details) => setDashboard((data) => data && ({ ...data, member: { ...data.member, ...details } }))}
               onPasswordChanged={() => router.replace("/login?passwordChanged=1")}
