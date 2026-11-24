@@ -11,9 +11,11 @@ model User {
   id                  String        @id @default(uuid())
   memberId            String        @unique // e.g. ACS20260001
   fullName            String
+  dateOfBirth         String?       // YYYY-MM-DD
   phone               String        @unique
   email               String?
   passwordHash        String
+  sessionVersion      Int           @default(0)
   gender              String        @default("male") // "male" | "female"
   proxyMemberId       String?       // For female members via male relative
   role                String        @default("MEMBER") // "MEMBER" | "MANAGER" | "ADMIN"
@@ -133,4 +135,23 @@ model QardApplication {
 
   @@unique([applicantId, submissionId])
   @@index([submittedAt])
+}
+
+model PortalSettings {
+  id                  Int     @id
+  revision            Int     @default(0)
+  bkashNumber         String
+  nagadNumber         String
+  rocketNumber        String
+  bankName            String
+  bankAccountName     String
+  bankAccountNumber   String
+  bankBranch          String
+  bankRoutingNumber   String
+  installmentStartDay Int
+  installmentEndDay   Int
+  qardOpen            Boolean
+  qardRepaymentMonths String
+  qardReasons         String
+  qardOfficeDocuments String
 }

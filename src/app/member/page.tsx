@@ -26,14 +26,13 @@ import {
   Clock,
   Printer,
   Check,
-  User,
-  FileText,
   AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { formatBDT, toBengaliNumerals } from "@/lib/utils";
 import { PaymentReceipt } from "./payment-receipt";
+import { MemberProfile, VerificationNotice } from "./member-profile";
 import { QardApplication } from "./qard-application";
 import { MemberNavigation, memberViews, type MemberView } from "./member-navigation";
 import { closeMemberDialog } from "./member-dialog";
@@ -44,6 +43,7 @@ type PaymentStatus = "PENDING" | "VERIFIED" | "REJECTED";
 interface Member {
   memberId: string;
   fullName: string;
+  dateOfBirth: string | null;
   fundType: "SAVINGS" | "INVESTMENT";
   activeShares: number;
   monthlyCommitment: number;
@@ -54,8 +54,12 @@ interface Member {
 
 interface Metrics {
   totalAccumulatedSavings: number;
-  currentMonthStatus: "PAID" | "PENDING" | "REJECTED" | "DUE";
+  currentMonthStatus: "PAID" | "PARTIAL" | "PENDING" | "REJECTED" | "DUE";
   currentMonthPayment: { submittedAt: string; rejectionReason: string | null } | null;
+  currentYearMonth: string;
+  currentMonthPaidAmount: number;
+  currentMonthPendingAmount: number;
+  currentMonthDueAmount: number;
   totalProfitEarned: number;
   qardStatus: {
     isEligible: boolean;
@@ -166,7 +170,7 @@ function formatInstallmentMonth(value: string) {
 
 function StatusBadge({ status }: { status: Metrics["currentMonthStatus"] | PaymentStatus }) {
   const isPaid = status === "PAID" || status === "VERIFIED";
-  const isPending = status === "PENDING";
+  const isPending = status === "PENDING" || status === "PARTIAL";
 
   const label =
     status === "PAID"
@@ -175,6 +179,8 @@ function StatusBadge({ status }: { status: Metrics["currentMonthStatus"] | Payme
       ? "অনুমোদিত"
       : status === "PENDING"
       ? "যাচাই চলছে"
+      : status === "PARTIAL"
+      ? "আংশিক পরিশোধিত"
       : status === "REJECTED"
       ? "অনুমোদন হয়নি"
       : "বাকি আছে";
@@ -224,11 +230,11 @@ function transactionAmount(transaction: MemberTransaction) {
   return `${sign}${formatMemberAmount(Math.abs(amount))}`;
 }
 
-function TransactionIcon({ kind }: { kind: MemberTransaction["kind"] }) {
+function TransactionIcon({ kind, compact = false }: { kind: MemberTransaction["kind"]; compact?: boolean }) {
   const { Icon, style } = transactionIcons[kind];
   return (
-    <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg sm:h-10 sm:w-10 ${style}`}>
-      <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+    <span className={`grid shrink-0 place-items-center rounded-lg ${compact ? "h-7 w-7 sm:h-[34px] sm:w-[34px]" : "h-8 w-8 sm:h-10 sm:w-10"} ${style}`}>
+      <Icon className={compact ? "h-3.5 w-3.5 sm:h-4 sm:w-4" : "h-4 w-4 sm:h-5 sm:w-5"} aria-hidden="true" />
     </span>
   );
 }
@@ -275,16 +281,17 @@ function TransactionHistory({
   };
 
   return (
-    <section aria-labelledby="transaction-history-title" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-x-2 border-b border-slate-200 px-4 py-3 sm:px-6">
-        <h2 id="transaction-history-title" className="text-lg text-acs-emerald-950 sm:text-xl">
+    <section aria-labelledby="transaction-history-title" className="rounded-xl border border-slate-200 bg-white px-3.5 sm:px-6">
+      <div className="flex min-h-[58px] flex-wrap items-center justify-between gap-x-2 border-b border-slate-200 py-1 sm:min-h-[72px]">
+        <h2 id="transaction-history-title" className="text-lg leading-snug text-acs-emerald-950 sm:text-[23px]">
           লেনদেনের ইতিহাস
         </h2>
         <button
           type="button"
           onClick={onPassbook}
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-acs-emerald-800 hover:underline"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-acs-emerald-800 hover:underline sm:text-base"
         >
+          <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>পাসবই দেখুন</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -301,49 +308,39 @@ function TransactionHistory({
           এখানে আপনার কিস্তি, মুনাফা ও উত্তোলনের তথ্য দেখা যাবে।
         </p>
       ) : (
-        <>
-          <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto_minmax(8rem,auto)_1rem] items-center gap-4 border-b border-slate-200 bg-acs-paper px-6 py-3 text-sm font-medium text-slate-600 md:grid">
-            <span>তারিখ</span>
-            <span>বিবরণ</span>
-            <span className="w-28 text-right">টাকার পরিমাণ</span>
-            <span className="text-right">অবস্থা</span>
-          </div>
-          <ul className="divide-y divide-slate-100">
-            {items.map((item) => (
+        <ul className="divide-y divide-slate-100">
+          {items.map((item) => {
+            const StatusIcon = item.tone === "pending" ? Clock : item.kind === "payment" && item.tone === "negative" ? X : Check;
+            return (
               <li key={`${item.kind}-${item.id}`}>
                 <button
                   type="button"
                   aria-haspopup="dialog"
                   onClick={() => openTransaction(item)}
-                  className="grid min-h-[68px] w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-4 py-3 text-left hover:bg-acs-emerald-50 focus-visible:-outline-offset-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto_minmax(8rem,auto)_1rem] md:gap-4 md:px-6"
+                  className="grid min-h-[68px] w-full grid-cols-[minmax(0,1fr)_auto_0.875rem] items-center gap-x-2 gap-y-0.5 py-2.5 text-left hover:bg-acs-emerald-50/60 focus-visible:-outline-offset-2 sm:grid-cols-[minmax(0,1fr)_7.5rem_7rem_1rem] sm:gap-x-5"
                 >
-                  <time dateTime={item.date} className="hidden text-sm text-slate-600 md:block">
-                    {formatMemberDate(item.date)}
-                  </time>
-                  <span className="flex min-w-0 items-center gap-2">
-                    <TransactionIcon kind={item.kind} />
+                  <span className="col-start-1 row-span-2 row-start-1 flex min-w-0 items-center gap-2 sm:row-span-1 sm:gap-2.5">
+                    <TransactionIcon kind={item.kind} compact />
                     <span className="min-w-0">
-                      <strong className="block break-words leading-snug text-slate-900">{item.title}</strong>
-                      <span className="mt-0.5 block text-xs text-slate-600 md:hidden">{formatMemberDate(item.date)}</span>
+                      <strong className="block break-words text-sm leading-snug text-slate-900 sm:text-base">{item.title}</strong>
+                      <time dateTime={item.date} className="mt-0.5 block text-xs text-slate-600 sm:text-sm">
+                        {formatMemberDate(item.date)}
+                      </time>
                     </span>
                   </span>
-                  <span className="text-right">
-                    <strong className={`block whitespace-nowrap tabular-nums md:w-28 ${transactionTones[item.tone].amount}`}>
-                      {transactionAmount(item)}
-                    </strong>
-                    <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-xs ${transactionTones[item.tone].badge} md:hidden`}>
-                      {item.status}
-                    </span>
+                  <span className={`col-start-2 row-start-2 inline-flex items-center gap-1 self-start justify-self-end whitespace-nowrap text-xs sm:row-start-1 sm:self-center sm:justify-self-start sm:text-sm ${transactionTones[item.tone].amount}`}>
+                    <StatusIcon className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                    {item.kind === "profit" ? "মুনাফা যোগ হয়েছে" : item.status}
                   </span>
-                  <span className="hidden justify-end md:flex">
-                    <span className={`rounded px-2 py-0.5 text-sm ${transactionTones[item.tone].badge}`}>{item.status}</span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-slate-600" aria-hidden="true" />
+                  <strong className={`col-start-2 row-start-1 self-end whitespace-nowrap text-right tabular-nums sm:col-start-3 sm:self-center sm:text-lg ${transactionTones[item.tone].amount}`}>
+                    {transactionAmount(item)}
+                  </strong>
+                  <ChevronRight className="col-start-3 row-span-2 row-start-1 h-3.5 w-3.5 text-slate-600 sm:col-start-4 sm:row-span-1 sm:h-4 sm:w-4" aria-hidden="true" />
                 </button>
               </li>
-            ))}
-          </ul>
-        </>
+            );
+          })}
+        </ul>
       )}
 
       <dialog
@@ -510,23 +507,18 @@ export default function MemberDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [logoutError, setLogoutError] = useState<string | null>(null);
-  const [nidNumber, setNidNumber] = useState("");
-  const [dateOfBirth, setDateOfBirth] = useState("");
-  const [nidError, setNidError] = useState<string | null>(null);
-  const [nidBusy, setNidBusy] = useState(false);
   const paymentDialog = useRef<HTMLDialogElement>(null);
   const receiptDialog = useRef<HTMLDialogElement>(null);
   const [receiptPaymentId, setReceiptPaymentId] = useState<string | null>(null);
   const paymentHeading = useRef<HTMLHeadingElement>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
   const [receivingAccounts, setReceivingAccounts] = useState<ReceivingAccounts>({});
+  const [installmentWindow, setInstallmentWindow] = useState<{ startDay: number; endDay: number } | null>(null);
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
   const [transactionId, setTransactionId] = useState("");
   const [senderAccount, setSenderAccount] = useState("");
   const [paymentAmount, setPaymentAmount] = useState("");
-  const [installmentMonth, setInstallmentMonth] = useState(() =>
-    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit" }).format(new Date())
-  );
+  const [installmentMonth, setInstallmentMonth] = useState("");
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [paymentSuccess, setPaymentSuccess] = useState<string | null>(null);
   const [paymentBusy, setPaymentBusy] = useState(false);
@@ -562,10 +554,14 @@ export default function MemberDashboard() {
         const path = paths[index];
         if (result.status === "rejected") {
           failures.push(path);
-          if (path === "payments") setReceivingAccounts({});
+          if (path === "payments") {
+            setReceivingAccounts({});
+            setInstallmentWindow(null);
+          }
         } else if (path === "payments") {
           setPayments(result.value.payments ?? []);
           setReceivingAccounts(result.value.receivingAccounts ?? {});
+          setInstallmentWindow(result.value.installmentWindow ?? null);
         } else if (path === "passbook") {
           setPassbook(result.value.entries ?? []);
         } else {
@@ -619,6 +615,7 @@ export default function MemberDashboard() {
   useEffect(() => {
     const readView = () => {
       const candidate = new URLSearchParams(window.location.search).get("view");
+      if (candidate === "profile") return "profile";
       return memberViews.find((item) => item.id === candidate)?.id ?? "overview";
     };
     setView(readView());
@@ -649,28 +646,6 @@ export default function MemberDashboard() {
       router.replace("/login");
     } catch {
       setLogoutError("লগআউট করা যায়নি। আবার চেষ্টা করুন।");
-    }
-  };
-
-  const submitNid = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setNidError(null);
-    setNidBusy(true);
-    try {
-      const response = await fetch("/api/v1/member/nid", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nidNumber, dateOfBirth }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "NID ভেরিফাই করা সম্ভব হয়নি। দয়া করে আবার চেষ্টা করুন।");
-      setNidNumber("");
-      setDateOfBirth("");
-      await load();
-    } catch (cause) {
-      setNidError(cause instanceof Error ? cause.message : "NID ভেরিফিকেশনে সমস্যা হয়েছে। দয়া করে আবার চেষ্টা করুন।");
-    } finally {
-      setNidBusy(false);
     }
   };
 
@@ -738,11 +713,6 @@ export default function MemberDashboard() {
   const { member, metrics } = dashboard;
   const isPassbookView = view === "passbook" && !dashboard.access && Boolean(metrics);
   const passbookEntries = isPassbookView ? [...passbook].reverse() : [];
-  const currentMonth = new Intl.DateTimeFormat("bn-BD", {
-    timeZone: "Asia/Dhaka",
-    month: "long",
-    year: "numeric",
-  }).format(new Date());
 
   const transactions: MemberTransaction[] = payments.map((payment) => {
     const month = formatInstallmentMonth(payment.installmentMonth);
@@ -801,14 +771,6 @@ export default function MemberDashboard() {
       <MemberNavigation
         name={member.fullName}
         memberId={member.memberId}
-        profile={[
-          { label: "নাম", value: member.fullName },
-          { label: "সদস্য আইডি", value: member.memberId },
-          { label: "ফান্ডের ধরন", value: member.fundType === "INVESTMENT" ? "ইনভেস্টমেন্ট ফান্ড" : "সেভিংস ফান্ড" },
-          { label: "পাসবই নম্বর", value: member.passbookNumber ?? "অপেক্ষমাণ" },
-          { label: "যোগদানের তারিখ", value: formatMemberDate(member.joinedDate) },
-          { label: "শেয়ার সংখ্যা", value: `${toBengaliNumerals(member.activeShares)}টি শেয়ার` },
-        ]}
         view={view}
         canNavigate={!dashboard.access}
         showReturns={member.fundType === "INVESTMENT"}
@@ -843,56 +805,25 @@ export default function MemberDashboard() {
         <main key={view} data-transition-fallback={transitionFallback || undefined} className={`member-view mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-10 ${isPassbookView ? "print:max-w-none print:p-0" : ""}`}>
           {/* Accessible screen-reader heading */}
           <h1 className="sr-only">
-            {view === "overview" ? "আপনার অ্যাকাউন্টের বিবরণ" : memberViews.find((item) => item.id === view)?.label} - {member.fullName}
+            {view === "overview" ? "আপনার অ্যাকাউন্টের বিবরণ" : view === "profile" ? "প্রোফাইল" : memberViews.find((item) => item.id === view)?.label} - {member.fullName}
           </h1>
 
-          {/* NID Verification Alert */}
-          {member.status === "PENDING" && (
-            <section
-              className="mb-7 rounded-xl border border-amber-300 bg-white p-6 shadow-sm sm:p-7"
-              aria-labelledby="nid-heading"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 id="nid-heading" className="text-xl text-acs-emerald-950 sm:text-2xl">
-                    জাতীয় পরিচয়পত্র (NID) ভেরিফিকেশন বাকি
-                  </h2>
-                  <p className="mt-2 text-sm text-slate-700">
-                    আপনার NID নম্বর ও জন্মতারিখ দিয়ে অ্যাকাউন্টটি ভেরিফাই করে নিন। ভেরিফিকেশন শেষ হলে কিস্তির টাকা জমা দিতে পারবেন।
-                  </p>
-                </div>
-                <span className="rounded-md border border-amber-300 bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">
-                  অসম্পূর্ণ
-                </span>
-              </div>
-              <form onSubmit={submitNid} className="mt-5 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                <Input
-                  id="nid-number"
-                  label="জাতীয় পরিচয়পত্র নম্বর (NID)"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={nidNumber}
-                  onChange={(event) => setNidNumber(event.target.value)}
-                  required
-                />
-                <Input
-                  id="nid-birth-date"
-                  label="জন্মতারিখ (NID অনুযায়ী)"
-                  type="date"
-                  value={dateOfBirth}
-                  onChange={(event) => setDateOfBirth(event.target.value)}
-                  required
-                />
-                <Button type="submit" variant="primary" disabled={nidBusy} className="min-h-11">
-                  {nidBusy ? "যাচাই করা হচ্ছে..." : "ভেরিফাই করুন"}
-                </Button>
-              </form>
-              {nidError && (
-                <p role="alert" className="mt-4 text-sm text-red-800">
-                  {nidError}
-                </p>
-              )}
-            </section>
+          {member.status === "PENDING" && view !== "profile" && (
+            <VerificationNotice onOpen={() => changeView("profile")} />
+          )}
+
+          {view === "profile" && (
+            <MemberProfile
+              member={member}
+              accountDetails={[
+                { label: "ফান্ডের ধরন", value: member.fundType === "INVESTMENT" ? "ইনভেস্টমেন্ট ফান্ড" : "সেভিংস ফান্ড", Icon: Wallet },
+                { label: "পাসবই নম্বর", value: member.passbookNumber ?? "অপেক্ষমাণ", Icon: BookOpen },
+                { label: "যোগদানের তারিখ", value: formatMemberDate(member.joinedDate), Icon: Calendar },
+                { label: "শেয়ার সংখ্যা", value: `${toBengaliNumerals(member.activeShares)}টি শেয়ার`, Icon: Layers },
+              ]}
+              onSaveDetails={(details) => setDashboard((data) => data && ({ ...data, member: { ...data.member, ...details } }))}
+              onPasswordChanged={() => router.replace("/login?passwordChanged=1")}
+            />
           )}
 
           {/* VIEW: OVERVIEW */}
@@ -960,7 +891,7 @@ export default function MemberDashboard() {
                         </div>
                         <div>
                           <h2 className="text-base font-bold text-slate-900 leading-tight sm:text-lg">চলতি মাসের কিস্তি</h2>
-                          <p className="mt-0.5 text-xs text-slate-500">{currentMonth}</p>
+                          <p className="mt-0.5 text-xs text-slate-500">{formatInstallmentMonth(metrics.currentYearMonth)}</p>
                         </div>
                       </div>
                       <StatusBadge status={metrics.currentMonthStatus} />
@@ -970,7 +901,7 @@ export default function MemberDashboard() {
                     <div className="mt-5 rounded-2xl border border-emerald-200 bg-[#F3FDF9] p-5 sm:p-6">
                       <div className="flex items-center justify-between text-xs font-medium sm:text-sm">
                         <span className="text-slate-600">
-                          {metrics.currentMonthStatus === "PAID"
+                          {metrics.currentMonthStatus === "PAID" || metrics.currentMonthStatus === "PARTIAL"
                             ? "পরিশোধিত কিস্তির পরিমাণ"
                             : metrics.currentMonthStatus === "PENDING"
                             ? "যাচাইাধীন কিস্তির পরিমাণ"
@@ -982,8 +913,13 @@ export default function MemberDashboard() {
                       </div>
 
                       <p className="mt-2.5 font-english text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                        {formatBDT(member.monthlyCommitment)}
+                        {formatMemberAmount(metrics.currentMonthStatus === "PAID" || metrics.currentMonthStatus === "PARTIAL"
+                          ? metrics.currentMonthPaidAmount
+                          : metrics.currentMonthStatus === "PENDING" ? metrics.currentMonthPendingAmount : member.monthlyCommitment)}
                       </p>
+                      {metrics.currentMonthPaidAmount > 0 && metrics.currentMonthDueAmount > 0 && (
+                        <p className="mt-2 text-sm text-slate-700">বাকি {formatMemberAmount(metrics.currentMonthDueAmount)}</p>
+                      )}
                     </div>
                   </div>
 
@@ -1185,8 +1121,12 @@ export default function MemberDashboard() {
                 <div className="flex flex-wrap items-end justify-between gap-4">
                   <div>
                     <h2 id="payments-heading" className="text-xl text-acs-emerald-950 sm:text-2xl">কিস্তি ও লেনদেন</h2>
-                    <p className="mt-3 text-sm text-slate-600">কিস্তি দেওয়ার সময়</p>
-                    <p className="font-semibold text-slate-900">প্রতি মাসের ১ থেকে ১০ তারিখ</p>
+                    {installmentWindow && (
+                      <>
+                        <p className="mt-3 text-sm text-slate-600">কিস্তি দেওয়ার সময়</p>
+                        <p className="font-semibold text-slate-900">প্রতি মাসের {toBengaliNumerals(installmentWindow.startDay)} থেকে {toBengaliNumerals(installmentWindow.endDay)} তারিখ</p>
+                      </>
+                    )}
                   </div>
                   {member.status === "ACTIVE" ? (
                     <Button
@@ -1201,15 +1141,16 @@ export default function MemberDashboard() {
                         setCopyStatus(null);
                         setTransactionId("");
                         setSenderAccount("");
-                        setPaymentAmount(String(member.monthlyCommitment));
+                        setInstallmentMonth(metrics.currentYearMonth);
+                        setPaymentAmount(String(metrics.currentMonthDueAmount || member.monthlyCommitment));
                         paymentDialog.current?.showModal();
                       }}
                     >
                       কিস্তি দিন
                     </Button>
                   ) : (
-                    <Button type="button" variant="outline" onClick={() => changeView("overview")}>
-                      পরিচয়পত্র যাচাই করুন
+                    <Button type="button" variant="outline" onClick={() => changeView("profile")}>
+                      যাচাইয়ের তথ্য দেখুন
                     </Button>
                   )}
                 </div>
@@ -1366,7 +1307,7 @@ export default function MemberDashboard() {
                         <form onSubmit={submitPayment} className="mt-4 grid grid-cols-2 gap-3">
                           <Input id="payment-month" label="কিস্তির মাস" type="month" value={installmentMonth}
                             onChange={(event) => setInstallmentMonth(event.target.value)} required />
-                          <Input id="payment-amount" label="টাকার পরিমাণ" type="number" min="1" max="10000000" step="0.01"
+                          <Input id="payment-amount" label="টাকার পরিমাণ" type="number" min="0.01" max="10000000" step="0.01"
                             inputMode="decimal" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} required />
                           <div className="col-span-2">
                             <Input id="payment-reference" label="ট্রানজেকশন আইডি (TrxID)" value={transactionId}

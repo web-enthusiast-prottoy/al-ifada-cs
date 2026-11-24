@@ -14,6 +14,7 @@ export interface JWTPayload {
   phone: string;
   role: string;
   fundType: string;
+  sessionVersion?: number;
 }
 
 export function signToken(payload: JWTPayload): string {
@@ -63,6 +64,7 @@ export async function getAuthenticatedUser(request?: Request) {
       id: true,
       memberId: true,
       fullName: true,
+      dateOfBirth: true,
       phone: true,
       email: true,
       role: true,
@@ -73,8 +75,11 @@ export async function getAuthenticatedUser(request?: Request) {
       passbookFeePaid: true,
       status: true,
       joinedDate: true,
+      sessionVersion: true,
     },
   });
 
-  return user;
+  if (!user || user.sessionVersion !== (payload.sessionVersion ?? 0)) return null;
+  const { sessionVersion, ...profile } = user;
+  return profile;
 }

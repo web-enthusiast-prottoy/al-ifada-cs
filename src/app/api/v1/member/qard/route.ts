@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getPortalSettings } from "@/lib/portal-settings";
 import { qardEligibility, qardOptions } from "@/lib/qard";
 
 const privateHeaders = { "Cache-Control": "private, no-store" };
@@ -20,12 +21,12 @@ export async function GET(request: Request) {
       return failure("এই আবেদন সক্রিয় সেভিংস ফান্ড সদস্যদের জন্য।", 403);
     }
 
-    const options = qardOptions();
-    const latestApplication = options.open ? await prisma.qardApplication.findFirst({
+    const options = qardOptions(await getPortalSettings());
+    const latestApplication = await prisma.qardApplication.findFirst({
       where: { applicantId: user.id },
       orderBy: { submittedAt: "desc" },
       select: applicationSelection,
-    }) : null;
+    });
 
     return NextResponse.json({ options, latestApplication }, { headers: privateHeaders });
   } catch {
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
     if (user.role !== "MEMBER" || user.status !== "ACTIVE" || user.fundType !== "SAVINGS") {
       return failure("এই আবেদন সক্রিয় সেভিংস ফান্ড সদস্যদের জন্য।", 403);
     }
-    const options = qardOptions();
+    const options = qardOptions(await getPortalSettings());
     if (!options.open) return failure("এখন ঋণের আবেদন নেওয়া হচ্ছে না।", 409);
 
     const payload: unknown = await request.json().catch(() => null);

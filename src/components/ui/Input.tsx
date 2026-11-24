@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
+  labelIcon?: React.ReactNode;
   error?: string;
   helperText?: string;
   leftIcon?: React.ReactNode;
@@ -10,7 +11,7 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, error, helperText, leftIcon, rightElement, id, ...props }, ref) => {
+  ({ className, label, labelIcon, error, helperText, leftIcon, rightElement, id, ...props }, ref) => {
     const generatedId = React.useId();
     const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : generatedId);
     const errorId = error ? `${inputId}-error` : undefined;
@@ -19,7 +20,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full flex flex-col gap-1.5">
         {label && (
-          <label htmlFor={inputId} className="text-sm font-semibold text-slate-800">
+          <label htmlFor={inputId} className={cn("text-sm font-semibold text-slate-800", labelIcon && "flex items-center gap-2")}>
+            {labelIcon && <span aria-hidden="true" className="shrink-0 text-acs-emerald-800">{labelIcon}</span>}
             {label}
           </label>
         )}

@@ -28,11 +28,13 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [passwordChanged, setPasswordChanged] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const helpModalRef = useRef<HTMLDivElement>(null);
 
   // Load saved phone if rememberMe was previously set
   useEffect(() => {
+    setPasswordChanged(new URLSearchParams(window.location.search).get("passwordChanged") === "1");
     const savedPhone = localStorage.getItem("acs_saved_phone");
     if (savedPhone) {
       setPhone(savedPhone);
@@ -231,6 +233,11 @@ export default function LoginPage() {
           </div>
 
           {/* Error Message */}
+          {passwordChanged && (
+            <p role="status" className="mb-4 rounded-lg bg-acs-emerald-50 p-3 text-sm text-acs-emerald-900">
+              পাসওয়ার্ড পরিবর্তন হয়েছে। নতুন পাসওয়ার্ড দিয়ে লগইন করুন।
+            </p>
+          )}
           {error && (
             <div
               role="alert"

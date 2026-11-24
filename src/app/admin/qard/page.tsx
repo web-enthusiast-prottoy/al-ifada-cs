@@ -4,7 +4,6 @@ import { ArrowLeft } from "lucide-react";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { toBengaliNumerals } from "@/lib/utils";
-import { qardOptions } from "@/lib/qard";
 
 const dateFormat = new Intl.DateTimeFormat("bn-BD", { dateStyle: "long", timeZone: "Asia/Dhaka" });
 const amountFormat = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 });
@@ -22,9 +21,6 @@ export default async function AdminQardPage({ searchParams }: { searchParams: Pr
     skip: (page - 1) * pageSize,
     take: pageSize + 1,
     include: { applicant: { select: { fullName: true, memberId: true } } },
-  }).catch((error: unknown) => {
-    if (!qardOptions().open && typeof error === "object" && error !== null && "code" in error && error.code === "P2021") return [];
-    throw error;
   });
 
   return (

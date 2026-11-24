@@ -141,8 +141,6 @@ export function QardApplication({
       <Button type="button" variant="outline" className="mt-2" onClick={() => setReload((value) => value + 1)}>আবার চেষ্টা করুন</Button>
     </div>
   );
-  if (!options?.open) return <p className="mt-4 text-sm text-slate-700">এখন আবেদন নেওয়া হচ্ছে না।</p>;
-
   return (
     <div className="mt-6 border-t border-slate-200 pt-5">
       {step === null ? (
@@ -158,7 +156,9 @@ export function QardApplication({
               </p>
             </div>
           )}
-          {isEligible && limit > 0 ? (
+          {!options?.open ? (
+            <p className="text-sm text-slate-700">এখন আবেদন নেওয়া হচ্ছে না।</p>
+          ) : isEligible && limit > 0 ? (
             <Button type="button" onClick={() => setStep(0)}>{latest ? "নতুন আবেদন করুন" : "আবেদন করুন"}</Button>
           ) : (
             <p className="text-sm text-slate-700">
@@ -166,7 +166,7 @@ export function QardApplication({
             </p>
           )}
         </>
-      ) : (
+      ) : options?.open && (
         <form key={step} onSubmit={next} className="member-motion-enter space-y-4" aria-labelledby="qard-step-heading">
           <ol aria-label="আবেদনের ধাপ" className="grid grid-cols-3 gap-2">
             {steps.map((label, index) => (
