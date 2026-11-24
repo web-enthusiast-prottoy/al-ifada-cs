@@ -230,11 +230,11 @@ function transactionAmount(transaction: MemberTransaction) {
   return `${sign}${formatMemberAmount(Math.abs(amount))}`;
 }
 
-function TransactionIcon({ kind }: { kind: MemberTransaction["kind"] }) {
+function TransactionIcon({ kind, compact = false }: { kind: MemberTransaction["kind"]; compact?: boolean }) {
   const { Icon, style } = transactionIcons[kind];
   return (
-    <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg sm:h-10 sm:w-10 ${style}`}>
-      <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+    <span className={`grid shrink-0 place-items-center rounded-lg ${compact ? "h-7 w-7 sm:h-[34px] sm:w-[34px]" : "h-8 w-8 sm:h-10 sm:w-10"} ${style}`}>
+      <Icon className={compact ? "h-3.5 w-3.5 sm:h-4 sm:w-4" : "h-4 w-4 sm:h-5 sm:w-5"} aria-hidden="true" />
     </span>
   );
 }
@@ -281,16 +281,17 @@ function TransactionHistory({
   };
 
   return (
-    <section aria-labelledby="transaction-history-title" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-x-2 border-b border-slate-200 px-4 py-3 sm:px-6">
-        <h2 id="transaction-history-title" className="text-lg text-acs-emerald-950 sm:text-xl">
+    <section aria-labelledby="transaction-history-title" className="rounded-xl border border-slate-200 bg-white px-3.5 sm:px-6">
+      <div className="flex min-h-[58px] flex-wrap items-center justify-between gap-x-2 border-b border-slate-200 py-1 sm:min-h-[72px]">
+        <h2 id="transaction-history-title" className="text-lg leading-snug text-acs-emerald-950 sm:text-[23px]">
           লেনদেনের ইতিহাস
         </h2>
         <button
           type="button"
           onClick={onPassbook}
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-acs-emerald-800 hover:underline"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-acs-emerald-800 hover:underline sm:text-base"
         >
+          <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>পাসবই দেখুন</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -307,49 +308,39 @@ function TransactionHistory({
           এখানে আপনার কিস্তি, মুনাফা ও উত্তোলনের তথ্য দেখা যাবে।
         </p>
       ) : (
-        <>
-          <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto_minmax(8rem,auto)_1rem] items-center gap-4 border-b border-slate-200 bg-acs-paper px-6 py-3 text-sm font-medium text-slate-600 md:grid">
-            <span>তারিখ</span>
-            <span>বিবরণ</span>
-            <span className="w-28 text-right">টাকার পরিমাণ</span>
-            <span className="text-right">অবস্থা</span>
-          </div>
-          <ul className="divide-y divide-slate-100">
-            {items.map((item) => (
+        <ul className="divide-y divide-slate-100">
+          {items.map((item) => {
+            const StatusIcon = item.tone === "pending" ? Clock : item.kind === "payment" && item.tone === "negative" ? X : Check;
+            return (
               <li key={`${item.kind}-${item.id}`}>
                 <button
                   type="button"
                   aria-haspopup="dialog"
                   onClick={() => openTransaction(item)}
-                  className="grid min-h-[68px] w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-4 py-3 text-left hover:bg-acs-emerald-50 focus-visible:-outline-offset-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto_minmax(8rem,auto)_1rem] md:gap-4 md:px-6"
+                  className="grid min-h-[68px] w-full grid-cols-[minmax(0,1fr)_auto_0.875rem] items-center gap-x-2 gap-y-0.5 py-2.5 text-left hover:bg-acs-emerald-50/60 focus-visible:-outline-offset-2 sm:grid-cols-[minmax(0,1fr)_7.5rem_7rem_1rem] sm:gap-x-5"
                 >
-                  <time dateTime={item.date} className="hidden text-sm text-slate-600 md:block">
-                    {formatMemberDate(item.date)}
-                  </time>
-                  <span className="flex min-w-0 items-center gap-2">
-                    <TransactionIcon kind={item.kind} />
+                  <span className="col-start-1 row-span-2 row-start-1 flex min-w-0 items-center gap-2 sm:row-span-1 sm:gap-2.5">
+                    <TransactionIcon kind={item.kind} compact />
                     <span className="min-w-0">
-                      <strong className="block break-words leading-snug text-slate-900">{item.title}</strong>
-                      <span className="mt-0.5 block text-xs text-slate-600 md:hidden">{formatMemberDate(item.date)}</span>
+                      <strong className="block break-words text-sm leading-snug text-slate-900 sm:text-base">{item.title}</strong>
+                      <time dateTime={item.date} className="mt-0.5 block text-xs text-slate-600 sm:text-sm">
+                        {formatMemberDate(item.date)}
+                      </time>
                     </span>
                   </span>
-                  <span className="text-right">
-                    <strong className={`block whitespace-nowrap tabular-nums md:w-28 ${transactionTones[item.tone].amount}`}>
-                      {transactionAmount(item)}
-                    </strong>
-                    <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-xs ${transactionTones[item.tone].badge} md:hidden`}>
-                      {item.status}
-                    </span>
+                  <span className={`col-start-2 row-start-2 inline-flex items-center gap-1 self-start justify-self-end whitespace-nowrap text-xs sm:row-start-1 sm:self-center sm:justify-self-start sm:text-sm ${transactionTones[item.tone].amount}`}>
+                    <StatusIcon className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                    {item.kind === "profit" ? "মুনাফা যোগ হয়েছে" : item.status}
                   </span>
-                  <span className="hidden justify-end md:flex">
-                    <span className={`rounded px-2 py-0.5 text-sm ${transactionTones[item.tone].badge}`}>{item.status}</span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-slate-600" aria-hidden="true" />
+                  <strong className={`col-start-2 row-start-1 self-end whitespace-nowrap text-right tabular-nums sm:col-start-3 sm:self-center sm:text-lg ${transactionTones[item.tone].amount}`}>
+                    {transactionAmount(item)}
+                  </strong>
+                  <ChevronRight className="col-start-3 row-span-2 row-start-1 h-3.5 w-3.5 text-slate-600 sm:col-start-4 sm:row-span-1 sm:h-4 sm:w-4" aria-hidden="true" />
                 </button>
               </li>
-            ))}
-          </ul>
-        </>
+            );
+          })}
+        </ul>
       )}
 
       <dialog
