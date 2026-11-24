@@ -136,7 +136,7 @@ export default function AdminPage() {
   return (
     <main className="mx-auto w-full max-w-[1248px] space-y-5 px-4 py-6 sm:px-6 sm:py-9 lg:px-9">
       <h1 className="text-[29px] leading-tight text-acs-emerald-950 sm:text-4xl">
-        {view === "payments" ? "কিস্তি যাচাই" : view === "profit" ? "লভ্যাংশ" : "ড্যাশবোর্ড"}
+        {view === "payments" ? "কিস্তি" : view === "profit" ? "লভ্যাংশ" : "ড্যাশবোর্ড"}
       </h1>
       {loadError && (
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800">

@@ -8,7 +8,7 @@ import { ChartNoAxesCombined, ChevronDown, HandCoins, LayoutDashboard, LogOut, M
 
 const sections = [
   { href: "/admin", label: "ড্যাশবোর্ড", Icon: LayoutDashboard },
-  { href: "/admin?view=payments", label: "কিস্তি যাচাই", Icon: ReceiptText },
+  { href: "/admin?view=payments", label: "কিস্তি", Icon: ReceiptText },
   { href: "/admin?view=profit", label: "লভ্যাংশ", Icon: ChartNoAxesCombined, adminOnly: true },
   { href: "/admin/qard", label: "কর্জ আবেদন", Icon: HandCoins, adminOnly: true },
   { href: "/admin/settings", label: "সেটিংস", Icon: SlidersHorizontal, adminOnly: true },

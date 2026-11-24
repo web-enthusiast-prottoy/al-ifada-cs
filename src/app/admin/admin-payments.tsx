@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowRight, ChevronRight, Search, SlidersHorizontal, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { isPaymentStatus, paymentStatuses, type PaymentStatus } from "@/lib/admin-payment-status";
 import { toBengaliNumerals } from "@/lib/utils";
 
-interface PendingPayment {
+interface AdminPayment {
   id: string;
+  status: PaymentStatus;
+  verifiedAt: string | null;
+  rejectionReason: string | null;
   installmentMonth: string;
   amount: number;
   paymentMethod: string;
@@ -19,6 +24,14 @@ interface PendingPayment {
     fullName: string;
     phone: string;
   };
+}
+
+interface PaymentPage {
+  payments: AdminPayment[];
+  count: number;
+  page: number;
+  pageCount: number;
+  months: string[];
 }
 
 const paymentMethods: Record<string, string> = {
@@ -33,13 +46,8 @@ const amountFormat = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 }
 const shortDate = new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "long", timeZone: "Asia/Dhaka" });
 const fullDate = new Intl.DateTimeFormat("bn-BD", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Dhaka" });
 const monthFormat = new Intl.DateTimeFormat("bn-BD", { month: "long", year: "numeric", timeZone: "Asia/Dhaka" });
-const submittedDay = new Intl.DateTimeFormat("sv-SE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Dhaka" });
 const emptyFilters = { method: "", month: "", from: "", to: "", minimum: "", maximum: "", sort: "oldest" };
 const filterField = "mt-1 h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2 text-base text-slate-900 focus-visible:outline-acs-emerald-800";
-
-function searchText(value: string) {
-  return value.normalize("NFKC").toLowerCase().replace(/[০-৯]/g, (digit) => String(digit.charCodeAt(0) - 0x09e6));
-}
 
 function paymentMonth(month: string) {
   const date = new Date(`${month}-01T00:00:00+06:00`);
@@ -47,9 +55,11 @@ function paymentMonth(month: string) {
 }
 
 export function AdminPayments({ preview, onDecision }: { preview: boolean; onDecision: () => void }) {
-  const [payments, setPayments] = useState<PendingPayment[] | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [selected, setSelected] = useState<PendingPayment | null>(null);
+  const statusInput = useSearchParams().get("status");
+  const status = preview ? "PENDING" : isPaymentStatus(statusInput) ? statusInput : "";
+  const [loaded, setLoaded] = useState<{ request: string; page: PaymentPage | null } | null>(null);
+  const [paging, setPaging] = useState({ key: "", page: 1 });
+  const [selected, setSelected] = useState<AdminPayment | null>(null);
   const [rejecting, setRejecting] = useState(false);
   const [processing, setProcessing] = useState<"verify" | "reject" | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -62,25 +72,50 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
   const queueHeading = useRef<HTMLHeadingElement>(null);
   const reasonInput = useRef<HTMLTextAreaElement>(null);
 
-  async function loadPayments(signal?: AbortSignal) {
-    setLoadError(false);
-    try {
-      const response = await fetch("/api/v1/admin/payments/pending", { cache: "no-store", signal });
-      const data = await response.json();
-      if (!response.ok || !Array.isArray(data.pendingPayments)) throw new Error();
-      const queue = data.pendingPayments as PendingPayment[];
-      if (!signal?.aborted) setPayments(queue);
-      return queue;
-    } catch {
-      if (!signal?.aborted) setLoadError(true);
+  const filterCount = [filters.method, filters.month, filters.from || filters.to, filters.minimum || filters.maximum].filter(Boolean).length;
+  const narrowing = !!(query.trim() || filterCount);
+  const invalidRange = !preview && (!!(filters.from && filters.to && filters.from > filters.to)
+    || Number(filters.minimum) < 0 || Number(filters.maximum) < 0
+    || (filters.minimum !== "" && filters.maximum !== "" && Number(filters.minimum) > Number(filters.maximum)));
+  const params = new URLSearchParams();
+  if (preview) params.set("preview", "1");
+  else {
+    if (status) params.set("status", status);
+    if (query.trim()) params.set("q", query.trim());
+    for (const [field, value] of Object.entries(filters)) {
+      if (value) params.set(field, value);
     }
   }
+  const key = params.toString();
+  if (paging.key === key && paging.page > 1) params.set("page", String(paging.page));
+  const request = `/api/v1/admin/payments?${params.toString()}`;
+  const result = loaded?.request === request ? loaded : null;
+  const currentPage = result?.page;
+  const rows = invalidRange ? undefined : currentPage?.payments;
+  const months = Array.from(new Set([filters.month, ...(loaded?.page?.months ?? [])])).filter(Boolean).sort().reverse();
+
+  const loadPayments = useCallback(async (signal?: AbortSignal) => {
+    if (invalidRange) return null;
+    try {
+      const response = await fetch(request, { cache: "no-store", signal });
+      if (!response.ok) throw new Error();
+      const page = await response.json() as PaymentPage;
+      if (!signal?.aborted) setLoaded({ request, page });
+      return page;
+    } catch {
+      if (!signal?.aborted) setLoaded({ request, page: null });
+      return null;
+    }
+  }, [invalidRange, request]);
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadPayments(controller.signal);
-    return () => controller.abort();
-  }, []);
+    const timer = window.setTimeout(() => void loadPayments(controller.signal), preview ? 0 : 170);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [loadPayments, preview]);
 
   useEffect(() => {
     if (selected && !dialog.current?.open) dialog.current?.showModal();
@@ -90,7 +125,7 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
     if (rejecting) reasonInput.current?.focus();
   }, [rejecting]);
 
-  function openReview(payment: PendingPayment) {
+  function openReview(payment: AdminPayment) {
     setActionError(null);
     setFeedback(null);
     setRejecting(false);
@@ -99,7 +134,7 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
   }
 
   async function decide(action: "verify" | "reject", reason?: string) {
-    if (!selected || processing || resolved) return;
+    if (selected?.status !== "PENDING" || processing || resolved) return;
     setProcessing(action);
     setActionError(null);
     try {
@@ -112,18 +147,21 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
       });
       const data = await response.json();
       if (response.status === 404 || response.status === 409) {
-        const queue = await loadPayments();
-        if (queue) setResolved(!queue.some(({ id }) => id === selected.id));
+        const page = await loadPayments();
+        if (page) {
+          const current = page.payments.find(({ id }) => id === selected.id);
+          if (current) setSelected(current);
+          setResolved(current?.status !== "PENDING");
+        }
         onDecision();
       }
       if (!response.ok || !data.success) throw new Error(data.error ?? "পরিবর্তন সংরক্ষণ করা যায়নি।");
 
-      setPayments((queue) => queue?.filter(({ id }) => id !== selected.id) ?? []);
       setResolved(true);
+      await loadPayments();
       dialog.current?.close();
       setFeedback(action === "verify" ? "কিস্তি অনুমোদন করা হয়েছে।" : "কিস্তি বাতিল করা হয়েছে।");
       onDecision();
-      void loadPayments();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "পরিবর্তন সংরক্ষণ করা যায়নি।");
     } finally {
@@ -142,46 +180,21 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
     void decide("reject", reason);
   }
 
-  const terms = searchText(query).trim().split(/\s+/).filter(Boolean);
-  const filterCount = [filters.method, filters.month, filters.from || filters.to, filters.minimum || filters.maximum].filter(Boolean).length;
-  const narrowing = !!(terms.length || filterCount);
-  const dateRangeInvalid = !!(filters.from && filters.to && filters.from > filters.to);
-  const amountRangeInvalid = (filters.minimum !== "" && Number(filters.minimum) < 0)
-    || (filters.maximum !== "" && Number(filters.maximum) < 0)
-    || (filters.minimum !== "" && filters.maximum !== "" && Number(filters.minimum) > Number(filters.maximum));
-  const invalidRange = dateRangeInvalid || amountRangeInvalid;
-  const months = Array.from(new Set([filters.month, ...(payments ?? []).map((payment) => payment.installmentMonth)]))
-    .filter(Boolean).sort().reverse();
-  const rows = preview ? payments?.slice(0, 4) : payments?.filter((payment) => {
-    if (invalidRange || (filters.method && payment.paymentMethod !== filters.method)
-      || (filters.month && payment.installmentMonth !== filters.month)
-      || (filters.minimum !== "" && payment.amount < Number(filters.minimum))
-      || (filters.maximum !== "" && payment.amount > Number(filters.maximum))) return false;
-    if (filters.from || filters.to) {
-      const day = submittedDay.format(new Date(payment.submittedAt));
-      if ((filters.from && day < filters.from) || (filters.to && day > filters.to)) return false;
-    }
-    if (!terms.length) return true;
-    const { member, transactionId, senderAccount } = payment;
-    const searchable = searchText([member.fullName, member.memberId, member.phone, transactionId, senderAccount].join(" "));
-    return terms.every((term) => searchable.includes(term));
-  });
-  if (!preview && filters.sort !== "oldest" && rows) {
-    rows.sort(filters.sort === "newest"
-      ? (first, second) => second.submittedAt.localeCompare(first.submittedAt)
-      : (first, second) => filters.sort === "highest" ? second.amount - first.amount : first.amount - second.amount);
-  }
-
   function setFilter(field: keyof typeof emptyFilters, value: string) {
     setFilters((current) => ({ ...current, [field]: value }));
+  }
+
+  function goToPage(page: number) {
+    queueHeading.current?.focus();
+    setPaging({ key, page });
   }
 
   return (
     <section aria-labelledby="admin-queue-title" className="min-w-0 rounded-[14px] border border-slate-200 bg-white px-3.5 sm:px-6">
       <div className="flex min-h-[60px] flex-wrap items-center justify-between gap-x-3 border-b border-slate-200 py-1 sm:min-h-[73px]">
-        <h2 id="admin-queue-title" ref={queueHeading} tabIndex={-1} className="text-[21px] text-acs-emerald-950 sm:text-2xl">অপেক্ষমাণ কিস্তি</h2>
+        <h2 id="admin-queue-title" ref={queueHeading} tabIndex={-1} className="text-[21px] text-acs-emerald-950 sm:text-2xl">{preview ? "অপেক্ষমাণ কিস্তি" : "কিস্তির তালিকা"}</h2>
         {preview && (
-          <Link href="/admin?view=payments" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-acs-emerald-800 hover:underline">
+          <Link href="/admin?view=payments&status=PENDING" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-acs-emerald-800 hover:underline">
             সব দেখুন <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         )}
@@ -189,12 +202,26 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
 
       {!preview && (
         <div className="space-y-3 border-b border-slate-100 py-4">
+          <nav aria-label="কিস্তির অবস্থা" className="flex flex-wrap gap-2">
+            {([["", "সব"], ...Object.entries(paymentStatuses).map(([value, data]) => [value, data.label])]).map(([value, label]) => (
+              <Link
+                key={label}
+                href={value ? `/admin?view=payments&status=${value}` : "/admin?view=payments"}
+                aria-current={status === value ? "page" : undefined}
+                scroll={false}
+                className="inline-flex min-h-11 items-center rounded-lg border border-transparent px-3 text-slate-700 hover:bg-slate-50 aria-[current=page]:border-acs-emerald-100 aria-[current=page]:bg-acs-emerald-50 aria-[current=page]:font-semibold aria-[current=page]:text-acs-emerald-800"
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
           <div className="flex flex-wrap items-center gap-2">
             <label className="relative min-w-0 flex-[1_1_15rem]">
               <span className="sr-only">কিস্তি খুঁজুন</span>
               <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-600" aria-hidden="true" />
               <input
                 type="search"
+                maxLength={160}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="নাম, সদস্য আইডি, মোবাইল বা ট্রানজেকশন আইডি"
@@ -255,26 +282,27 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
             </div>
           </div>
           {invalidRange && <p role="alert" className="text-sm text-red-800">শুরু ও শেষের তারিখ বা টাকার সীমা ঠিক করুন।</p>}
-          {payments && narrowing && !invalidRange && (
+          {currentPage && !invalidRange && (
             <p aria-live="polite" className="text-sm text-slate-600">
-              {toBengaliNumerals(payments.length)}টির মধ্যে {toBengaliNumerals(rows?.length ?? 0)}টি কিস্তি
+              {toBengaliNumerals(currentPage.count)}টি কিস্তি
             </p>
           )}
         </div>
       )}
 
       {feedback && <p role="status" className="mt-3 rounded-lg bg-acs-emerald-50 px-3 py-2 text-acs-emerald-900">{feedback}</p>}
-      {loadError && (
+      {result && !result.page && !invalidRange && (
         <div role="alert" className="py-3 text-red-800">
           <p>কিস্তির তালিকা লোড করা যায়নি।</p>
           <Button type="button" variant="ghost" onClick={() => void loadPayments()}>আবার চেষ্টা করুন</Button>
         </div>
       )}
-      {!loadError && (rows == null ? (
-        <p role="status" className="py-6 text-slate-600">কিস্তির তালিকা লোড হচ্ছে...</p>
-      ) : rows.length === 0 && (preview || !invalidRange) && (
-        <p className="py-6 text-slate-600">{!preview && narrowing ? "খোঁজ বা ফিল্টারের সঙ্গে কোনো কিস্তি মেলেনি।" : "কোনো কিস্তি যাচাইয়ের অপেক্ষায় নেই।"}</p>
-      ))}
+      {!result && !invalidRange && <p role="status" className="py-6 text-slate-600">কিস্তির তালিকা লোড হচ্ছে...</p>}
+      {rows?.length === 0 && (
+        <p className="py-6 text-slate-600">
+          {preview ? "কোনো কিস্তি যাচাইয়ের অপেক্ষায় নেই।" : narrowing ? "খোঁজ বা ফিল্টারের সঙ্গে কোনো কিস্তি মেলেনি।" : "এই তালিকায় কোনো কিস্তি নেই।"}
+        </p>
+      )}
 
       {!!rows?.length && (
         <ul className="divide-y divide-slate-100">
@@ -300,16 +328,25 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
                   <span aria-hidden="true" className="min-[440px]:hidden"> · </span>
                   <time dateTime={payment.submittedAt}>{shortDate.format(new Date(payment.submittedAt))}</time>
                 </span>
-                <strong className="col-start-2 row-span-2 row-start-1 whitespace-nowrap text-right text-[16px] font-semibold tabular-nums min-[440px]:col-start-3 min-[440px]:row-span-1 sm:text-lg">
-                  ৳{amountFormat.format(payment.amount)}
-                </strong>
+                <span className="col-start-2 row-span-2 row-start-1 flex flex-col items-end gap-1 text-right min-[440px]:col-start-3 min-[440px]:row-span-1">
+                  <strong className="whitespace-nowrap text-[16px] font-semibold tabular-nums sm:text-lg">৳{amountFormat.format(payment.amount)}</strong>
+                  {!preview && <span className={`rounded px-1.5 py-0.5 text-[12px] ${paymentStatuses[payment.status].style}`}>{paymentStatuses[payment.status].label}</span>}
+                </span>
                 <span className="col-start-3 row-span-2 row-start-1 flex items-center justify-self-end gap-1.5 whitespace-nowrap text-[13px] font-semibold text-acs-emerald-800 min-[440px]:col-start-4 min-[440px]:row-span-1 sm:text-[15px]">
-                  পর্যালোচনা <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  {payment.status === "PENDING" ? "পর্যালোচনা" : "বিবরণ"} <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
               </button>
             </li>
           ))}
         </ul>
+      )}
+
+      {!preview && currentPage && currentPage.pageCount > 1 && !invalidRange && (
+        <nav aria-label="কিস্তির তালিকার পাতা" className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 py-3">
+          <Button type="button" variant="ghost" disabled={currentPage.page <= 1} onClick={() => goToPage(currentPage.page - 1)}>আগের পাতা</Button>
+          <span className="text-slate-600">{toBengaliNumerals(currentPage.page)} / {toBengaliNumerals(currentPage.pageCount)}</span>
+          <Button type="button" variant="ghost" disabled={currentPage.page >= currentPage.pageCount} onClick={() => goToPage(currentPage.page + 1)}>পরের পাতা</Button>
+        </nav>
       )}
 
       <dialog
@@ -318,7 +355,7 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
         className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl border border-slate-200 bg-white p-0 text-slate-900 backdrop:bg-slate-950/40 sm:inset-0 sm:m-auto sm:max-w-lg sm:rounded-2xl"
         onClose={() => {
           setSelected(null);
-          if (resolved || !payments?.some(({ id }) => id === selected?.id)) queueHeading.current?.focus();
+          if (resolved || !rows?.some(({ id }) => id === selected?.id)) queueHeading.current?.focus();
         }}
         onCancel={(event) => { if (processing) event.preventDefault(); }}
       >
@@ -333,7 +370,10 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
             <div className="rounded-lg bg-acs-emerald-50 px-4 py-3">
               <p className="break-words font-semibold">{selected.member.fullName}</p>
               <p className="text-[14px] text-slate-600">{selected.member.memberId}</p>
-              <p className="mt-1 text-2xl font-semibold text-acs-emerald-950">৳{amountFormat.format(selected.amount)}</p>
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-2xl font-semibold text-acs-emerald-950">৳{amountFormat.format(selected.amount)}</p>
+                <span className={`rounded px-2 py-1 text-sm ${paymentStatuses[selected.status].style}`}>{paymentStatuses[selected.status].label}</span>
+              </div>
             </div>
             <dl className="divide-y divide-slate-100">
               {[
@@ -343,6 +383,8 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
                 ["পেমেন্ট মাধ্যম", paymentMethods[selected.paymentMethod] ?? selected.paymentMethod],
                 ["ট্রানজেকশন আইডি", selected.transactionId],
                 ["প্রেরকের নম্বর বা অ্যাকাউন্ট", selected.senderAccount],
+                ...(selected.verifiedAt ? [["সিদ্ধান্তের সময়", fullDate.format(new Date(selected.verifiedAt))]] : []),
+                ...(selected.status === "REJECTED" && selected.rejectionReason ? [["বাতিলের কারণ", selected.rejectionReason]] : []),
               ].map(([label, value]) => (
                 <div key={label} className="grid grid-cols-2 gap-2 py-2">
                   <dt className="text-slate-600">{label}</dt>
@@ -351,7 +393,7 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
               ))}
             </dl>
             {actionError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">{actionError}</p>}
-            {!resolved && (rejecting ? (
+            {!resolved && selected.status === "PENDING" && (rejecting ? (
               <form onSubmit={rejectPayment} className="space-y-3">
                 <label className="block font-semibold" htmlFor="rejection-reason">বাতিলের কারণ</label>
                 <textarea id="rejection-reason" name="reason" ref={reasonInput} required maxLength={500} rows={3} disabled={!!processing} className="block w-full rounded-lg border border-slate-300 p-2.5 focus-visible:outline-acs-emerald-800" />
