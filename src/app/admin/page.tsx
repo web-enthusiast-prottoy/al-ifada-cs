@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, Clock, Sparkles, TrendingUp, Users, Wallet } from "lucide-react";
+import { Clock, Users, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { formatBDT, toBengaliNumerals } from "@/lib/utils";
 import { AdminPayments } from "./admin-payments";
+import { AdminProfit } from "./admin-profit";
 
 interface AdminMetrics {
   totalAUM: number;
@@ -31,12 +31,6 @@ export default function AdminPage() {
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
   const [viewerRole, setViewerRole] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-
-  // Profit Distribution Engine State
-  const [cycleName, setCycleName] = useState("Q4 2026 ব্যবসায়িক লভ্যাংশ বণ্টন");
-  const [grossProfit, setGrossProfit] = useState("100000");
-  const [isDistributing, setIsDistributing] = useState(false);
-  const [distResult, setDistResult] = useState<string | null>(null);
 
   const loadMetrics = useCallback(async (signal?: AbortSignal) => {
     setLoadError(null);
@@ -63,39 +57,6 @@ export default function AdminPage() {
     return () => controller.abort();
   }, [loadMetrics]);
 
-  const handleExecuteProfit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setDistResult(null);
-    setIsDistributing(true);
-
-    try {
-      const res = await fetch("/api/v1/admin/profits/execute", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          cycleName,
-          totalGrossProfit: grossProfit,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "বণ্টন ব্যর্থ হয়েছে।");
-
-      setDistResult(
-        `সফলভাবে ${data.summary.memberCount} জন ইনভেস্টমেন্ট সদস্যের মাঝে মোট ৬০% পুলের ${formatBDT(
-          data.summary.distributablePool60
-        )} ক্রেডিট হয়েছে (শেয়ার প্রতি ${formatBDT(data.summary.profitPerShare)})!`
-      );
-      void loadMetrics();
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        alert(err.message);
-      }
-    } finally {
-      setIsDistributing(false);
-    }
-  };
-
   if (!metrics) {
     if (loadError) return (
       <main className="mx-auto max-w-xl px-5 py-20">
@@ -114,10 +75,6 @@ export default function AdminPage() {
       </div>
     );
   }
-
-  const parsedGross = parseFloat(grossProfit) || 0;
-  const devCut40 = parsedGross * 0.4;
-  const pool60 = parsedGross * 0.6;
 
   const view = requestedView === "payments" || (requestedView === "profit" && viewerRole === "ADMIN")
     ? requestedView
@@ -200,83 +157,7 @@ export default function AdminPage() {
         </div>
       )}
 
-      {view === "profit" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Control Panel */}
-          <div className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm">
-            <div className="flex items-center gap-2 mb-1">
-              <TrendingUp className="w-5 h-5 text-acs-gold-700" />
-              <h3 className="text-lg font-normal text-acs-slate-900">শরীয়াহসম্মত ৪০/৬০ লভ্যাংশ বণ্টন ইঞ্জিন</h3>
-            </div>
-            <p className="text-xs text-slate-500 mb-6">
-              প্রতিষ্ঠানের অর্জিত মোট নীট মুনাফা প্রদান করলে স্বয়ংক্রিয়ভাবে ৪০% উন্নয়ন ফান্ড এবং ৬০%
-              শেয়ারহোল্ডার পুলে বিভক্ত হয়ে সকল ইনভেস্টমেন্ট সদস্যের অ্যাকাউন্টে ক্রেডিট হবে।
-            </p>
-
-            {distResult && (
-              <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-semibold text-emerald-900 flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-emerald-700 flex-shrink-0" />
-                <span>{distResult}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleExecuteProfit} className="space-y-5">
-              <Input
-                label="লভ্যাংশ বণ্টন চক্রের শিরোনাম"
-                placeholder="যেমন: চতুর্থ প্রান্তিক ২০২৬ লভ্যাংশ বণ্টন"
-                value={cycleName}
-                onChange={(e) => setCycleName(e.target.value)}
-                required
-              />
-
-              <Input
-                label="মোট অর্জিত ব্যবসায়িক নীট মুনাফা (টাকা)"
-                type="number"
-                placeholder="যেমন: 100000"
-                value={grossProfit}
-                onChange={(e) => setGrossProfit(e.target.value)}
-                required
-              />
-
-              <Button type="submit" variant="gold" size="lg" className="w-full font-bold gap-2" isLoading={isDistributing}>
-                <Sparkles className="w-4 h-4 text-acs-emerald-950" />
-                <span>৪০/৬০ নীতিতে লভ্যাংশ কার্যকর করুন</span>
-              </Button>
-            </form>
-          </div>
-
-          {/* Live Calculation Preview Card */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="bg-acs-emerald-950 text-white p-6 rounded-2xl border border-acs-gold-500/40 space-y-4">
-              <h4 className="text-sm font-normal text-acs-gold-400 uppercase tracking-wider">
-                লাইভ প্রিভিউ ও ফর্মুলা
-              </h4>
-
-              <div className="space-y-3 text-xs">
-                <div className="flex justify-between p-3 rounded-lg bg-white/10 border border-white/10">
-                  <span className="text-slate-300">মোট ঘোষিত মুনাফা:</span>
-                  <strong className="text-white  text-sm">{formatBDT(parsedGross)}</strong>
-                </div>
-
-                <div className="flex justify-between p-3 rounded-lg bg-white/10 border border-white/10">
-                  <span className="text-slate-300">উন্নয়ন ও ব্যবস্থাপনা ফান্ড (৪০%):</span>
-                  <strong className="text-acs-gold-400  text-sm">{formatBDT(devCut40)}</strong>
-                </div>
-
-                <div className="flex justify-between p-3 rounded-lg bg-white/10 border border-white/10">
-                  <span className="text-slate-300">শেয়ারহোল্ডার বণ্টন পুল (৬০%):</span>
-                  <strong className="text-emerald-400  text-sm">{formatBDT(pool60)}</strong>
-                </div>
-
-                <div className="pt-2 border-t border-white/10 text-slate-300 text-sm leading-relaxed">
-                  সদস্যরা তাদের সক্রিয় শেয়ারের সংখ্যা অনুযায়ী সরাসরি লভ্যাংশ পেয়ে যাবেন এবং তাঁদের ড্যাশবোর্ডে
-                  “Return on Spent” হালনাগাদ হবে।
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {view === "profit" && <AdminProfit />}
     </main>
   );
 }
