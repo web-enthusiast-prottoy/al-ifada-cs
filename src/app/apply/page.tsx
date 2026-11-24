@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,11 +26,20 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { formatBDT, toBengaliNumerals } from "@/lib/utils";
 
+const registrationSteps = [
+  { id: 1, label: "ব্যক্তিগত তথ্য" },
+  { id: 2, label: "তহবিল ও শেয়ার" },
+  { id: 3, label: "অঙ্গীকার ও পর্যালোচনা" },
+] as const;
+
 export default function ApplyPage() {
   const router = useRouter();
 
   // Wizard state: 1 = Personal Info, 2 = Fund & Shares, 3 = Review & Agreement
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
+  const previousStep = useRef(currentStep);
+  const activeStep = useRef<HTMLLIElement>(null);
+  const errorAlert = useRef<HTMLDivElement>(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -49,6 +58,17 @@ export default function ApplyPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (previousStep.current === currentStep) return;
+    previousStep.current = currentStep;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    activeStep.current?.focus({ preventScroll: true });
+  }, [currentStep]);
+
+  useEffect(() => {
+    if (error) errorAlert.current?.focus();
+  }, [error]);
   // Computed Financial Figures
   const monthlyAmount = formData.activeShares * 1000;
   const passbookFee = formData.activeShares * 100;
@@ -98,14 +118,12 @@ export default function ApplyPage() {
     }
 
     setCurrentStep(2);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // Validate Step 2
   const handleNextStep2 = () => {
     setError(null);
     setCurrentStep(3);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // Final Submission
@@ -171,29 +189,29 @@ export default function ApplyPage() {
   };
 
   return (
-    <div className="min-h-screen bg-acs-paper py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-acs-paper px-3 pb-6 pt-3 sm:px-6 sm:py-8 lg:px-8">
       <div className="max-w-2xl mx-auto">
         {/* Top Back Navigation (Hidden on Print) */}
-        <div className="flex items-center justify-between mb-6 print:hidden">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 sm:mb-6 print:hidden">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-acs-emerald-800 transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-acs-emerald-800 motion-safe:transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>মূল ওয়েবসাইট</span>
           </Link>
 
           <Link
             href="/login"
-            className="text-sm font-medium text-acs-emerald-800 hover:underline"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-acs-emerald-800 hover:underline"
           >
             ইতিমধ্যে সদস্য? লগইন করুন
           </Link>
         </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-10">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:rounded-2xl sm:p-10">
             {/* Header: Institution & Title */}
-            <div className="flex items-center gap-3.5 mb-8 pb-5 border-b border-slate-100">
+            <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4 sm:mb-8 sm:gap-3.5 sm:pb-5">
               <div className="relative w-12 h-12 rounded-full overflow-hidden border border-acs-gold-500 flex-shrink-0 bg-white">
                 <Image
                   src="/brand/acs_logo.jpg"
@@ -213,59 +231,37 @@ export default function ApplyPage() {
               </div>
             </div>
 
-            {/* 3-Step Visual Progress Bar */}
-            <div className="mb-8">
-              <div className="grid grid-cols-3 gap-2">
-                {/* Step 1 Indicator */}
-                <div
-                  className={`p-2.5 rounded-xl border text-center transition-all ${
-                    currentStep === 1
-                      ? "border-acs-emerald-800 bg-emerald-50/70 text-acs-emerald-950 font-bold"
-                      : currentStep > 1
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-800 font-semibold"
-                      : "border-slate-200 bg-acs-paper text-slate-400"
+            <ol aria-label="নিবন্ধনের ধাপ" className="mb-5 grid grid-cols-3 gap-1.5 sm:mb-8 sm:gap-2">
+              {registrationSteps.map(({ id, label }) => (
+                <li
+                  key={id}
+                  ref={id === currentStep ? activeStep : undefined}
+                  tabIndex={id === currentStep ? -1 : undefined}
+                  aria-current={id === currentStep ? "step" : undefined}
+                  className={`min-w-0 rounded-lg border px-1 py-2 text-center motion-safe:transition-colors sm:rounded-xl sm:p-2.5 ${
+                    id === currentStep
+                      ? "border-acs-emerald-800 bg-emerald-50 text-acs-emerald-950 font-semibold"
+                      : id < currentStep
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-slate-200 bg-acs-paper text-slate-600"
                   }`}
                 >
-                  <div className="text-xs">ধাপ ১</div>
-                  <div className="text-xs sm:text-sm truncate">ব্যক্তিগত তথ্য</div>
-                </div>
-
-                {/* Step 2 Indicator */}
-                <div
-                  className={`p-2.5 rounded-xl border text-center transition-all ${
-                    currentStep === 2
-                      ? "border-acs-emerald-800 bg-emerald-50/70 text-acs-emerald-950 font-bold"
-                      : currentStep > 2
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-800 font-semibold"
-                      : "border-slate-200 bg-acs-paper text-slate-400"
-                  }`}
-                >
-                  <div className="text-xs">ধাপ ২</div>
-                  <div className="text-xs sm:text-sm truncate">তহবিল ও শেয়ার</div>
-                </div>
-
-                {/* Step 3 Indicator */}
-                <div
-                  className={`p-2.5 rounded-xl border text-center transition-all ${
-                    currentStep === 3
-                      ? "border-acs-emerald-800 bg-emerald-50/70 text-acs-emerald-950 font-bold"
-                      : "border-slate-200 bg-acs-paper text-slate-400"
-                  }`}
-                >
-                  <div className="text-xs">ধাপ ৩</div>
-                  <div className="text-xs sm:text-sm truncate">অঙ্গীকার ও পর্যালোচনা</div>
-                </div>
-              </div>
-            </div>
+                  <span className="block text-[13px] leading-snug sm:text-xs">ধাপ {toBengaliNumerals(id)}</span>
+                  <span className="mt-1 block break-words text-[13px] leading-snug sm:text-sm">{label}</span>
+                </li>
+              ))}
+            </ol>
 
             {/* Error Message */}
             {error && (
               <div
+                ref={errorAlert}
                 role="alert"
+                tabIndex={-1}
                 className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-sm font-medium text-red-800 flex items-start gap-3"
               >
                 <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-                <span>{error}</span>
+                <span className="min-w-0 break-words">{error}</span>
               </div>
             )}
 
@@ -275,6 +271,7 @@ export default function ApplyPage() {
                 <Input
                   id="reg-fullName"
                   label="আবেদনকারীর পূর্ণ নাম (বাংলা বা ইংরেজি)"
+                  autoComplete="name"
                   placeholder="যেমন: মুহাম্মাদ আব্দুল্লাহ"
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
@@ -287,6 +284,7 @@ export default function ApplyPage() {
                     id="reg-phone"
                     label="সক্রিয় মোবাইল নম্বর"
                     type="tel"
+                    autoComplete="tel"
                     placeholder="018XXXXXXXX"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -299,6 +297,7 @@ export default function ApplyPage() {
                     id="reg-email"
                     label="ইমেইল ঠিকানা (ঐচ্ছিক)"
                     type="email"
+                    autoComplete="email"
                     placeholder="example@mail.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -312,6 +311,8 @@ export default function ApplyPage() {
                     id="reg-password"
                     label="অ্যাকাউন্ট পাসওয়ার্ড"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    className="pr-14"
                     placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -321,7 +322,7 @@ export default function ApplyPage() {
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label={showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
-                        className="p-1.5 text-slate-400 hover:text-slate-600 focus:outline-none focus:text-acs-emerald-800 transition-colors"
+                        className="grid h-11 w-11 place-items-center rounded-lg text-slate-600 hover:text-acs-emerald-800 motion-safe:transition-colors"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -349,30 +350,30 @@ export default function ApplyPage() {
                   <label className="text-sm font-semibold text-slate-800 block mb-2">
                     সদস্যতার ধরন ও লিঙ্গ
                   </label>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
                     <button
                       type="button"
                       onClick={() => setFormData({ ...formData, gender: "male" })}
-                      className={`p-3.5 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+                      className={`flex min-h-11 items-center justify-start gap-2 rounded-xl border p-3.5 text-left text-sm font-semibold motion-safe:transition-colors sm:justify-center ${
                         formData.gender === "male"
                           ? "border-acs-emerald-800 bg-emerald-50 text-acs-emerald-950 ring-1 ring-acs-emerald-800"
                           : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                       }`}
                     >
-                      <User className="w-4 h-4" />
+                      <User className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>পুরুষ সদস্য (সরাসরি)</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setFormData({ ...formData, gender: "female" })}
-                      className={`p-3.5 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+                      className={`flex min-h-11 items-center justify-start gap-2 rounded-xl border p-3.5 text-left text-sm font-semibold motion-safe:transition-colors sm:justify-center ${
                         formData.gender === "female"
                           ? "border-acs-emerald-800 bg-emerald-50 text-acs-emerald-950 ring-1 ring-acs-emerald-800"
                           : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                       }`}
                     >
-                      <Users className="w-4 h-4" />
+                      <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>মহিলা সদস্য (অভিভাবক মারফত)</span>
                     </button>
                   </div>
@@ -408,9 +409,9 @@ export default function ApplyPage() {
 
                 {/* Next Step CTA */}
                 <div className="pt-4 border-t border-slate-100 flex justify-end">
-                  <Button type="submit" variant="primary" size="lg" className="font-bold gap-2">
+                  <Button type="submit" variant="primary" size="lg" className="w-full gap-2 font-bold sm:w-auto">
                     <span>পরবর্তী ধাপে যান</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                   </Button>
                 </div>
               </form>
@@ -490,8 +491,8 @@ export default function ApplyPage() {
                 </div>
 
                 {/* Interactive Share Stepper & Counter */}
-                <div className="bg-acs-paper p-5 rounded-2xl border border-slate-200 space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-4 rounded-xl border border-slate-200 bg-acs-paper p-3 sm:rounded-2xl sm:p-5">
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                     <div>
                       <label className="text-sm font-bold text-slate-800 block">
                         শেয়ার সংখ্যা নির্ধারণ
@@ -502,21 +503,22 @@ export default function ApplyPage() {
                     </div>
 
                     {/* Stepper Buttons & Direct Input (Unlimited Shares) */}
-                    <div className="flex items-center gap-3">
+                    <div className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:w-auto sm:gap-3">
                       <button
                         type="button"
                         onClick={decrementShares}
                         disabled={formData.activeShares <= 1}
-                        className="w-10 h-10 rounded-lg bg-white border border-slate-300 flex items-center justify-center text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                        className="grid h-11 w-11 place-items-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                         aria-label="শেয়ার কমান"
                       >
                         <Minus className="w-4 h-4" />
                       </button>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex min-w-0 items-center gap-1.5">
                         <input
                           id="active-shares-input"
                           type="number"
+                          inputMode="numeric"
                           min="1"
                           value={formData.activeShares}
                           onChange={(e) => {
@@ -526,16 +528,16 @@ export default function ApplyPage() {
                               activeShares: isNaN(val) || val < 1 ? 1 : val,
                             }));
                           }}
-                          className="w-20 text-center text-xl font-bold text-acs-emerald-950 font-body border border-slate-300 rounded-lg py-1 px-2 focus:outline-none focus:ring-2 focus:ring-acs-gold-500"
+                          className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 px-1 py-1 text-center font-body text-xl font-semibold text-acs-emerald-950 sm:w-20"
                           aria-label="শেয়ার সংখ্যা"
                         />
-                        <span className="text-xs text-slate-500">টি শেয়ার</span>
+                        <span className="shrink-0 text-xs text-slate-600">টি শেয়ার</span>
                       </div>
 
                       <button
                         type="button"
                         onClick={incrementShares}
-                        className="w-10 h-10 rounded-lg bg-white border border-slate-300 flex items-center justify-center text-slate-700 hover:bg-slate-100 transition-colors"
+                        className="grid h-11 w-11 place-items-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition-colors"
                         aria-label="শেয়ার বাড়ান"
                       >
                         <Plus className="w-4 h-4" />
@@ -545,13 +547,13 @@ export default function ApplyPage() {
 
                   {/* Quick Select Preset Chips */}
                   <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
-                    <span className="text-xs font-semibold text-slate-500 mr-1">দ্রুত নির্বাচন:</span>
+                    <span className="w-full text-xs font-semibold text-slate-600 sm:mr-1 sm:w-auto">দ্রুত নির্বাচন:</span>
                     {[1, 2, 5, 10, 20, 50, 100].map((num) => (
                       <button
                         key={num}
                         type="button"
                         onClick={() => setShareCount(num)}
-                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                        className={`min-h-11 rounded-lg px-3 py-1 text-xs font-semibold motion-safe:transition-colors ${
                           formData.activeShares === num
                             ? "bg-acs-emerald-800 text-white"
                             : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
@@ -564,8 +566,8 @@ export default function ApplyPage() {
                 </div>
 
                 {/* Live Financial Breakdown Card (Solid background, zero gradients) */}
-                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                  <div className="text-sm font-bold text-slate-800 flex items-center justify-between pb-2 border-b border-slate-100">
+                <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:rounded-2xl sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-100 pb-2 text-sm font-semibold text-slate-800">
                     <span>আর্থিক প্রতিশ্রুতির হিসাব বিবরণী</span>
                     <span className="text-xs font-semibold text-acs-emerald-800">
                       নিয়মিত সংগ্রহ: প্রতি মাসের ১–১০ তারিখ
@@ -573,37 +575,37 @@ export default function ApplyPage() {
                   </div>
 
                   <div className="space-y-2 text-sm text-slate-600">
-                    <div className="flex justify-between items-center">
+                    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,38%)] items-start gap-x-2 sm:gap-x-4">
                       <span>মাসিক নির্ধারিত কিস্তি:</span>
-                      <strong className="text-slate-900 font-bold">{formatBDT(monthlyAmount)}</strong>
+                      <strong className="break-words text-right font-semibold tabular-nums text-slate-900">{formatBDT(monthlyAmount)}</strong>
                     </div>
 
-                    <div className="flex justify-between items-center">
+                    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,38%)] items-start gap-x-2 sm:gap-x-4">
                       <span>এককালীন পাস-বই ইস্যু ফি (১০০ টাকা/শেয়ার):</span>
-                      <strong className="text-acs-gold-800 font-bold">{formatBDT(passbookFee)}</strong>
+                      <strong className="break-words text-right font-semibold tabular-nums text-acs-gold-800">{formatBDT(passbookFee)}</strong>
                     </div>
 
-                    <div className="flex justify-between items-center pt-2 border-t border-slate-100 text-xs text-slate-500">
+                    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,38%)] items-start gap-x-2 sm:gap-x-4 pt-2 border-t border-slate-100 text-xs text-slate-500">
                       <span>বাৎসরিক মোট সঞ্চিত মূলধন (১২ মাস):</span>
-                      <span className="font-semibold text-slate-700">{formatBDT(annualSavings)}</span>
+                      <span className="break-words text-right font-semibold tabular-nums text-slate-700">{formatBDT(annualSavings)}</span>
                     </div>
 
-                    <div className="flex justify-between items-center pt-2 border-t border-slate-100 text-base font-bold text-acs-emerald-950">
+                    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,38%)] items-start gap-x-2 sm:gap-x-4 pt-2 border-t border-slate-100 text-base font-bold text-acs-emerald-950">
                       <span>প্রথম মাসে সর্বমোট প্রদেয়:</span>
-                      <span className="text-lg">{formatBDT(totalFirstMonth)}</span>
+                      <span className="break-words text-right text-lg tabular-nums">{formatBDT(totalFirstMonth)}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Step Navigation */}
-                <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                <div className="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => setCurrentStep(1)}
                     className="gap-2"
                   >
-                    <ArrowLeft className="w-4 h-4" />
+                    <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>পূর্ববর্তী ধাপ</span>
                   </Button>
 
@@ -615,7 +617,7 @@ export default function ApplyPage() {
                     className="font-bold gap-2"
                   >
                     <span>পর্যালোচনা ধাপে যান</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                   </Button>
                 </div>
               </div>
@@ -625,8 +627,8 @@ export default function ApplyPage() {
             {currentStep === 3 && (
               <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Membership Intake Slip / Voucher */}
-                <div className="bg-acs-paper p-5 sm:p-6 rounded-2xl border border-slate-200 space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+                <div className="space-y-4 rounded-xl border border-slate-200 bg-acs-paper p-3 sm:rounded-2xl sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-slate-200 pb-2 sm:pb-3">
                     <div>
                       <h2 className="text-base font-normal text-slate-900">
                         আবেদনপত্রের খসড়া পর্যালোচনা
@@ -638,24 +640,24 @@ export default function ApplyPage() {
                     <button
                       type="button"
                       onClick={() => setCurrentStep(1)}
-                      className="text-xs font-normal text-acs-emerald-800 hover:underline"
+                      className="min-h-11 text-left text-xs text-acs-emerald-800 hover:underline"
                     >
                       তথ্য পরিবর্তন করুন
                     </button>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-600">
-                    <div className="bg-white p-3 rounded-xl border border-slate-200">
+                    <div className="min-w-0 break-words rounded-xl border border-slate-200 bg-white p-3">
                       <span className="text-slate-400 block mb-0.5">আবেদনকারীর পূর্ণ নাম</span>
                       <span className="text-sm font-normal text-slate-900">{formData.fullName}</span>
                     </div>
 
-                    <div className="bg-white p-3 rounded-xl border border-slate-200">
+                    <div className="min-w-0 break-words rounded-xl border border-slate-200 bg-white p-3">
                       <span className="text-slate-400 block mb-0.5">মোবাইল নম্বর</span>
                       <span className="text-sm font-normal text-slate-900">{formData.phone}</span>
                     </div>
 
-                    <div className="bg-white p-3 rounded-xl border border-slate-200">
+                    <div className="min-w-0 break-words rounded-xl border border-slate-200 bg-white p-3">
                       <span className="text-slate-400 block mb-0.5">সদস্যতার ক্যাটাগরি</span>
                       <span className="text-sm font-normal text-slate-900">
                         {formData.gender === "male"
@@ -664,7 +666,7 @@ export default function ApplyPage() {
                       </span>
                     </div>
 
-                    <div className="bg-white p-3 rounded-xl border border-slate-200">
+                    <div className="min-w-0 break-words rounded-xl border border-slate-200 bg-white p-3">
                       <span className="text-slate-400 block mb-0.5">নির্বাচিত তহবিল</span>
                       <span className="text-sm font-normal text-slate-900">
                         {formData.fundType === "INVESTMENT"
@@ -673,23 +675,23 @@ export default function ApplyPage() {
                       </span>
                     </div>
 
-                    <div className="bg-white p-3 rounded-xl border border-slate-200">
+                    <div className="min-w-0 break-words rounded-xl border border-slate-200 bg-white p-3">
                       <span className="text-slate-400 block mb-0.5">শেয়ার সংখ্যা ও মাসিক কিস্তি</span>
                       <span className="text-sm font-normal text-slate-900">
                         {toBengaliNumerals(formData.activeShares)} টি শেয়ার ({formatBDT(monthlyAmount)}/মাস)
                       </span>
                     </div>
 
-                    <div className="bg-white p-3 rounded-xl border border-slate-200">
+                    <div className="min-w-0 break-words rounded-xl border border-slate-200 bg-white p-3">
                       <span className="text-slate-400 block mb-0.5">এককালীন পাস-বই ফি</span>
                       <span className="text-sm font-normal text-slate-900">{formatBDT(passbookFee)}</span>
                     </div>
                   </div>
 
                   {/* Summary Total Banner */}
-                  <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-200 flex items-center justify-between text-sm">
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,38%)] items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm sm:p-4">
                     <span className="font-normal text-slate-800">প্রথম মাসের সর্বমোট প্রদেয়:</span>
-                    <strong className="text-xl font-normal text-acs-emerald-950 font-body">
+                    <strong className="break-words text-right font-body text-xl font-normal tabular-nums text-acs-emerald-950">
                       {formatBDT(totalFirstMonth)}
                     </strong>
                   </div>
@@ -702,7 +704,7 @@ export default function ApplyPage() {
                       type="checkbox"
                       checked={formData.agreeTerms}
                       onChange={(e) => setFormData({ ...formData, agreeTerms: e.target.checked })}
-                      className="mt-1 h-4 w-4 rounded border-slate-300 accent-acs-emerald-800 focus:ring-acs-gold-500"
+                      className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 accent-acs-emerald-800 focus:ring-acs-gold-500"
                     />
                     <span className="text-xs text-slate-700 leading-relaxed">
                       আমি আল-ইফাদা কো-অপারেটিভ সেভিংসের মূলনীতি, প্রতি ইংরেজি মাসের{" "}
@@ -713,14 +715,14 @@ export default function ApplyPage() {
                 </div>
 
                 {/* Step Navigation & Submission */}
-                <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                <div className="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => setCurrentStep(2)}
                     className="gap-2"
                   >
-                    <ArrowLeft className="w-4 h-4" />
+                    <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>পূর্ববর্তী ধাপ</span>
                   </Button>
 
