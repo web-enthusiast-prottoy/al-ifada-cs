@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronRight, UserRound, X } from "lucide-react";
+import { ArrowRight, ChevronRight, Search, SlidersHorizontal, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { toBengaliNumerals } from "@/lib/utils";
 
 interface PendingPayment {
   id: string;
@@ -32,6 +33,13 @@ const amountFormat = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 }
 const shortDate = new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "long", timeZone: "Asia/Dhaka" });
 const fullDate = new Intl.DateTimeFormat("bn-BD", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Dhaka" });
 const monthFormat = new Intl.DateTimeFormat("bn-BD", { month: "long", year: "numeric", timeZone: "Asia/Dhaka" });
+const submittedDay = new Intl.DateTimeFormat("sv-SE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Dhaka" });
+const emptyFilters = { method: "", month: "", from: "", to: "", minimum: "", maximum: "", sort: "oldest" };
+const filterField = "mt-1 h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2 text-base text-slate-900 focus-visible:outline-acs-emerald-800";
+
+function searchText(value: string) {
+  return value.normalize("NFKC").toLowerCase().replace(/[০-৯]/g, (digit) => String(digit.charCodeAt(0) - 0x09e6));
+}
 
 function paymentMonth(month: string) {
   const date = new Date(`${month}-01T00:00:00+06:00`);
@@ -47,6 +55,9 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
   const [actionError, setActionError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [resolved, setResolved] = useState(false);
+  const [query, setQuery] = useState("");
+  const [filters, setFilters] = useState(emptyFilters);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const queueHeading = useRef<HTMLHeadingElement>(null);
   const reasonInput = useRef<HTMLTextAreaElement>(null);
@@ -131,7 +142,39 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
     void decide("reject", reason);
   }
 
-  const rows = preview ? payments?.slice(0, 4) : payments;
+  const terms = searchText(query).trim().split(/\s+/).filter(Boolean);
+  const filterCount = [filters.method, filters.month, filters.from || filters.to, filters.minimum || filters.maximum].filter(Boolean).length;
+  const narrowing = !!(terms.length || filterCount);
+  const dateRangeInvalid = !!(filters.from && filters.to && filters.from > filters.to);
+  const amountRangeInvalid = (filters.minimum !== "" && Number(filters.minimum) < 0)
+    || (filters.maximum !== "" && Number(filters.maximum) < 0)
+    || (filters.minimum !== "" && filters.maximum !== "" && Number(filters.minimum) > Number(filters.maximum));
+  const invalidRange = dateRangeInvalid || amountRangeInvalid;
+  const months = Array.from(new Set([filters.month, ...(payments ?? []).map((payment) => payment.installmentMonth)]))
+    .filter(Boolean).sort().reverse();
+  const rows = preview ? payments?.slice(0, 4) : payments?.filter((payment) => {
+    if (invalidRange || (filters.method && payment.paymentMethod !== filters.method)
+      || (filters.month && payment.installmentMonth !== filters.month)
+      || (filters.minimum !== "" && payment.amount < Number(filters.minimum))
+      || (filters.maximum !== "" && payment.amount > Number(filters.maximum))) return false;
+    if (filters.from || filters.to) {
+      const day = submittedDay.format(new Date(payment.submittedAt));
+      if ((filters.from && day < filters.from) || (filters.to && day > filters.to)) return false;
+    }
+    if (!terms.length) return true;
+    const { member, transactionId, senderAccount } = payment;
+    const searchable = searchText([member.fullName, member.memberId, member.phone, transactionId, senderAccount].join(" "));
+    return terms.every((term) => searchable.includes(term));
+  });
+  if (!preview && filters.sort !== "oldest" && rows) {
+    rows.sort(filters.sort === "newest"
+      ? (first, second) => second.submittedAt.localeCompare(first.submittedAt)
+      : (first, second) => filters.sort === "highest" ? second.amount - first.amount : first.amount - second.amount);
+  }
+
+  function setFilter(field: keyof typeof emptyFilters, value: string) {
+    setFilters((current) => ({ ...current, [field]: value }));
+  }
 
   return (
     <section aria-labelledby="admin-queue-title" className="min-w-0 rounded-[14px] border border-slate-200 bg-white px-3.5 sm:px-6">
@@ -144,6 +187,82 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
         )}
       </div>
 
+      {!preview && (
+        <div className="space-y-3 border-b border-slate-100 py-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="relative min-w-0 flex-[1_1_15rem]">
+              <span className="sr-only">কিস্তি খুঁজুন</span>
+              <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-600" aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="নাম, সদস্য আইডি, মোবাইল বা ট্রানজেকশন আইডি"
+                className="h-11 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-base placeholder:text-slate-500 focus-visible:outline-acs-emerald-800"
+              />
+            </label>
+            <Button
+              type="button"
+              variant="outline"
+              aria-expanded={filtersOpen}
+              aria-controls="payment-queue-filters"
+              onClick={() => setFiltersOpen((open) => !open)}
+              className="gap-2 border border-slate-300 px-3"
+            >
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              ফিল্টার{filterCount > 0 && ` (${toBengaliNumerals(filterCount)})`}
+            </Button>
+            {(narrowing || filters.sort !== "oldest") && (
+              <Button type="button" variant="ghost" onClick={() => { setQuery(""); setFilters(emptyFilters); }}>
+                সব মুছুন
+              </Button>
+            )}
+          </div>
+          <div id="payment-queue-filters" hidden={!filtersOpen}>
+            <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-slate-200 bg-acs-paper p-2.5 sm:grid-cols-3 sm:p-4 lg:grid-cols-4">
+              <label className="min-w-0">পেমেন্ট মাধ্যম
+                <select value={filters.method} onChange={(event) => setFilter("method", event.target.value)} className={filterField}>
+                  <option value="">সব মাধ্যম</option>
+                  {Object.entries(paymentMethods).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+              <label className="min-w-0">কিস্তির মাস
+                <select value={filters.month} onChange={(event) => setFilter("month", event.target.value)} className={filterField}>
+                  <option value="">সব মাস</option>
+                  {months.map((month) => <option key={month} value={month}>{paymentMonth(month)}</option>)}
+                </select>
+              </label>
+              <label className="min-w-0">জমার তারিখ থেকে
+                <input type="date" value={filters.from} onChange={(event) => setFilter("from", event.target.value)} className={filterField} />
+              </label>
+              <label className="min-w-0">জমার তারিখ পর্যন্ত
+                <input type="date" value={filters.to} onChange={(event) => setFilter("to", event.target.value)} className={filterField} />
+              </label>
+              <label className="min-w-0">সর্বনিম্ন টাকা
+                <input type="number" min="0" step="0.01" value={filters.minimum} onChange={(event) => setFilter("minimum", event.target.value)} className={filterField} />
+              </label>
+              <label className="min-w-0">সর্বোচ্চ টাকা
+                <input type="number" min="0" step="0.01" value={filters.maximum} onChange={(event) => setFilter("maximum", event.target.value)} className={filterField} />
+              </label>
+              <label className="min-w-0">সাজান
+                <select value={filters.sort} onChange={(event) => setFilter("sort", event.target.value)} className={filterField}>
+                  <option value="oldest">পুরোনো আগে</option>
+                  <option value="newest">নতুন আগে</option>
+                  <option value="highest">বেশি টাকা আগে</option>
+                  <option value="lowest">কম টাকা আগে</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          {invalidRange && <p role="alert" className="text-sm text-red-800">শুরু ও শেষের তারিখ বা টাকার সীমা ঠিক করুন।</p>}
+          {payments && narrowing && !invalidRange && (
+            <p aria-live="polite" className="text-sm text-slate-600">
+              {toBengaliNumerals(payments.length)}টির মধ্যে {toBengaliNumerals(rows?.length ?? 0)}টি কিস্তি
+            </p>
+          )}
+        </div>
+      )}
+
       {feedback && <p role="status" className="mt-3 rounded-lg bg-acs-emerald-50 px-3 py-2 text-acs-emerald-900">{feedback}</p>}
       {loadError && (
         <div role="alert" className="py-3 text-red-800">
@@ -153,8 +272,8 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
       )}
       {!loadError && (rows == null ? (
         <p role="status" className="py-6 text-slate-600">কিস্তির তালিকা লোড হচ্ছে...</p>
-      ) : rows.length === 0 && (
-        <p className="py-6 text-slate-600">কোনো কিস্তি যাচাইয়ের অপেক্ষায় নেই।</p>
+      ) : rows.length === 0 && (preview || !invalidRange) && (
+        <p className="py-6 text-slate-600">{!preview && narrowing ? "খোঁজ বা ফিল্টারের সঙ্গে কোনো কিস্তি মেলেনি।" : "কোনো কিস্তি যাচাইয়ের অপেক্ষায় নেই।"}</p>
       ))}
 
       {!!rows?.length && (
