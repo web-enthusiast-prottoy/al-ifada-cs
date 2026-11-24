@@ -10,8 +10,8 @@ export default async function PortalSettingsPage() {
   const settings = await getPortalSettings();
 
   return (
-    <main className="mx-auto w-full max-w-4xl space-y-5 px-4 py-8 sm:px-8">
-      <h1 className="text-2xl text-acs-emerald-950 sm:text-3xl">সদস্য পোর্টালের সেটিংস</h1>
+    <main className="mx-auto w-full max-w-[1248px] space-y-5 px-4 py-6 sm:px-6 sm:py-9 lg:px-9">
+      <h1 className="text-[29px] leading-tight text-acs-emerald-950 sm:text-4xl">সেটিংস</h1>
       <SettingsForm settings={settings} />
     </main>
   );
