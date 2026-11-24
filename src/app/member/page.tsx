@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -35,6 +36,8 @@ import { formatBDT, toBengaliNumerals } from "@/lib/utils";
 import { PaymentReceipt } from "./payment-receipt";
 import { QardApplication } from "./qard-application";
 import { MemberNavigation, memberViews, type MemberView } from "./member-navigation";
+import { closeMemberDialog } from "./member-dialog";
+import "./member-motion.css";
 
 type PaymentStatus = "PENDING" | "VERIFIED" | "REJECTED";
 
@@ -347,10 +350,14 @@ function TransactionHistory({
         ref={dialog}
         aria-labelledby="transaction-detail-title"
         onClose={() => setSelected(null)}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) event.currentTarget.close();
+        onCancel={(event) => {
+          event.preventDefault();
+          closeMemberDialog(event.currentTarget);
         }}
-        className="fixed inset-0 mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/45 sm:m-auto sm:max-w-lg sm:rounded-xl"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeMemberDialog(event.currentTarget);
+        }}
+        className="member-dialog fixed inset-0 mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/45 sm:m-auto sm:max-w-lg sm:rounded-xl"
       >
         <div className="px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 sm:p-6">
           <header className="mb-3 flex items-center justify-between gap-3">
@@ -358,7 +365,7 @@ function TransactionHistory({
             <button
               type="button"
               aria-label="লেনদেনের বিবরণ বন্ধ করুন"
-              onClick={() => dialog.current?.close()}
+              onClick={() => closeMemberDialog(dialog.current)}
               className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-600 hover:bg-acs-paper focus-visible:outline-2 focus-visible:outline-acs-emerald-800"
             >
               <X className="h-5 w-5" aria-hidden="true" />
@@ -446,7 +453,7 @@ function ProfitReturns({
           <ul className="divide-y divide-slate-100">
             {shown.map((profit) => (
               <li key={profit.id} className="py-1">
-                <details className="group">
+                <details className="member-profit-disclosure group">
                   <summary className="flex min-h-[68px] cursor-pointer list-none items-center gap-2 rounded-lg px-1.5 py-2 hover:bg-acs-emerald-50 focus-visible:outline-2 focus-visible:outline-acs-emerald-800 sm:gap-3 sm:px-2 [&::-webkit-details-marker]:hidden">
                     <TransactionIcon kind="profit" />
                     <span className="min-w-0 flex-1">
@@ -458,7 +465,7 @@ function ProfitReturns({
                     <strong className="shrink-0 whitespace-nowrap tabular-nums text-acs-emerald-800 sm:text-lg">
                       {profit.profitAmount > 0 ? "+" : ""}{formatMemberAmount(profit.profitAmount)}
                     </strong>
-                    <ChevronDown className="h-4 w-4 shrink-0 text-slate-600 group-open:rotate-180" aria-hidden="true" />
+                    <ChevronDown className="h-4 w-4 shrink-0 text-slate-600 motion-safe:transition-transform motion-safe:duration-200 group-open:rotate-180" aria-hidden="true" />
                   </summary>
                   <dl className="mb-2 mt-1 divide-y divide-slate-200 rounded-lg bg-acs-emerald-50 px-3 text-sm sm:ml-14 sm:px-4">
                     <div className="flex items-center justify-between gap-2 py-2">
@@ -492,6 +499,9 @@ function ProfitReturns({
 export default function MemberDashboard() {
   const router = useRouter();
   const [view, setView] = useState<MemberView>("overview");
+  const viewTransition = useRef<ViewTransition | null>(null);
+  const viewChange = useRef(0);
+  const [transitionFallback, setTransitionFallback] = useState(false);
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [passbook, setPassbook] = useState<PassbookEntry[]>([]);
@@ -574,25 +584,61 @@ export default function MemberDashboard() {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    const syncView = () => {
-      const candidate = new URLSearchParams(window.location.search).get("view");
-      setView(memberViews.some((item) => item.id === candidate) ? (candidate as MemberView) : "overview");
-      if (candidate !== "payments") setReceiptPaymentId(null);
+  const showView = useCallback((next: MemberView, scrollToTop = false) => {
+    const change = ++viewChange.current;
+    const update = () => {
+      setView(next);
+      if (next !== "payments") setReceiptPaymentId(null);
     };
-    syncView();
-    window.addEventListener("popstate", syncView);
-    return () => window.removeEventListener("popstate", syncView);
+    const scroll = () => {
+      if (scrollToTop) window.scrollTo({ top: 0, behavior: "instant" });
+    };
+
+    viewTransition.current?.skipTransition();
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion || !document.startViewTransition) {
+      setTransitionFallback(!document.startViewTransition && !reducedMotion);
+      update();
+      scroll();
+      return;
+    }
+
+    const transition = document.startViewTransition(() => {
+      if (change !== viewChange.current) return;
+      flushSync(update);
+      scroll();
+    });
+    viewTransition.current = transition;
+    void transition.finished.then(() => {
+      if (viewTransition.current === transition) viewTransition.current = null;
+    }, () => {
+      if (viewTransition.current === transition) viewTransition.current = null;
+    });
   }, []);
+
+  useEffect(() => {
+    const readView = () => {
+      const candidate = new URLSearchParams(window.location.search).get("view");
+      return memberViews.find((item) => item.id === candidate)?.id ?? "overview";
+    };
+    setView(readView());
+    const syncView = () => showView(readView());
+    window.addEventListener("popstate", syncView);
+    return () => {
+      window.removeEventListener("popstate", syncView);
+      viewChange.current += 1;
+      viewTransition.current?.skipTransition();
+    };
+  }, [showView]);
 
   useEffect(() => {
     if (view === "payments" && paymentDialog.current?.open) paymentHeading.current?.focus();
   }, [paymentMethod, view]);
 
   const changeView = (next: MemberView) => {
+    if (next === view && !viewTransition.current) return;
     window.history.pushState(null, "", next === "overview" ? "/member" : `/member?view=${next}`);
-    setView(next);
-    window.scrollTo({ top: 0, behavior: "instant" });
+    showView(next, true);
   };
 
   const logout = async () => {
@@ -652,7 +698,7 @@ export default function MemberDashboard() {
       setSenderAccount("");
       setPaymentAmount("");
       setPaymentSuccess("কিস্তির তথ্য পাওয়া গেছে। যাচাই চলছে।");
-      paymentDialog.current?.close();
+      closeMemberDialog(paymentDialog.current);
       await load();
     } catch (cause) {
       setPaymentError(cause instanceof Error ? cause.message : "কিস্তির তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
@@ -794,7 +840,7 @@ export default function MemberDashboard() {
           </div>
         </main>
       ) : (
-        <main className={`mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-10 ${isPassbookView ? "print:max-w-none print:p-0" : ""}`}>
+        <main key={view} data-transition-fallback={transitionFallback || undefined} className={`member-view mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-10 ${isPassbookView ? "print:max-w-none print:p-0" : ""}`}>
           {/* Accessible screen-reader heading */}
           <h1 className="sr-only">
             {view === "overview" ? "আপনার অ্যাকাউন্টের বিবরণ" : memberViews.find((item) => item.id === view)?.label} - {member.fullName}
@@ -1168,7 +1214,7 @@ export default function MemberDashboard() {
                   )}
                 </div>
                 {paymentSuccess && (
-                  <p role="status" className="mt-4 rounded-lg bg-acs-emerald-50 px-3 py-2 text-acs-emerald-800">
+                  <p role="status" className="member-motion-enter mt-4 rounded-lg bg-acs-emerald-50 px-3 py-2 text-acs-emerald-800">
                     {paymentSuccess}
                   </p>
                 )}
@@ -1211,11 +1257,14 @@ export default function MemberDashboard() {
                   ref={paymentDialog}
                   aria-labelledby="payment-dialog-heading"
                   onClose={() => setPaymentMethod(null)}
-                  onCancel={(event) => { if (paymentBusy) event.preventDefault(); }}
-                  onClick={(event) => {
-                    if (!paymentBusy && event.target === event.currentTarget) event.currentTarget.close();
+                  onCancel={(event) => {
+                    event.preventDefault();
+                    if (!paymentBusy) closeMemberDialog(event.currentTarget);
                   }}
-                  className="fixed inset-0 mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/45 sm:m-auto sm:max-w-lg sm:rounded-xl"
+                  onClick={(event) => {
+                    if (!paymentBusy && event.target === event.currentTarget) closeMemberDialog(event.currentTarget);
+                  }}
+                  className="member-dialog fixed inset-0 mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/45 sm:m-auto sm:max-w-lg sm:rounded-xl"
                 >
                   <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
                     <header className="flex items-center justify-between gap-3">
@@ -1226,7 +1275,7 @@ export default function MemberDashboard() {
                         type="button"
                         aria-label="পেমেন্টের পপআপ বন্ধ করুন"
                         disabled={paymentBusy}
-                        onClick={() => paymentDialog.current?.close()}
+                        onClick={() => closeMemberDialog(paymentDialog.current)}
                         className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-600 hover:bg-acs-paper disabled:opacity-60"
                       >
                         <X className="h-5 w-5" aria-hidden="true" />
@@ -1234,7 +1283,7 @@ export default function MemberDashboard() {
                     </header>
 
                     {!paymentMethod ? (
-                      <ul className="mt-4 space-y-2">
+                      <ul className="member-motion-enter mt-4 space-y-2">
                         {paymentOptions.map((option) => (
                           <li key={option.method}>
                             <button
@@ -1257,7 +1306,7 @@ export default function MemberDashboard() {
                         ))}
                       </ul>
                     ) : (
-                      <>
+                      <div className="member-motion-enter" key={paymentMethod}>
                         <button
                           type="button"
                           disabled={paymentBusy}
@@ -1332,7 +1381,7 @@ export default function MemberDashboard() {
                             {paymentBusy ? "পাঠানো হচ্ছে..." : "কিস্তির তথ্য পাঠান"}
                           </Button>
                         </form>
-                      </>
+                      </div>
                     )}
                   </div>
                 </dialog>
@@ -1378,7 +1427,7 @@ export default function MemberDashboard() {
                     aria-valuemax={metrics.qardStatus.monthsRequired}
                   >
                     <div
-                      className="h-full rounded-full bg-acs-emerald-800 transition-all"
+                      className="h-full rounded-full bg-acs-emerald-800 motion-safe:transition-[width] motion-safe:duration-200"
                       style={{ width: `${Math.min(100, (metrics.qardStatus.monthsActive / metrics.qardStatus.monthsRequired) * 100)}%` }}
                     />
                   </div>

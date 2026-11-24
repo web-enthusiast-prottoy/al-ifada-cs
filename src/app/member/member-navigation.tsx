@@ -7,7 +7,6 @@ import {
   BookOpen,
   ChevronDown,
   ChevronRight,
-  Copy,
   House,
   IdCard,
   LogOut,
@@ -17,6 +16,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { closeMemberDialog } from "./member-dialog";
 
 export const memberViews = [
   { id: "overview", label: "মূল পাতা", shortLabel: "মূল পাতা", Icon: House },
@@ -56,7 +56,6 @@ export function MemberNavigation({
   onLogout: () => Promise<void>;
 }) {
   const [profileOpen, setProfileOpen] = useState(false);
-  const [copyStatus, setCopyStatus] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -80,15 +79,6 @@ export function MemberNavigation({
       document.removeEventListener("keydown", dismissOnEscape);
     };
   }, [profileOpen]);
-
-  async function copyMemberId() {
-    try {
-      await navigator.clipboard.writeText(memberId);
-      setCopyStatus("সদস্য আইডি কপি হয়েছে।");
-    } catch {
-      setCopyStatus("কপি করা যায়নি। আইডি নির্বাচন করে কপি করুন।");
-    }
-  }
 
   async function logout() {
     if (loggingOut) return;
@@ -156,21 +146,19 @@ export function MemberNavigation({
               aria-label={`প্রোফাইল: ${name}`}
               aria-expanded={profileOpen}
               aria-controls="member-profile-menu"
-              onClick={() => {
-                setCopyStatus("");
-                setProfileOpen((open) => !open);
-              }}
-              className={`flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-slate-200 px-1.5 py-1 hover:bg-acs-emerald-50 lg:px-2 ${profileOpen ? "bg-acs-emerald-50" : "bg-white"}`}
+              onClick={() => setProfileOpen((open) => !open)}
+              className={`group flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-slate-200 px-1.5 py-1 motion-safe:transition-colors hover:bg-acs-emerald-50 lg:px-2 ${profileOpen ? "bg-acs-emerald-50" : "bg-white"}`}
             >
               <ProfileAvatar />
               <span className="hidden max-w-28 truncate text-sm font-semibold text-slate-900 lg:block" title={name}>{name}</span>
-              <ChevronDown className="hidden h-4 w-4 shrink-0 text-acs-emerald-800 lg:block" aria-hidden="true" />
+              <ChevronDown className="hidden h-4 w-4 shrink-0 text-acs-emerald-800 motion-safe:transition-transform motion-safe:duration-200 group-aria-expanded:rotate-180 lg:block" aria-hidden="true" />
             </button>
 
             <div
               id="member-profile-menu"
               hidden={!profileOpen}
-              className="absolute right-0 top-full mt-2 w-[min(17rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-3 shadow-lg"
+              inert={!profileOpen}
+              className="member-profile-menu absolute right-0 top-full mt-2 w-[min(17rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-3 shadow-lg"
             >
               <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
                 <ProfileAvatar />
@@ -180,16 +168,7 @@ export function MemberNavigation({
                     সদস্য আইডি <span className="select-all font-medium">{memberId}</span>
                   </p>
                 </div>
-                <button
-                  type="button"
-                  aria-label="সদস্য আইডি কপি করুন"
-                  onClick={() => void copyMemberId()}
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-acs-emerald-50 text-acs-emerald-800 hover:bg-acs-emerald-100"
-                >
-                  <Copy className="h-4 w-4" aria-hidden="true" />
-                </button>
               </div>
-              {copyStatus && <p role="status" className="py-2 text-sm text-slate-700">{copyStatus}</p>}
               <button
                 type="button"
                 aria-haspopup="dialog"
@@ -225,10 +204,14 @@ export function MemberNavigation({
       <dialog
         ref={profileDialog}
         aria-labelledby="member-profile-heading"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) event.currentTarget.close();
+        onCancel={(event) => {
+          event.preventDefault();
+          closeMemberDialog(event.currentTarget);
         }}
-        className="fixed inset-0 mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-auto rounded-t-xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/45 sm:m-auto sm:max-w-md sm:rounded-xl print:hidden"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeMemberDialog(event.currentTarget);
+        }}
+        className="member-dialog fixed inset-0 mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-auto rounded-t-xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/45 sm:m-auto sm:max-w-md sm:rounded-xl print:hidden"
       >
         <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
           <div className="flex items-center justify-between gap-2">
@@ -236,7 +219,7 @@ export function MemberNavigation({
             <button
               type="button"
               aria-label="সদস্যের তথ্য বন্ধ করুন"
-              onClick={() => profileDialog.current?.close()}
+              onClick={() => closeMemberDialog(profileDialog.current)}
               className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-600 hover:bg-acs-paper"
             >
               <X className="h-5 w-5" aria-hidden="true" />

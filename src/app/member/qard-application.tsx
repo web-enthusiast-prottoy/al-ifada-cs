@@ -148,7 +148,7 @@ export function QardApplication({
       {step === null ? (
         <>
           {latest && (
-            <div className="mb-4 rounded-lg bg-acs-emerald-50 p-4">
+            <div className="member-motion-enter mb-4 rounded-lg bg-acs-emerald-50 p-4">
               <p ref={confirmation} tabIndex={-1} role="status" className="flex items-center gap-2 font-semibold text-acs-emerald-950">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 আবেদন পাওয়া গেছে।
@@ -167,7 +167,7 @@ export function QardApplication({
           )}
         </>
       ) : (
-        <form onSubmit={next} className="space-y-4" aria-labelledby="qard-step-heading">
+        <form key={step} onSubmit={next} className="member-motion-enter space-y-4" aria-labelledby="qard-step-heading">
           <ol aria-label="আবেদনের ধাপ" className="grid grid-cols-3 gap-2">
             {steps.map((label, index) => (
               <li
