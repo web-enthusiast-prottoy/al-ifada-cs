@@ -51,3 +51,16 @@ Local search tool: `python3 .agent/skills/ui-ux-pro-max/scripts/search.py "<quer
 
 - Modular skills are available in `.agent/skills/` (also symlinked in `.agents/skills/` and `.claude/skills/`).
 - Full AAS Catalog (2,955+ skills) index: `python3 .agent/aas/search_skills.py "<keyword>" [limit]`
+
+---
+
+## 📱 MOBILE OTA UPDATES (Self-Hosted, Zero-Cost)
+
+- The Expo app (`mobile/`) uses self-hosted OTA updates via `expo-updates` served by the Next.js backend (`/api/v1/mobile-updates/manifest` and `/api/v1/mobile-updates/assets`).
+- **After any UI, design, or JS/TS change in `mobile/`**, export the updated bundle before deploying:
+  ```bash
+  cd mobile && npm run ota:publish
+  ```
+  This exports Android + iOS bundles into `ota-bundles/<runtimeVersion>/` for the Next.js server to serve.
+- **When a new native APK/IPA build is required:** Adding a new native dependency, changing native config in `mobile/app.json`, or changing `runtimeVersion`.
+- **Production builds:** Must be built with `EXPO_PUBLIC_API_URL=<live-nextjs-url>` so both API calls and OTA update checks point to the live server.

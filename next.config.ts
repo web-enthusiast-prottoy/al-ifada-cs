@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [],
   },
+  outputFileTracingIncludes: {
+    "/api/v1/mobile-updates/**/*": ["./ota-bundles/**/*"],
+  },
 };
 
 export default nextConfig;

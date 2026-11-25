@@ -39,3 +39,14 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Self-Hosted OTA Updates (Zero-Cost)
+
+- This app uses `expo-updates` pointed at `${EXPO_PUBLIC_API_URL}/api/v1/mobile-updates/manifest` (configured in `app.config.ts`) and checks/reloads immediately on open in `src/app/_layout.tsx`.
+- **Spreading an update (UI, design, or JS/TS changes):**
+  ```bash
+  npm run ota:publish
+  ```
+  This exports the Android & iOS bundles into `../ota-bundles/<runtimeVersion>/`, which the Next.js server serves automatically on next app open.
+- **When a new native build is required:** Adding native packages, changing native `app.json` settings, or bumping `runtimeVersion` (currently `"1.0.0"`).
+- **Release builds:** Always set `EXPO_PUBLIC_API_URL` to your deployed Next.js website URL (e.g. `https://your-domain.com`) when building the APK/IPA.
