@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useRouter } from "expo-router";
 import {
+  Check,
   Eye,
   EyeOff,
   HelpCircle,
@@ -21,11 +22,11 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AcsAlert, AcsButton, AcsCard, AcsInput } from "@/components/ui";
+import { AcsAlert, AcsButton, AcsCard, AcsInput, AcsText } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { getSavedPhone, setSavedPhone } from "@/lib/api";
 import { banglaDigitsToAscii } from "@/lib/format";
-import { colors, fonts, radius, spacing } from "@/theme/tokens";
+import { colors, fonts, radius, spacing, typography } from "@/theme/tokens";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -89,7 +90,11 @@ export default function LoginScreen() {
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.headerBanner}>
-            <Image source={require("@/assets/brand/acs_logo.jpg")} style={styles.logo} />
+            <Image
+              source={require("@/assets/brand/acs_emblem.png")}
+              style={styles.logo}
+              resizeMode="contain"
+            />
             <Text style={styles.orgTitle}>আল - ইফাদা কো-অপারেটিভ সেভিংস</Text>
             <Text style={styles.motto}>সঞ্চয় • সহযোগিতা • সমৃদ্ধি</Text>
           </View>
@@ -143,7 +148,7 @@ export default function LoginScreen() {
                 style={styles.rememberRow}
               >
                 <View style={[styles.checkbox, rememberPhone && styles.checkboxChecked]}>
-                  {rememberPhone ? <Text style={styles.checkmark}>✓</Text> : null}
+                  {rememberPhone ? <Check size={14} color="#FFFFFF" strokeWidth={3} /> : null}
                 </View>
                 <Text style={styles.rememberText}>নম্বর মনে রাখুন</Text>
               </Pressable>
@@ -153,7 +158,7 @@ export default function LoginScreen() {
                 onPress={() => setHelpOpen(true)}
                 style={styles.helpBtn}
               >
-                <HelpCircle size={16} color={colors.emerald800} />
+                <HelpCircle size={17} color={colors.emerald800} />
                 <Text style={styles.helpBtnText}>লগইন সহায়তা</Text>
               </Pressable>
             </View>
@@ -196,11 +201,10 @@ export default function LoginScreen() {
                 <X size={20} color={colors.body} />
               </Pressable>
             </View>
-            <Text style={styles.modalBody}>
+            <AcsText style={styles.modalBody}>
               ১. সদস্যপদের আবেদনের সময় ব্যবহৃত ১১ ডিজিটের মোবাইল নম্বর ও পাসওয়ার্ড ব্যবহার করুন।{"\n\n"}
-              ২. পাসওয়ার্ড ভুলে গেলে বা অ্যাকাউন্ট সংক্রান্ত সহায়তার জন্য আল-ইফাদা সমবায় কার্যালয়ের সাথে যোগাযোগ করুন।{"\n\n"}
-              ৩. প্রশাসনিক কাজের জন্য অনুগ্রহ করে ওয়েব পোর্টাল ব্যবহার করুন।
-            </Text>
+              ২. পাসওয়ার্ড ভুলে গেলে বা অ্যাকাউন্ট সংক্রান্ত সহায়তার জন্য আল-ইফাদা সমবায় কার্যালয়ের সাথে যোগাযোগ করুন।
+            </AcsText>
             <AcsButton title="বুঝেছি" onPress={() => setHelpOpen(false)} />
           </AcsCard>
         </View>
@@ -223,39 +227,32 @@ const styles = StyleSheet.create({
     borderColor: colors.emerald900,
   },
   logo: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    borderWidth: 2,
-    borderColor: colors.gold500,
+    width: 84,
+    height: 84,
     marginBottom: 12,
   },
   orgTitle: {
     fontFamily: fonts.heading,
-    fontSize: 22,
-    lineHeight: 31,
+    ...typography.xxl,
     color: "#FFFFFF",
     textAlign: "center",
   },
   motto: {
     fontFamily: fonts.body,
-    fontSize: 13,
-    lineHeight: 20,
+    ...typography.sm,
     color: colors.gold400,
     marginTop: 4,
   },
   card: { marginBottom: spacing.lg },
   formTitle: {
     fontFamily: fonts.heading,
-    fontSize: 22,
-    lineHeight: 30,
+    ...typography.xl,
     color: colors.emerald950,
     marginBottom: 4,
   },
   formSubtitle: {
     fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 21,
+    ...typography.base,
     color: colors.muted,
     marginBottom: spacing.lg,
   },
@@ -267,21 +264,25 @@ const styles = StyleSheet.create({
   },
   rowBetween: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: spacing.lg,
-    gap: 8,
+    columnGap: 12,
+    rowGap: 4,
   },
   rememberRow: {
     flexDirection: "row",
     alignItems: "center",
     minHeight: 44,
     gap: 8,
+    flexShrink: 1,
+    paddingRight: 4,
   },
   checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 4,
+    width: 22,
+    height: 22,
+    borderRadius: 5,
     borderWidth: 1.5,
     borderColor: colors.emerald800,
     alignItems: "center",
@@ -291,28 +292,23 @@ const styles = StyleSheet.create({
   checkboxChecked: {
     backgroundColor: colors.emerald800,
   },
-  checkmark: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "700",
-  },
   rememberText: {
     fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 20,
+    ...typography.base,
     color: colors.body,
+    paddingRight: 2,
   },
   helpBtn: {
     minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
+    gap: 6,
     paddingHorizontal: 6,
+    flexShrink: 0,
   },
   helpBtnText: {
     fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 20,
+    ...typography.base,
     color: colors.emerald800,
     fontWeight: "600",
   },
@@ -323,8 +319,7 @@ const styles = StyleSheet.create({
   },
   applyPrompt: {
     fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 20,
+    ...typography.base,
     color: colors.muted,
     textAlign: "center",
     marginBottom: spacing.sm,
@@ -337,8 +332,7 @@ const styles = StyleSheet.create({
   },
   trustText: {
     fontFamily: fonts.body,
-    fontSize: 13,
-    lineHeight: 20,
+    ...typography.sm,
     color: colors.emerald800,
   },
   modalBackdrop: {
@@ -358,8 +352,7 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontFamily: fonts.heading,
-    fontSize: 20,
-    lineHeight: 28,
+    ...typography.xl,
     color: colors.emerald950,
   },
   closeBtn: {
@@ -370,8 +363,7 @@ const styles = StyleSheet.create({
   },
   modalBody: {
     fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 23,
+    ...typography.base,
     color: colors.body,
     marginBottom: spacing.lg,
   },

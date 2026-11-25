@@ -9,7 +9,11 @@ export default function Index() {
   if (bootstrapping) {
     return (
       <View style={styles.container}>
-        <Image source={require("@/assets/brand/acs_logo.jpg")} style={styles.logo} />
+        <Image
+          source={require("@/assets/brand/acs_emblem.png")}
+          style={styles.logo}
+          resizeMode="contain"
+        />
         <Text style={styles.title}>আল - ইফাদা কো-অপারেটিভ সেভিংস</Text>
         <ActivityIndicator size="large" color={colors.emerald800} style={styles.spinner} />
       </View>
@@ -32,17 +36,14 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   logo: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    borderWidth: 2,
-    borderColor: colors.gold500,
+    width: 96,
+    height: 96,
     marginBottom: 16,
   },
   title: {
     fontFamily: fonts.heading,
-    fontSize: 22,
-    lineHeight: 32,
+    fontSize: 24,
+    lineHeight: 34,
     color: colors.emerald950,
     textAlign: "center",
   },

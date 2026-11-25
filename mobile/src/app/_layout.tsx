@@ -20,6 +20,10 @@ export default function RootLayout() {
     Kalpurush: require("@/assets/fonts/kalpurush.ttf"),
     ShohidShafkatSamir: require("@/assets/fonts/shohid-shafkat-samir.ttf"),
     ShohidShafkatSamirItalic: require("@/assets/fonts/shohid-shafkat-samir-italic.ttf"),
+    InterRegular: require("@/assets/fonts/Inter-Regular.ttf"),
+    InterMedium: require("@/assets/fonts/Inter-Medium.ttf"),
+    InterSemiBold: require("@/assets/fonts/Inter-SemiBold.ttf"),
+    InterBold: require("@/assets/fonts/Inter-Bold.ttf"),
   });
 
   useEffect(() => {

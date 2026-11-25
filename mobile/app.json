@@ -11,14 +11,14 @@
       "fallbackToCacheTimeout": 0
     },
     "orientation": "portrait",
-    "icon": "./assets/brand/acs_logo.jpg",
+    "icon": "./assets/brand/acs_icon.png",
     "scheme": "acs",
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.alifada.acs.member",
       "adaptiveIcon": {
         "backgroundColor": "#022312",
-        "foregroundImage": "./assets/brand/acs_logo.jpg"
+        "foregroundImage": "./assets/brand/acs_adaptive_foreground.png"
       },
       "permissions": [],
       "blockedPermissions": [
@@ -43,8 +43,9 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#022312",
-          "image": "./assets/brand/acs_logo.jpg",
-          "imageWidth": 120
+          "image": "./assets/brand/acs_emblem.png",
+          "imageWidth": 160,
+          "resizeMode": "contain"
         }
       ]
     ],

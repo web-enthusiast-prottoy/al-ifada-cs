@@ -9,10 +9,75 @@ import {
   View,
   type StyleProp,
   type TextInputProps,
+  type TextProps,
+  type TextStyle,
   type ViewStyle,
 } from "react-native";
 import { UserRound } from "lucide-react-native";
-import { colors, fonts, radius, spacing } from "@/theme/tokens";
+import { colors, fonts, radius, spacing, typography } from "@/theme/tokens";
+
+const ENGLISH_RUN_REGEX = /([A-Za-z0-9][A-Za-z0-9@._+\-/]*)/g;
+const BENGALI_CHAR_REGEX = /[\u0980-\u09FF]/;
+
+function renderMixedNodes(
+  node: React.ReactNode,
+  englishFont: string,
+): React.ReactNode {
+  if (typeof node === "string") {
+    const parts = node.split(ENGLISH_RUN_REGEX);
+    if (parts.length <= 1) {
+      return ENGLISH_RUN_REGEX.test(node) ? (
+        <Text style={{ fontFamily: englishFont }}>{node}</Text>
+      ) : (
+        node
+      );
+    }
+    return parts.map((part, index) => {
+      if (!part) return null;
+      if (index % 2 === 1) {
+        return (
+          <Text key={index} style={{ fontFamily: englishFont }}>
+            {part}
+          </Text>
+        );
+      }
+      return part;
+    });
+  }
+  if (typeof node === "number") {
+    return <Text style={{ fontFamily: englishFont }}>{String(node)}</Text>;
+  }
+  if (Array.isArray(node)) {
+    return node.map((child, idx) => (
+      <React.Fragment key={idx}>{renderMixedNodes(child, englishFont)}</React.Fragment>
+    ));
+  }
+  return node;
+}
+
+export function AcsText({
+  children,
+  style,
+  englishWeight = "regular",
+  ...props
+}: TextProps & {
+  englishWeight?: "regular" | "medium" | "semibold" | "bold";
+}) {
+  const englishFont =
+    englishWeight === "bold"
+      ? fonts.englishBold
+      : englishWeight === "semibold"
+        ? fonts.englishSemiBold
+        : englishWeight === "medium"
+          ? fonts.englishMedium
+          : fonts.english;
+
+  return (
+    <Text style={style} {...props}>
+      {renderMixedNodes(children, englishFont)}
+    </Text>
+  );
+}
 
 export function AcsCard({
   children,
@@ -41,7 +106,9 @@ export function AcsBadge({
 
   return (
     <View style={[styles.badge, { backgroundColor: palette.bg }]}>
-      <Text style={[styles.badgeText, { color: palette.text }]}>{label}</Text>
+      <AcsText style={[styles.badgeText, { color: palette.text }]} englishWeight="semibold">
+        {label}
+      </AcsText>
     </View>
   );
 }
@@ -53,6 +120,7 @@ export function AcsButton({
   disabled = false,
   loading = false,
   icon,
+  iconPosition = "left",
   style,
 }: {
   title: string;
@@ -61,6 +129,7 @@ export function AcsButton({
   disabled?: boolean;
   loading?: boolean;
   icon?: React.ReactNode;
+  iconPosition?: "left" | "right";
   style?: StyleProp<ViewStyle>;
 }) {
   const isDisabled = disabled || loading;
@@ -90,8 +159,11 @@ export function AcsButton({
         <ActivityIndicator size="small" color={textColor} />
       ) : (
         <>
-          {icon}
-          <Text style={[styles.buttonText, { color: textColor }]}>{title}</Text>
+          {iconPosition === "left" ? icon : null}
+          <AcsText style={[styles.buttonText, { color: textColor }]} englishWeight="semibold">
+            {title}
+          </AcsText>
+          {iconPosition === "right" ? icon : null}
         </>
       )}
     </Pressable>
@@ -109,18 +181,38 @@ export function AcsInput({
   error?: string;
   rightElement?: React.ReactNode;
 }) {
+  const valStr = typeof props.value === "string" ? props.value : "";
+  const hasValue = valStr.length > 0;
+  const hasBengaliValue = BENGALI_CHAR_REGEX.test(valStr);
+  const isEnglishKeyboard =
+    props.keyboardType === "email-address" ||
+    props.keyboardType === "phone-pad" ||
+    props.keyboardType === "numeric" ||
+    props.keyboardType === "number-pad" ||
+    props.keyboardType === "decimal-pad" ||
+    Boolean(props.secureTextEntry);
+  const placeholderHasBengali =
+    typeof props.placeholder === "string" && BENGALI_CHAR_REGEX.test(props.placeholder);
+  const useEnglishFont = hasValue
+    ? !hasBengaliValue
+    : isEnglishKeyboard && !placeholderHasBengali;
+
+  const inputFontStyle: TextStyle = useEnglishFont ? { fontFamily: fonts.english } : {};
+
   return (
     <View style={styles.inputGroup}>
-      <Text style={styles.inputLabel}>{label}</Text>
+      <AcsText style={styles.inputLabel} englishWeight="semibold">
+        {label}
+      </AcsText>
       <View style={styles.inputWrapper}>
         <TextInput
           placeholderTextColor={colors.muted}
-          style={[styles.input, rightElement ? styles.inputWithRight : null, style]}
+          style={[styles.input, inputFontStyle, rightElement ? styles.inputWithRight : null, style]}
           {...props}
         />
         {rightElement ? <View style={styles.inputRight}>{rightElement}</View> : null}
       </View>
-      {error ? <Text style={styles.inputError}>{error}</Text> : null}
+      {error ? <AcsText style={styles.inputError}>{error}</AcsText> : null}
     </View>
   );
 }
@@ -135,15 +227,19 @@ export function AcsTopBar({
   return (
     <View style={styles.topBar}>
       <View style={styles.brandRow}>
-        <Image source={require("@/assets/brand/acs_logo.jpg")} style={styles.logo} />
+        <Image
+          source={require("@/assets/brand/acs_emblem.png")}
+          style={styles.logo}
+          resizeMode="contain"
+        />
         <View style={styles.brandTextWrap}>
-          <Text style={styles.brandTitle} numberOfLines={1}>
+          <AcsText style={styles.brandTitle} numberOfLines={1}>
             আল-ইফাদা কো-অপারেটিভ
-          </Text>
+          </AcsText>
           {memberId ? (
-            <Text style={styles.brandSub} numberOfLines={1}>
+            <AcsText style={styles.brandSub} numberOfLines={1} englishWeight="medium">
               সদস্য আইডি: {memberId}
-            </Text>
+            </AcsText>
           ) : null}
         </View>
       </View>
@@ -177,7 +273,7 @@ export function AcsAlert({
 
   return (
     <View style={[styles.alert, { backgroundColor: palette.bg, borderColor: palette.border }]}>
-      <Text style={[styles.alertText, { color: palette.text }]}>{message}</Text>
+      <AcsText style={[styles.alertText, { color: palette.text }]}>{message}</AcsText>
     </View>
   );
 }
@@ -198,12 +294,11 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontFamily: fonts.body,
-    fontSize: 12,
-    lineHeight: 18,
+    ...typography.sm,
     fontWeight: "600",
   },
   button: {
-    minHeight: 46,
+    minHeight: 48,
     borderRadius: radius.md,
     borderWidth: 1,
     paddingHorizontal: spacing.lg,
@@ -214,8 +309,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 22,
+    ...typography.base,
     fontWeight: "600",
   },
   inputGroup: {
@@ -223,8 +317,7 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 20,
+    ...typography.base,
     color: colors.heading,
     fontWeight: "600",
     marginBottom: 6,
@@ -234,16 +327,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   input: {
-    minHeight: 46,
+    minHeight: 48,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
     backgroundColor: colors.card,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
     fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 22,
+    ...typography.base,
     color: colors.body,
   },
   inputWithRight: {
@@ -259,8 +351,7 @@ const styles = StyleSheet.create({
   },
   inputError: {
     fontFamily: fonts.body,
-    fontSize: 12,
-    lineHeight: 18,
+    ...typography.sm,
     color: colors.dangerText,
     marginTop: 4,
   },
@@ -282,25 +373,20 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   logo: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: colors.gold500,
+    width: 42,
+    height: 42,
   },
   brandTextWrap: {
     flex: 1,
   },
   brandTitle: {
     fontFamily: fonts.heading,
-    fontSize: 17,
-    lineHeight: 24,
+    ...typography.lg,
     color: colors.emerald950,
   },
   brandSub: {
     fontFamily: fonts.body,
-    fontSize: 12,
-    lineHeight: 17,
+    ...typography.sm,
     color: colors.muted,
   },
   profileBtn: {
@@ -316,8 +402,7 @@ const styles = StyleSheet.create({
   },
   profileBtnText: {
     fontFamily: fonts.body,
-    fontSize: 13,
-    lineHeight: 19,
+    ...typography.sm,
     fontWeight: "600",
     color: colors.emerald800,
   },
@@ -329,7 +414,6 @@ const styles = StyleSheet.create({
   },
   alertText: {
     fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 21,
+    ...typography.base,
   },
 });

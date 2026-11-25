@@ -142,7 +142,11 @@ export default function PassbookScreen() {
 
       <View style={styles.leatherCover}>
         <View style={styles.coverTop}>
-          <Image source={require("@/assets/brand/acs_logo.jpg")} style={styles.coverLogo} />
+          <Image
+            source={require("@/assets/brand/acs_emblem.png")}
+            style={styles.coverLogo}
+            resizeMode="contain"
+          />
           <View style={styles.flex}>
             <Text style={styles.coverTitle}>ডিজিটাল পাস-বই</Text>
             <Text style={styles.coverMotto}>“সঞ্চয় আজ সমৃদ্ধ আগামীর জন্য”</Text>
@@ -246,22 +250,19 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   coverLogo: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1.5,
-    borderColor: colors.gold400,
+    width: 52,
+    height: 52,
   },
   coverTitle: {
     fontFamily: fonts.heading,
-    fontSize: 21,
-    lineHeight: 29,
+    fontSize: 22,
+    lineHeight: 31,
     color: "#FFFFFF",
   },
   coverMotto: {
     fontFamily: fonts.body,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 14,
+    lineHeight: 21,
     color: colors.gold400,
   },
   coverMetaGrid: {
@@ -274,28 +275,28 @@ const styles = StyleSheet.create({
   coverMetaItem: { flex: 1 },
   coverMetaLabel: {
     fontFamily: fonts.body,
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 19,
     color: colors.emerald100,
   },
   coverMetaVal: {
     fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 24,
     fontWeight: "700",
     color: "#FFFFFF",
   },
   emptyCard: { alignItems: "center", paddingVertical: spacing.xxl, gap: 8 },
   emptyTitle: {
     fontFamily: fonts.heading,
-    fontSize: 17,
-    lineHeight: 24,
+    fontSize: 19,
+    lineHeight: 27,
     color: colors.heading,
   },
   emptyBody: {
     fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 15,
+    lineHeight: 23,
     color: colors.muted,
     textAlign: "center",
   },
@@ -307,8 +308,8 @@ const styles = StyleSheet.create({
   },
   entryDate: {
     fontFamily: fonts.body,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.muted,
     fontWeight: "600",
   },

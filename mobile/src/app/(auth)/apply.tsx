@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import {
   ArrowLeft,
@@ -21,12 +21,23 @@ import {
   Text,
   View,
 } from "react-native";
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeInLeft,
+  FadeInRight,
+  FadeOut,
+  LinearTransition,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AcsAlert, AcsButton, AcsCard, AcsInput } from "@/components/ui";
+import { AcsAlert, AcsButton, AcsCard, AcsInput, AcsText } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { banglaDigitsToAscii, formatBDT, toBengaliNumerals } from "@/lib/format";
 import type { FundType } from "@/lib/types";
-import { colors, fonts, radius, spacing } from "@/theme/tokens";
+import { colors, fonts, radius, spacing, typography } from "@/theme/tokens";
 
 const steps = ["ব্যক্তিগত তথ্য", "তহবিল ও শেয়ার", "অঙ্গীকার ও পর্যালোচনা"] as const;
 
@@ -34,9 +45,25 @@ export default function ApplyScreen() {
   const router = useRouter();
   const { register } = useAuth();
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [direction, setDirection] = useState<"forward" | "backward">("forward");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    progress.value = withTiming((step - 1) / 2, { duration: 320 });
+  }, [progress, step]);
+
+  const progressBarStyle = useAnimatedStyle(() => ({
+    width: `${progress.value * 100}%`,
+  }));
+
+  function goToStep(next: 1 | 2 | 3) {
+    setDirection(next > step ? "forward" : "backward");
+    setStep(next);
+  }
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -73,7 +100,7 @@ export default function ApplyScreen() {
       setError("মহিলা সদস্যদের ক্ষেত্রে দায়িত্বশীল পুরুষ অভিভাবক/প্রতিনিধির নাম প্রদান আবশ্যক।");
       return;
     }
-    setStep(2);
+    goToStep(2);
   }
 
   async function handleSubmit() {
@@ -117,7 +144,7 @@ export default function ApplyScreen() {
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <Pressable
             accessibilityRole="button"
-            onPress={() => (step > 1 ? setStep((s) => (s === 3 ? 2 : 1)) : router.back())}
+            onPress={() => (step > 1 ? goToStep(step === 3 ? 2 : 1) : router.back())}
             style={styles.backRow}
           >
             <ArrowLeft size={18} color={colors.emerald800} />
@@ -129,41 +156,61 @@ export default function ApplyScreen() {
           <Text style={styles.pageTitle}>নতুন সদস্যপদের আবেদন</Text>
           <Text style={styles.pageSub}>সদস্য নম্বর ও ডিজিটাল পাসবই পেতে ৩টি সহজ ধাপ সম্পন্ন করুন</Text>
 
-          <View style={styles.stepRow}>
-            {steps.map((label, idx) => {
-              const num = (idx + 1) as 1 | 2 | 3;
-              const active = step === num;
-              const done = step > num;
-              return (
-                <View key={label} style={styles.stepItem}>
-                  <View
-                    style={[
-                      styles.stepCircle,
-                      done && styles.stepCircleDone,
-                      active && styles.stepCircleActive,
-                    ]}
-                  >
-                    {done ? (
-                      <Check size={14} color="#FFFFFF" />
-                    ) : (
-                      <Text style={[styles.stepNum, active && styles.stepNumActive]}>
-                        {toBengaliNumerals(num)}
-                      </Text>
-                    )}
+          <View style={styles.stepperContainer}>
+            <View style={styles.stepTrack}>
+              <Animated.View style={[styles.stepTrackFill, progressBarStyle]} />
+            </View>
+            <View style={styles.stepRow}>
+              {steps.map((label, idx) => {
+                const num = (idx + 1) as 1 | 2 | 3;
+                const active = step === num;
+                const done = step > num;
+                return (
+                  <View key={label} style={styles.stepItem}>
+                    <Animated.View
+                      layout={LinearTransition.springify().damping(16)}
+                      style={[
+                        styles.stepCircle,
+                        done && styles.stepCircleDone,
+                        active && styles.stepCircleActive,
+                      ]}
+                    >
+                      {done ? (
+                        <Animated.View entering={FadeIn.duration(200)}>
+                          <Check size={15} color="#FFFFFF" strokeWidth={2.5} />
+                        </Animated.View>
+                      ) : (
+                        <Text style={[styles.stepNum, active && styles.stepNumActive]}>
+                          {toBengaliNumerals(num)}
+                        </Text>
+                      )}
+                    </Animated.View>
+                    <Text style={[styles.stepLabel, (active || done) && styles.stepLabelActive]}>
+                      {label}
+                    </Text>
                   </View>
-                  <Text style={[styles.stepLabel, active && styles.stepLabelActive]} numberOfLines={2}>
-                    {label}
-                  </Text>
-                </View>
-              );
-            })}
+                );
+              })}
+            </View>
           </View>
 
+          <Animated.View layout={LinearTransition.springify().damping(18)}>
           <AcsCard>
-            {error ? <AcsAlert message={error} tone="danger" /> : null}
+            {error ? (
+              <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOut.duration(150)}>
+                <AcsAlert message={error} tone="danger" />
+              </Animated.View>
+            ) : null}
 
             {step === 1 ? (
-              <View>
+              <Animated.View
+                key="step-1"
+                entering={
+                  direction === "backward"
+                    ? FadeInLeft.duration(260).springify().damping(18)
+                    : FadeInDown.duration(240)
+                }
+              >
                 <AcsInput
                   label="পূর্ণ নাম (NID অনুযায়ী) *"
                   value={fullName}
@@ -224,7 +271,11 @@ export default function ApplyScreen() {
                 </View>
 
                 {gender === "female" ? (
-                  <View style={styles.proxyBox}>
+                  <Animated.View
+                    entering={FadeInDown.duration(240)}
+                    exiting={FadeOut.duration(160)}
+                    style={styles.proxyBox}
+                  >
                     <AcsInput
                       label="পুরুষ অভিভাবক / প্রতিনিধির নাম *"
                       value={proxyName}
@@ -238,19 +289,27 @@ export default function ApplyScreen() {
                       placeholder="017XXXXXXXX"
                       keyboardType="phone-pad"
                     />
-                  </View>
+                  </Animated.View>
                 ) : null}
 
                 <AcsButton
                   title="পরবর্তী ধাপ"
                   onPress={nextStep1}
-                  icon={<ArrowRight size={17} color="#FFFFFF" />}
+                  iconPosition="right"
+                  icon={<ArrowRight size={18} color="#FFFFFF" />}
                 />
-              </View>
+              </Animated.View>
             ) : null}
 
             {step === 2 ? (
-              <View>
+              <Animated.View
+                key="step-2"
+                entering={
+                  direction === "forward"
+                    ? FadeInRight.duration(260).springify().damping(18)
+                    : FadeInLeft.duration(260).springify().damping(18)
+                }
+              >
                 <Text style={styles.fieldLabel}>তহবিলের ধরন নির্বাচন করুন</Text>
                 {(
                   [
@@ -299,7 +358,13 @@ export default function ApplyScreen() {
                   >
                     <Minus size={18} color={colors.emerald800} />
                   </Pressable>
-                  <Text style={styles.stepperValue}>{toBengaliNumerals(activeShares)} টি শেয়ার</Text>
+                  <Animated.Text
+                    key={activeShares}
+                    entering={FadeIn.duration(150)}
+                    style={styles.stepperValue}
+                  >
+                    {toBengaliNumerals(activeShares)} টি শেয়ার
+                  </Animated.Text>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="শেয়ার বাড়ান"
@@ -333,24 +398,32 @@ export default function ApplyScreen() {
                   title="পর্যালোচনা করুন"
                   onPress={() => {
                     setError(null);
-                    setStep(3);
+                    goToStep(3);
                   }}
-                  icon={<ArrowRight size={17} color="#FFFFFF" />}
+                  iconPosition="right"
+                  icon={<ArrowRight size={18} color="#FFFFFF" />}
                 />
-              </View>
+              </Animated.View>
             ) : null}
 
             {step === 3 ? (
-              <View>
+              <Animated.View
+                key="step-3"
+                entering={FadeInRight.duration(260).springify().damping(18)}
+              >
                 <Text style={styles.reviewHeading}>আবেদনের তথ্য যাচাই করুন</Text>
                 <View style={styles.summaryBox}>
                   <View style={styles.summaryRow}>
                     <Text style={styles.summaryLabel}>পূর্ণ নাম</Text>
-                    <Text style={styles.summaryVal}>{fullName}</Text>
+                    <AcsText style={styles.summaryVal} englishWeight="semibold">
+                      {fullName}
+                    </AcsText>
                   </View>
                   <View style={styles.summaryRow}>
                     <Text style={styles.summaryLabel}>মোবাইল নম্বর</Text>
-                    <Text style={styles.summaryVal}>{banglaDigitsToAscii(phone.trim())}</Text>
+                    <AcsText style={styles.summaryVal} englishWeight="semibold">
+                      {banglaDigitsToAscii(phone.trim())}
+                    </AcsText>
                   </View>
                   <View style={styles.summaryRow}>
                     <Text style={styles.summaryLabel}>তহবিলের ধরন</Text>
@@ -373,7 +446,7 @@ export default function ApplyScreen() {
                   style={styles.agreeRow}
                 >
                   <View style={[styles.checkbox, agreeTerms && styles.checkboxChecked]}>
-                    {agreeTerms ? <Check size={14} color="#FFFFFF" /> : null}
+                    {agreeTerms ? <Check size={14} color="#FFFFFF" strokeWidth={3} /> : null}
                   </View>
                   <Text style={styles.agreeText}>
                     আমি আল-ইফাদা কো-অপারেটিভ সেভিংস-এর শরীয়াহভিত্তিক ও সুদমুক্ত সকল নীতিমালা মেনে চলতে সম্মত।
@@ -386,9 +459,10 @@ export default function ApplyScreen() {
                   loading={loading}
                   icon={<ShieldCheck size={18} color="#FFFFFF" />}
                 />
-              </View>
+              </Animated.View>
             ) : null}
           </AcsCard>
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -409,40 +483,55 @@ const styles = StyleSheet.create({
   },
   backText: {
     fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 22,
+    ...typography.base,
     color: colors.emerald800,
     fontWeight: "600",
   },
   pageTitle: {
     fontFamily: fonts.heading,
-    fontSize: 24,
-    lineHeight: 33,
+    ...typography.xxl,
     color: colors.emerald950,
   },
   pageSub: {
     fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 21,
+    ...typography.base,
     color: colors.muted,
     marginBottom: spacing.lg,
+  },
+  stepperContainer: {
+    position: "relative",
+    marginBottom: spacing.lg,
+  },
+  stepTrack: {
+    position: "absolute",
+    top: 16,
+    left: "16.6%",
+    right: "16.6%",
+    height: 3,
+    backgroundColor: colors.border,
+    borderRadius: 2,
+    overflow: "hidden",
+  },
+  stepTrackFill: {
+    height: "100%",
+    backgroundColor: colors.emerald800,
   },
   stepRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    gap: 8,
-    marginBottom: spacing.lg,
+    gap: 6,
   },
   stepItem: {
     flex: 1,
     alignItems: "center",
     gap: 6,
+    paddingHorizontal: 2,
   },
   stepCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 1,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1.5,
     borderColor: colors.border,
     backgroundColor: colors.card,
     alignItems: "center",
@@ -458,8 +547,7 @@ const styles = StyleSheet.create({
   },
   stepNum: {
     fontFamily: fonts.body,
-    fontSize: 13,
-    lineHeight: 18,
+    ...typography.sm,
     color: colors.muted,
     fontWeight: "700",
   },
@@ -468,10 +556,10 @@ const styles = StyleSheet.create({
   },
   stepLabel: {
     fontFamily: fonts.body,
-    fontSize: 12,
-    lineHeight: 17,
+    ...typography.xs,
     color: colors.muted,
     textAlign: "center",
+    width: "100%",
   },
   stepLabelActive: {
     color: colors.emerald950,
@@ -485,8 +573,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 20,
+    ...typography.base,
     fontWeight: "600",
     color: colors.heading,
     marginBottom: 8,
@@ -498,7 +585,7 @@ const styles = StyleSheet.create({
   },
   segmentBtn: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 46,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
@@ -512,8 +599,7 @@ const styles = StyleSheet.create({
   },
   segmentText: {
     fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 21,
+    ...typography.base,
     color: colors.body,
   },
   segmentTextActive: {
@@ -544,8 +630,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.emerald50,
   },
   fundIconWrap: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     borderRadius: radius.md,
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -555,14 +641,12 @@ const styles = StyleSheet.create({
   },
   fundTitle: {
     fontFamily: fonts.heading,
-    fontSize: 16,
-    lineHeight: 23,
+    ...typography.lg,
     color: colors.emerald950,
   },
   fundDesc: {
     fontFamily: fonts.body,
-    fontSize: 13,
-    lineHeight: 19,
+    ...typography.sm,
     color: colors.muted,
     marginTop: 2,
   },
@@ -577,8 +661,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   stepperBtn: {
-    width: 44,
-    height: 44,
+    width: 46,
+    height: 46,
     borderRadius: radius.md,
     backgroundColor: colors.emerald50,
     alignItems: "center",
@@ -586,8 +670,7 @@ const styles = StyleSheet.create({
   },
   stepperValue: {
     fontFamily: fonts.heading,
-    fontSize: 18,
-    lineHeight: 25,
+    ...typography.lg,
     color: colors.emerald950,
   },
   summaryBox: {
@@ -597,7 +680,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.md,
     marginBottom: spacing.lg,
-    gap: 8,
+    gap: 10,
   },
   summaryRow: {
     flexDirection: "row",
@@ -607,28 +690,24 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 20,
+    ...typography.base,
     color: colors.muted,
   },
   summaryVal: {
     fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 20,
+    ...typography.base,
     color: colors.body,
     fontWeight: "600",
   },
   summaryValBold: {
     fontFamily: fonts.body,
-    fontSize: 16,
-    lineHeight: 22,
+    ...typography.md,
     color: colors.emerald800,
     fontWeight: "700",
   },
   reviewHeading: {
     fontFamily: fonts.heading,
-    fontSize: 18,
-    lineHeight: 26,
+    ...typography.xl,
     color: colors.emerald950,
     marginBottom: spacing.md,
   },
@@ -654,8 +733,7 @@ const styles = StyleSheet.create({
   agreeText: {
     flex: 1,
     fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 21,
+    ...typography.base,
     color: colors.body,
   },
 });

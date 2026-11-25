@@ -39,6 +39,21 @@ export const fonts = {
   heading: "ShohidShafkatSamir",
   headingItalic: "ShohidShafkatSamirItalic",
   body: "Kalpurush",
+  english: "InterRegular",
+  englishMedium: "InterMedium",
+  englishSemiBold: "InterSemiBold",
+  englishBold: "InterBold",
+} as const;
+
+export const typography = {
+  xs: { fontSize: 13, lineHeight: 19 },
+  sm: { fontSize: 14, lineHeight: 21 },
+  base: { fontSize: 16, lineHeight: 24 },
+  md: { fontSize: 17, lineHeight: 25 },
+  lg: { fontSize: 19, lineHeight: 27 },
+  xl: { fontSize: 22, lineHeight: 31 },
+  xxl: { fontSize: 26, lineHeight: 36 },
+  display: { fontSize: 34, lineHeight: 44 },
 } as const;
 
 export const spacing = {

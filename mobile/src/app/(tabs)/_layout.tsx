@@ -38,8 +38,8 @@ export default function TabsLayout() {
             },
             tabBarLabelStyle: {
               fontFamily: fonts.body,
-              fontSize: 12,
-              lineHeight: 16,
+              fontSize: 13,
+              lineHeight: 18,
               fontWeight: "600",
             },
           }}
