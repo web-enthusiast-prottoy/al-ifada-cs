@@ -2,11 +2,11 @@ import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getMemberQard, qardApplicationSummary } from "@/lib/member-qard";
 import { getPortalSettings } from "@/lib/portal-settings";
 import { qardEligibility, qardOptions } from "@/lib/qard";
 
 const privateHeaders = { "Cache-Control": "private, no-store" };
-const applicationSelection = { id: true, amountPoisha: true, submittedAt: true } as const;
 const submissionPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function failure(error: string, status: number) {
@@ -21,14 +21,7 @@ export async function GET(request: Request) {
       return failure("এই আবেদন সক্রিয় সেভিংস ফান্ড সদস্যদের জন্য।", 403);
     }
 
-    const options = qardOptions(await getPortalSettings());
-    const latestApplication = await prisma.qardApplication.findFirst({
-      where: { applicantId: user.id },
-      orderBy: { submittedAt: "desc" },
-      select: applicationSelection,
-    });
-
-    return NextResponse.json({ options, latestApplication }, { headers: privateHeaders });
+    return NextResponse.json(await getMemberQard(user.id), { headers: privateHeaders });
   } catch {
     return failure("আবেদনের তথ্য লোড করা যায়নি। আবার চেষ্টা করুন।", 500);
   }
@@ -61,7 +54,7 @@ export async function POST(request: Request) {
     }
 
     const unique = { applicantId_submissionId: { applicantId: user.id, submissionId } };
-    const previous = await prisma.qardApplication.findUnique({ where: unique, select: applicationSelection });
+    const previous = await prisma.qardApplication.findUnique({ where: unique, select: qardApplicationSummary });
     if (previous) return NextResponse.json({ application: previous }, { headers: privateHeaders });
 
     try {
@@ -83,14 +76,14 @@ export async function POST(request: Request) {
             applicantId: user.id, submissionId, amountPoisha, repaymentMonths, reason,
             note: note.trim(), guarantorName: guarantorName.trim(), guarantorPhone,
           },
-          select: applicationSelection,
+          select: qardApplicationSummary,
         });
       });
       if (!application) return failure("সদস্যতার মেয়াদ বা বর্তমান ঋণসীমা অনুযায়ী এই আবেদন করা যাবে না।", 422);
       return NextResponse.json({ application }, { status: 201, headers: privateHeaders });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code)) {
-        const existing = await prisma.qardApplication.findUnique({ where: unique, select: applicationSelection });
+        const existing = await prisma.qardApplication.findUnique({ where: unique, select: qardApplicationSummary });
         if (existing) return NextResponse.json({ application: existing }, { headers: privateHeaders });
       }
       throw error;

@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { dhakaCalendar, type ProfitPeriod, type ProfitReport } from "@/lib/profit-report";
+import type { ProfitPeriod, ProfitReport } from "@/lib/profit-report";
 import { toBengaliNumerals } from "@/lib/utils";
+import { ProfitReportSkeleton } from "./admin-skeleton";
 
 const monthFormat = new Intl.DateTimeFormat("bn-BD", { month: "long", timeZone: "UTC" });
 const shortMonth = new Intl.DateTimeFormat("bn-BD", { month: "short", timeZone: "UTC" });
@@ -86,20 +87,26 @@ function ProfitChart({ report, period }: { report: ProfitReport; period: ProfitP
   );
 }
 
-export function ProfitAnalytics({ revision }: { revision: number }) {
-  const [initial] = useState(() => dhakaCalendar(new Date()));
+export function ProfitAnalytics({ revision, initial }: {
+  revision: number;
+  initial: { year: number; month: number; report: ProfitReport | null };
+}) {
   const [period, setPeriod] = useState<ProfitPeriod>("monthly");
   const [year, setYear] = useState(initial.year);
   const [month, setMonth] = useState(initial.month);
   const [reload, setReload] = useState(0);
-  const [loaded, setLoaded] = useState<{ key: string; report: ProfitReport | null } | null>(null);
   const url = `/api/v1/admin/profits/analytics?period=${period}&year=${year}${period === "monthly" ? `&month=${month}` : ""}`;
   const requestKey = `${url}:${revision}:${reload}`;
-  const result = loaded?.key === requestKey ? loaded : null;
+  const [loaded, setLoaded] = useState<{ key: string; report: ProfitReport | null }>({
+    key: requestKey, report: initial.report,
+  });
+  const result = loaded.key === requestKey ? loaded : null;
   const report = result?.report;
-  const years = loaded?.report?.years ?? [initial.year];
+  const years = loaded.report?.years ?? initial.report?.years ?? [initial.year];
 
+  const needsReport = !result;
   useEffect(() => {
+    if (!needsReport) return;
     const controller = new AbortController();
     async function load() {
       try {
@@ -139,7 +146,7 @@ export function ProfitAnalytics({ revision }: { revision: number }) {
         </div>
       </div>
       <div className="space-y-5 p-4 sm:p-6">
-        {!result && <p role="status" className="text-slate-600">পরিসংখ্যান লোড হচ্ছে...</p>}
+        {!result && <ProfitReportSkeleton />}
         {result && !report && (
           <div role="alert" className="text-red-800">
             <p>লভ্যাংশের পরিসংখ্যান লোড করা যায়নি।</p>

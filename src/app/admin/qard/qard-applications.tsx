@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Search, UserRound, X } from "lucide-react";
 import { toBengaliNumerals } from "@/lib/utils";
+import { PaymentRowsSkeleton } from "../admin-skeleton";
 
 interface QardApplication {
   id: string;
@@ -73,8 +74,7 @@ export function QardApplications({
         {filtered && <Link href="/admin/qard" scroll={false} className="col-span-full inline-flex min-h-11 w-fit items-center rounded-lg px-2 font-semibold text-acs-emerald-800 hover:bg-acs-emerald-50">সব মুছুন</Link>}
       </form>
 
-      {loading && <p role="status" className="pt-3 text-slate-600">আবেদন খোঁজা হচ্ছে...</p>}
-      {applications.length === 0 ? (
+      {loading ? <PaymentRowsSkeleton label="আবেদন খোঁজা হচ্ছে" /> : applications.length === 0 ? (
         <p className="py-7 text-slate-600">{filtered ? "কোনো আবেদন মেলেনি।" : "এখনও কোনো আবেদন জমা পড়েনি।"}</p>
       ) : (
         <ul aria-busy={loading} className="divide-y divide-slate-100">

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
-import { getAuthenticatedUser } from "@/lib/auth";
+import { getAdminSession } from "../admin-session";
 import { prisma } from "@/lib/prisma";
 import { toBengaliNumerals } from "@/lib/utils";
 import { QardApplications } from "./qard-applications";
@@ -18,7 +18,7 @@ function monthNumber(date: Date) {
 type QardQuery = { page?: string; q?: string; reason?: string; month?: string };
 
 export default async function AdminQardPage({ searchParams }: { searchParams: Promise<QardQuery> }) {
-  const admin = await getAuthenticatedUser();
+  const admin = await getAdminSession();
   if (!admin) redirect("/login");
   if (admin.role !== "ADMIN" || admin.status !== "ACTIVE") redirect("/admin");
 
@@ -43,7 +43,7 @@ export default async function AdminQardPage({ searchParams }: { searchParams: Pr
     } }),
   };
 
-  const [data, reasons, oldest, newest] = await Promise.all([
+  const [data, reasons, range] = await Promise.all([
     prisma.$transaction(async (tx) => {
       const count = await tx.qardApplication.count({ where });
       const pageCount = Math.max(1, Math.ceil(count / pageSize));
@@ -62,12 +62,13 @@ export default async function AdminQardPage({ searchParams }: { searchParams: Pr
       return { applications, count, pageCount, page };
     }),
     prisma.qardApplication.groupBy({ by: ["reason"], orderBy: { reason: "asc" } }),
-    prisma.qardApplication.findFirst({ orderBy: { submittedAt: "asc" }, select: { submittedAt: true } }),
-    prisma.qardApplication.findFirst({ orderBy: { submittedAt: "desc" }, select: { submittedAt: true } }),
+    prisma.qardApplication.aggregate({ _min: { submittedAt: true }, _max: { submittedAt: true } }),
   ]);
 
-  const lastMonth = newest ? monthNumber(newest.submittedAt) : 0;
-  const monthOptions = Array.from({ length: oldest ? lastMonth - monthNumber(oldest.submittedAt) + 1 : 0 }, (_, index) => {
+  const oldest = range._min.submittedAt;
+  const newest = range._max.submittedAt;
+  const lastMonth = newest ? monthNumber(newest) : 0;
+  const monthOptions = Array.from({ length: oldest ? lastMonth - monthNumber(oldest) + 1 : 0 }, (_, index) => {
     const value = lastMonth - index;
     const date = new Date(Date.UTC(Math.floor(value / 12), value % 12, 1));
     return { value: monthKey.format(date), label: monthLabel.format(date) };
