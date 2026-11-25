@@ -28,6 +28,7 @@ export function Footer() {
             <nav aria-label="ফুটার নেভিগেশন" className="flex flex-wrap gap-x-6 gap-y-2 text-slate-700">
               <Link href="/#charter" className="inline-flex min-h-11 items-center hover:text-acs-emerald-800 transition-colors">মূলনীতি</Link>
               <Link href="/#funds" className="inline-flex min-h-11 items-center hover:text-acs-emerald-800 transition-colors">সঞ্চয়ের মাধ্যম</Link>
+              <Link href="/#about" className="inline-flex min-h-11 items-center hover:text-acs-emerald-800 transition-colors">আমাদের কথা</Link>
               <Link href="/login" className="inline-flex min-h-11 items-center hover:text-acs-emerald-800 transition-colors">লগইন</Link>
             </nav>
             <Link

@@ -61,6 +61,9 @@ export function Navbar() {
             <Link href="#qard" className="hover:text-acs-emerald-800 transition-colors py-1">
               কর্জে হাসানাহ
             </Link>
+            <Link href="#about" className="hover:text-acs-emerald-800 transition-colors py-1">
+              আমাদের কথা
+            </Link>
           </div>
 
           {/* Action CTAs */}
@@ -138,6 +141,13 @@ export function Navbar() {
               className="px-3 min-h-11 flex items-center rounded-md text-base font-medium text-slate-700 hover:bg-acs-emerald-50 hover:text-acs-emerald-800"
             >
               কর্জে হাসানাহ
+            </Link>
+            <Link
+              href="#about"
+              onClick={() => setIsOpen(false)}
+              className="px-3 min-h-11 flex items-center rounded-md text-base font-medium text-slate-700 hover:bg-acs-emerald-50 hover:text-acs-emerald-800"
+            >
+              আমাদের কথা
             </Link>
 
             <div className="pt-2 flex flex-col gap-2">

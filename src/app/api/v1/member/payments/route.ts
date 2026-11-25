@@ -67,16 +67,17 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "সঠিক পেমেন্ট তথ্য দিন।" }, { status: 400 });
   }
-  const { installmentMonth, amount, paymentMethod, transactionId, senderAccount } = body;
+  const { installmentMonth, amount, paymentMethod, transactionId, senderAccount, slipImageUrl } = body;
   const month = typeof installmentMonth === "string" ? installmentMonth.trim() : "";
   const method = typeof paymentMethod === "string" ? paymentMethod.trim() : "";
   const reference = typeof transactionId === "string" ? transactionId.trim() : "";
   const sender = typeof senderAccount === "string" ? senderAccount.trim() : "";
+  const slip = typeof slipImageUrl === "string" ? slipImageUrl.trim() : "";
   const value = typeof amount === "number" || typeof amount === "string" ? Number(amount) : NaN;
   const poisha = Math.round(value * 100);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !["BKASH", "NAGAD", "ROCKET", "BANK_TRANSFER"].includes(method)
     || !Number.isFinite(value) || poisha < 1 || value > 10000000 || value !== poisha / 100
-    || reference.length < 4 || reference.length > 100 || sender.length > 100) {
+    || reference.length < 4 || reference.length > 100 || sender.length > 100 || slip.length > 500) {
     return NextResponse.json({ error: "মাস, টাকার পরিমাণ, মাধ্যম এবং ট্রানজেকশন নম্বর সঠিকভাবে দিন।" }, { status: 400 });
   }
   const duplicate = await prisma.payment.findFirst({
@@ -92,6 +93,7 @@ export async function POST(request: Request) {
         paymentMethod: method,
         transactionId: reference,
         senderAccount: sender || null,
+        slipImageUrl: slip || null,
         status: "PENDING",
       },
     });

@@ -87,8 +87,22 @@ export async function POST(request: Request) {
     const response = NextResponse.json({
       success: true,
       message: "সদস্য হিসাব তৈরি হয়েছে। NID যাচাই সম্পন্ন করুন।",
+      token,
       memberId: newUser.memberId,
       passbookNumber: newUser.passbookNumber,
+      user: {
+        id: newUser.id,
+        memberId: newUser.memberId,
+        fullName: newUser.fullName,
+        phone: newUser.phone,
+        email: newUser.email,
+        role: newUser.role,
+        status: newUser.status,
+        fundType: newUser.fundType,
+        activeShares: newUser.activeShares,
+        monthlyCommitment: newUser.monthlyCommitment,
+        passbookNumber: newUser.passbookNumber,
+      },
     });
     response.cookies.set("acs_token", token, {
       httpOnly: true,

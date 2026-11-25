@@ -25,6 +25,8 @@ import {
   ArrowUpRight,
   Minus,
   Plus,
+  Quote,
+  User,
 } from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
@@ -801,6 +803,51 @@ export default function HomePage() {
                 <p className="mt-5 text-slate-700 leading-relaxed">
                   সুবিধাটি পরিকল্পনাধীন। ৫০% সীমা প্রতিষ্ঠানের মোট তহবিলের জন্য।
                 </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="about" className="scroll-mt-20 py-16 lg:py-24 bg-white border-b border-slate-200">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
+              <h2 className="text-heading-h2 font-extrabold text-acs-slate-900 tracking-tight leading-snug">
+                আমাদের কথা ও নেতৃত্ব
+              </h2>
+              <p className="mt-2 text-slate-600 text-base sm:text-lg">
+                সুদমুক্ত অর্থনীতি ও পারস্পরিক সহযোগিতার অঙ্গীকার
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200/90 bg-acs-paper p-6 sm:p-10 shadow-xs">
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-8">
+                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-acs-emerald-50 border border-acs-emerald-100 flex items-center justify-center flex-shrink-0 text-acs-emerald-800 shadow-xs">
+                  <User className="w-12 h-12 stroke-[1.5]" aria-hidden="true" />
+                </div>
+
+                <div className="flex-1 text-center sm:text-left">
+                  <Quote className="w-6 h-6 text-acs-gold-600 mb-3 mx-auto sm:mx-0 stroke-[1.75]" aria-hidden="true" />
+                  
+                  <blockquote className="text-base sm:text-lg text-slate-800 leading-relaxed font-normal">
+                    "সুদমুক্ত সমাজ গঠন ও হালাল উপার্জনে প্রতিটি মানুষের কষ্টার্জিত সঞ্চয়কে নিরাপদ রাখাই আল-ইফাদার মূল লক্ষ্য। আমরা বিশ্বাস করি, আমানতদারি ও সহযোগিতাই একটি আত্মনির্ভরশীল অর্থনীতির ভিত্তি।"
+                  </blockquote>
+
+                  <div className="mt-6 pt-5 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                      <h3 className="text-xl sm:text-2xl font-bold text-acs-emerald-950 leading-snug">
+                        মুহাম্মাদ সামিউল
+                      </h3>
+                      <p className="text-sm sm:text-base text-slate-600 font-medium mt-0.5">
+                        প্রতিষ্ঠাতা ও সভাপতি, আল-ইফাদা কো-অপারেটিভ সেভিংস
+                      </p>
+                    </div>
+
+                    <div className="inline-flex items-center justify-center sm:justify-start gap-1.5 text-xs font-semibold text-acs-emerald-800 bg-acs-emerald-100/70 px-3 py-1.5 rounded-full self-center sm:self-auto">
+                      <ShieldCheck className="w-4 h-4 stroke-[2]" aria-hidden="true" />
+                      <span>শরীয়াহ পরিচালনা পরিষদ</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
