@@ -37,6 +37,7 @@ const MIME_TYPES: Record<string, string> = {
   ".otf": "font/otf",
   ".woff": "font/woff",
   ".woff2": "font/woff2",
+  ".xml": "application/xml",
 };
 
 export function getBundlesRootDir(): string {
@@ -88,7 +89,9 @@ export function buildMultipartResponse(
     headers: {
       "expo-protocol-version": "1",
       "expo-sfv-version": "0",
-      "cache-control": "private, max-age=0",
+      "cache-control": "no-store, no-cache, must-revalidate, max-age=0",
+      "cdn-cache-control": "no-store",
+      "vercel-cdn-cache-control": "no-store",
       "content-type": `multipart/mixed; boundary=${boundary}`,
     },
   });
@@ -128,7 +131,23 @@ export async function buildUpdateManifest(params: {
     return { status: "none" as const };
   }
 
-  const updateId = sha256ToUuid(`${runtimeVersion}:${platform}:${metadataRaw}`);
+  // Prefer publish-meta.json createdAt because serverless deployments (e.g. Vercel)
+  // reset file mtimes to 2018-10-20, which causes expo-updates to reject updates as older
+  // than the embedded APK build.
+  let createdAt = statMtime.toISOString();
+  try {
+    const publishMetaRaw = await fs.readFile(path.join(bundleDir, "publish-meta.json"), "utf-8");
+    const publishMeta = JSON.parse(publishMetaRaw) as { createdAt?: string };
+    if (publishMeta.createdAt && !Number.isNaN(Date.parse(publishMeta.createdAt))) {
+      createdAt = new Date(publishMeta.createdAt).toISOString();
+    }
+  } catch {
+    if (statMtime.getUTCFullYear() < 2024) {
+      createdAt = new Date().toISOString();
+    }
+  }
+
+  const updateId = sha256ToUuid(`${runtimeVersion}:${platform}:${metadataRaw}:${createdAt}`);
   if (currentUpdateId && currentUpdateId === updateId) {
     return { status: "up-to-date" as const, updateId };
   }
@@ -175,7 +194,7 @@ export async function buildUpdateManifest(params: {
     status: "update" as const,
     manifest: {
       id: updateId,
-      createdAt: statMtime.toISOString(),
+      createdAt,
       runtimeVersion,
       launchAsset: {
         hash: launchHashes.hash,

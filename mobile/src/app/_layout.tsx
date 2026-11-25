@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Platform } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -7,14 +7,17 @@ import * as Updates from "expo-updates";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "@/context/AuthContext";
-import { colors } from "@/theme/tokens";
+import { colors, fonts, radius, spacing, typography } from "@/theme/tokens";
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [updateCheckDone, setUpdateCheckDone] = useState(
-    __DEV__ || Platform.OS === "web" || !Updates.isEnabled
-  );
+  const canUseUpdates = !__DEV__ && Platform.OS !== "web" && Updates.isEnabled;
+  const [updateCheckDone, setUpdateCheckDone] = useState(!canUseUpdates);
+  const [updateReady, setUpdateReady] = useState(false);
+  const enteredAppRef = useRef(false);
+  const checkingRef = useRef(false);
+  const lastCheckedAtRef = useRef(0);
 
   const [fontsLoaded, fontError] = useFonts({
     Kalpurush: require("@/assets/fonts/kalpurush.ttf"),
@@ -27,42 +30,74 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    if (__DEV__ || Platform.OS === "web" || !Updates.isEnabled) {
+    if (!canUseUpdates) {
       return;
     }
 
-    let cancelled = false;
+    const runSync = async (isStartup: boolean) => {
+      if (checkingRef.current) {
+        return;
+      }
+      checkingRef.current = true;
+      lastCheckedAtRef.current = Date.now();
 
-    const checkAndApplyUpdate = async () => {
+      let splashTimer: ReturnType<typeof setTimeout> | null = null;
+      if (isStartup) {
+        splashTimer = setTimeout(() => {
+          enteredAppRef.current = true;
+          setUpdateCheckDone(true);
+        }, 4000);
+      }
+
       try {
-        const timeout = new Promise<null>((resolve) =>
-          setTimeout(() => resolve(null), 4000)
-        );
-        const result = await Promise.race([
-          Updates.checkForUpdateAsync(),
-          timeout,
-        ]);
+        const result = await Updates.checkForUpdateAsync();
+        if (result.isAvailable) {
+          if (isStartup && !enteredAppRef.current && splashTimer) {
+            clearTimeout(splashTimer);
+            splashTimer = setTimeout(() => {
+              enteredAppRef.current = true;
+              setUpdateCheckDone(true);
+            }, 15000);
+          }
 
-        if (result && result.isAvailable) {
-          await Updates.fetchUpdateAsync();
-          await Updates.reloadAsync();
-          return;
+          const fetched = await Updates.fetchUpdateAsync();
+          if (fetched.isNew) {
+            if (!enteredAppRef.current) {
+              await Updates.reloadAsync();
+              return;
+            }
+            setUpdateReady(true);
+          }
         }
       } catch {
         // Proceed with cached bundle if offline or update server unreachable
       } finally {
-        if (!cancelled) {
+        if (splashTimer) {
+          clearTimeout(splashTimer);
+        }
+        checkingRef.current = false;
+        if (isStartup && !enteredAppRef.current) {
+          enteredAppRef.current = true;
           setUpdateCheckDone(true);
         }
       }
     };
 
-    void checkAndApplyUpdate();
+    const startupTimer = setTimeout(() => {
+      void runSync(true);
+    }, 0);
+
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active" && Date.now() - lastCheckedAtRef.current > 60_000) {
+        void runSync(false);
+      }
+    });
 
     return () => {
-      cancelled = true;
+      clearTimeout(startupTimer);
+      subscription.remove();
     };
-  }, []);
+  }, [canUseUpdates]);
 
   useEffect(() => {
     if ((fontsLoaded || fontError) && updateCheckDone) {
@@ -94,7 +129,58 @@ export default function RootLayout() {
             }}
           />
         </Stack>
+        {updateReady ? (
+          <View style={styles.updateBanner}>
+            <Text style={styles.updateBannerText}>নতুন আপডেট ডাউনলোড হয়েছে</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void Updates.reloadAsync()}
+              style={({ pressed }) => [styles.updateBannerBtn, pressed && { opacity: 0.85 }]}
+            >
+              <Text style={styles.updateBannerBtnText}>আপডেট করুন</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </AuthProvider>
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  updateBanner: {
+    position: "absolute",
+    left: spacing.lg,
+    right: spacing.lg,
+    bottom: spacing.xl,
+    backgroundColor: colors.emerald950,
+    borderWidth: 1,
+    borderColor: colors.emerald800,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  updateBannerText: {
+    flex: 1,
+    fontFamily: fonts.body,
+    ...typography.sm,
+    color: "#FFFFFF",
+  },
+  updateBannerBtn: {
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.gold500,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  updateBannerBtnText: {
+    fontFamily: fonts.body,
+    ...typography.sm,
+    fontWeight: "700",
+    color: colors.emerald950,
+  },
+});

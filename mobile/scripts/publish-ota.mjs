@@ -27,5 +27,19 @@ const configRaw = execSync("npx expo config --json --type public", {
 });
 fs.writeFileSync(path.join(outDir, "expoConfig.json"), configRaw);
 
+// Persist the publish timestamp so serverless hosts (e.g. Vercel, where fs mtime is frozen to 2018)
+// still serve an accurate createdAt newer than previously built APKs/bundles.
+fs.writeFileSync(
+  path.join(outDir, "publish-meta.json"),
+  JSON.stringify(
+    {
+      runtimeVersion,
+      createdAt: new Date().toISOString(),
+    },
+    null,
+    2
+  )
+);
+
 console.log(`\nOTA bundle ready at: ${outDir}`);
 console.log("Deploy or restart the web server to serve this update to mobile clients.");
