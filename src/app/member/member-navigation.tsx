@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import type { MemberView } from "./member-view";
 import {
   BookOpen,
   ChevronDown,
@@ -23,8 +24,6 @@ export const memberViews = [
   { id: "returns", label: "মুনাফার হিসাব", shortLabel: "মুনাফা", Icon: TrendingUp },
   { id: "qard", label: "সুদমুক্ত ঋণ (কর্জ)", shortLabel: "কর্জ", Icon: ShieldCheck },
 ] as const;
-
-export type MemberView = (typeof memberViews)[number]["id"] | "profile";
 
 function ProfileAvatar() {
   return (

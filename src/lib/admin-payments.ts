@@ -49,24 +49,26 @@ export async function getAdminPayments(params: URLSearchParams) {
     }),
   };
 
-  const { payments, count, page, pageCount, months } = await prisma.$transaction(async (tx) => {
-    const count = await tx.payment.count({ where });
-    const pageCount = Math.max(1, Math.ceil(count / pageSize));
-    const page = Number.isSafeInteger(requestedPage) ? Math.max(1, Math.min(pageCount, requestedPage)) : 1;
-    const payments = await tx.payment.findMany({
-      where, skip: (page - 1) * pageSize, take: pageSize,
-      orderBy: [Object.hasOwn(orders, sort) ? orders[sort] : orders.oldest, { id: "asc" }],
-      select: {
-        id: true, status: true, verifiedAt: true, rejectionReason: true,
-        amount: true, installmentMonth: true, paymentMethod: true, transactionId: true, senderAccount: true, submittedAt: true,
-        member: { select: { memberId: true, fullName: true, phone: true } },
-      },
-    });
-    const months = preview ? [] : await tx.payment.groupBy({
+  const [{ payments, count, page, pageCount }, months] = await Promise.all([
+    prisma.$transaction(async (tx) => {
+      const count = await tx.payment.count({ where });
+      const pageCount = Math.max(1, Math.ceil(count / pageSize));
+      const page = Number.isSafeInteger(requestedPage) ? Math.max(1, Math.min(pageCount, requestedPage)) : 1;
+      const payments = await tx.payment.findMany({
+        where, skip: (page - 1) * pageSize, take: pageSize,
+        orderBy: [Object.hasOwn(orders, sort) ? orders[sort] : orders.oldest, { id: "asc" }],
+        select: {
+          id: true, status: true, verifiedAt: true, rejectionReason: true,
+          amount: true, installmentMonth: true, paymentMethod: true, transactionId: true, senderAccount: true, submittedAt: true,
+          member: { select: { memberId: true, fullName: true, phone: true } },
+        },
+      });
+      return { payments, count, page, pageCount };
+    }),
+    preview ? [] : prisma.payment.groupBy({
       by: ["installmentMonth"], orderBy: { installmentMonth: "desc" },
-    });
-    return { payments, count, page, pageCount, months };
-  });
+    }),
+  ]);
 
   return {
     payments: payments.map((payment) => ({

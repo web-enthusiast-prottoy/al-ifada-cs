@@ -5,13 +5,14 @@ import { ArrowRight, ChartNoAxesCombined, ReceiptText, Users, X } from "lucide-r
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { toBengaliNumerals } from "@/lib/utils";
+import type { ProfitReport } from "@/lib/profit-report";
 import { ProfitAnalytics } from "./profit-analytics";
 
 const taka = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 });
 const card = "min-w-0 rounded-[14px] border border-slate-200 bg-white";
 const cardHeader = "flex items-center gap-2.5 border-b border-slate-200 p-4 sm:px-6 sm:py-5";
 
-export function AdminProfit() {
+export function AdminProfit({ initial }: { initial: { year: number; month: number; report: ProfitReport | null } }) {
   const [cycle, setCycle] = useState("");
   const [amount, setAmount] = useState("");
   const [draft, setDraft] = useState<{ title: string; total: number } | null>(null);
@@ -117,7 +118,7 @@ export function AdminProfit() {
         </section>
       </div>
 
-      <ProfitAnalytics revision={revision} />
+      <ProfitAnalytics revision={revision} initial={initial} />
 
       <dialog
         ref={dialog}

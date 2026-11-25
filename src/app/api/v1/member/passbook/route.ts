@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getMemberPassbook } from "@/lib/member-dashboard";
 import { getAuthenticatedUser } from "@/lib/auth";
 
 export async function GET(request: Request) {
@@ -8,19 +8,8 @@ export async function GET(request: Request) {
     if (!user) return NextResponse.json({ error: "অননুমোদিত।" }, { status: 401 });
     if (user.role !== "MEMBER" || !["ACTIVE", "PENDING"].includes(user.status)) return NextResponse.json({ error: "সদস্য অ্যাক্সেস প্রয়োজন।" }, { status: 403 });
 
-    const entries = await prisma.passbookEntry.findMany({
-      where: { memberId: user.id },
-      orderBy: { entryDate: "asc" },
-      include: {
-        payment: {
-          select: {
-            paymentMethod: true,
-            transactionId: true,
-            installmentMonth: true,
-          },
-        },
-      },
-    });
+    const withdrawalsOnly = new URL(request.url).searchParams.get("withdrawals") === "1";
+    const entries = await getMemberPassbook(user.id, withdrawalsOnly);
 
     return NextResponse.json({
       success: true,
@@ -32,7 +21,7 @@ export async function GET(request: Request) {
         fundType: user.fundType,
       },
       entries,
-    });
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("Passbook API error:", error);
     return NextResponse.json({ error: "পাস-বই লোড করা যায়নি।" }, { status: 500 });

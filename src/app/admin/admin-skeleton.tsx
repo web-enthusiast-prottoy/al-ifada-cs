@@ -8,10 +8,10 @@ export function Skeleton({ className }: { className: string }) {
   return <div className={`rounded-md bg-slate-200/70 ${className}`} />;
 }
 
-export function PaymentRowsSkeleton() {
+export function PaymentRowsSkeleton({ label = "কিস্তির তালিকা লোড হচ্ছে" }: { label?: string }) {
   return (
     <div role="status">
-      <span className="sr-only">কিস্তির তালিকা লোড হচ্ছে</span>
+      <span className="sr-only">{label}</span>
       <div aria-hidden="true" className="divide-y divide-slate-100 motion-safe:animate-pulse">
         {[0, 1, 2, 3].map((row) => (
           <div key={row} className="grid min-h-[72px] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 min-[440px]:grid-cols-[minmax(0,1fr)_minmax(56px,0.6fr)_auto_auto] sm:gap-4">
@@ -27,6 +27,29 @@ export function PaymentRowsSkeleton() {
             <Skeleton className="h-3 w-12 sm:w-16" />
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+export function ProfitReportSkeleton() {
+  return (
+    <div role="status">
+      <span className="sr-only">পরিসংখ্যান লোড হচ্ছে</span>
+      <div aria-hidden="true" className="space-y-5 motion-safe:animate-pulse">
+        <div className="grid gap-2 sm:grid-cols-3">
+          {[0, 1, 2].map((card) => (
+            <div key={card} className="space-y-2 rounded-lg border border-slate-100 bg-acs-paper px-3 py-2.5">
+              <Skeleton className="h-4 w-3/4 max-w-32" />
+              <Skeleton className="h-6 w-20" />
+            </div>
+          ))}
+        </div>
+        <div className="grid h-52 grid-cols-8 items-end gap-2 border-b border-slate-100 px-2 sm:gap-4">
+          {["h-1/4", "h-2/5", "h-1/3", "h-3/5", "h-2/5", "h-3/4", "h-1/2", "h-2/3"].map((height, index) => (
+            <Skeleton key={index} className={height} />
+          ))}
+        </div>
       </div>
     </div>
   );

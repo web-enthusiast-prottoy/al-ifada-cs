@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { toBengaliNumerals } from "@/lib/utils";
+import { MemberFormSkeleton } from "./member-skeleton";
 import type { QardOptions } from "@/lib/qard";
 
 interface SubmittedApplication {
@@ -12,6 +13,8 @@ interface SubmittedApplication {
   amountPoisha: number;
   submittedAt: string;
 }
+
+export type QardData = { options: QardOptions; latestApplication: SubmittedApplication | null };
 
 const steps = ["ঋণের তথ্য", "জামিনদার", "আবেদন দেখে নিন"];
 const headings = ["ঋণের তথ্য দিন", "জামিনদারের তথ্য দিন", "আবেদনের তথ্য ঠিক আছে?"];
@@ -29,13 +32,13 @@ function taka(amount: number) {
 }
 
 export function QardApplication({
-  name, memberId, limit, isEligible,
-}: { name: string; memberId: string; limit: number; isEligible: boolean }) {
-  const [options, setOptions] = useState<QardOptions | null>(null);
-  const [loading, setLoading] = useState(true);
+  name, memberId, limit, isEligible, initial,
+}: { name: string; memberId: string; limit: number; isEligible: boolean; initial?: QardData }) {
+  const [options, setOptions] = useState<QardOptions | null>(initial?.options ?? null);
+  const [loading, setLoading] = useState(initial === undefined);
   const [loadError, setLoadError] = useState(false);
   const [reload, setReload] = useState(0);
-  const [latest, setLatest] = useState<SubmittedApplication | null>(null);
+  const [latest, setLatest] = useState<SubmittedApplication | null>(initial?.latestApplication ?? null);
   const [step, setStep] = useState<number | null>(null);
   const [fields, setFields] = useState(emptyForm);
   const [error, setError] = useState("");
@@ -47,6 +50,7 @@ export function QardApplication({
   const confirmedNow = useRef(false);
 
   useEffect(() => {
+    if (initial && reload === 0) return;
     const controller = new AbortController();
     async function load() {
       setLoading(true);
@@ -54,7 +58,7 @@ export function QardApplication({
       try {
         const response = await fetch("/api/v1/member/qard", { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error();
-        const data = await response.json() as { options: QardOptions; latestApplication: SubmittedApplication | null };
+        const data = await response.json() as QardData;
         if (!controller.signal.aborted) {
           setOptions(data.options);
           setLatest(data.latestApplication);
@@ -67,7 +71,7 @@ export function QardApplication({
     }
     void load();
     return () => controller.abort();
-  }, [reload]);
+  }, [initial, reload]);
 
   useEffect(() => {
     if (step !== null) heading.current?.focus();
@@ -134,7 +138,7 @@ export function QardApplication({
     }
   }
 
-  if (loading) return <p role="status" className="mt-4 text-sm text-slate-600">আবেদনের তথ্য লোড হচ্ছে...</p>;
+  if (loading) return <div className="mt-4"><MemberFormSkeleton label="আবেদনের তথ্য লোড হচ্ছে" /></div>;
   if (loadError) return (
     <div role="alert" className="mt-4 text-sm text-red-800">
       <p>আবেদনের তথ্য লোড করা যায়নি।</p>

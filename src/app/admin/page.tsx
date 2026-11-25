@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
 import { Clock, Users, Wallet } from "lucide-react";
+import { getProfitReport } from "@/lib/admin-profit-report";
+import { dhakaCalendar } from "@/lib/profit-report";
 import { getAdminMetrics } from "@/lib/admin-metrics";
+import { isPaymentStatus } from "@/lib/admin-payment-status";
 import { getAdminPayments } from "@/lib/admin-payments";
 import { formatBDT, toBengaliNumerals } from "@/lib/utils";
 import { AdminPayments } from "./admin-payments";
@@ -15,7 +18,7 @@ const monthFormat = new Intl.DateTimeFormat("bn-BD", {
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string | string[] }>;
+  searchParams: Promise<{ view?: string | string[]; status?: string | string[] }>;
 }) {
   const [user, params] = await Promise.all([getAdminSession(), searchParams]);
   if (user?.status !== "ACTIVE" || (user.role !== "ADMIN" && user.role !== "MANAGER")) {
@@ -24,19 +27,32 @@ export default async function AdminPage({
 
   const view = Array.isArray(params.view) ? params.view[0] : params.view;
   if (view === "payments") {
+    const status = (Array.isArray(params.status) ? params.status[0] : params.status) ?? null;
+    const filters = new URLSearchParams();
+    if (isPaymentStatus(status)) filters.set("status", status);
+    filters.set("sort", "oldest");
+    const page = await getAdminPayments(filters).catch((error) => {
+      console.error("Admin payment list initial load error:", error);
+      return null;
+    });
     return (
       <main className={adminPage}>
         <h1 className={adminHeading}>কিস্তি</h1>
-        <AdminPayments preview={false} />
+        <AdminPayments preview={false} initialPage={page} initialQuery={filters.toString()} />
       </main>
     );
   }
 
   if (view === "profit" && user.role === "ADMIN") {
+    const { year, month } = dhakaCalendar(new Date());
+    const report = await getProfitReport("monthly", year, month, year).catch((error) => {
+      console.error("Profit analytics initial load error:", error);
+      return null;
+    });
     return (
       <main className={adminPage}>
         <h1 className={adminHeading}>লভ্যাংশ</h1>
-        <AdminProfit />
+        <AdminProfit initial={{ year, month, report }} />
       </main>
     );
   }
@@ -79,7 +95,7 @@ export default async function AdminPage({
         ))}
       </section>
       <div className={dashboardColumns}>
-        <AdminPayments preview initialPage={preview} />
+        <AdminPayments preview initialPage={preview} initialQuery="preview=1" />
         <section aria-labelledby="admin-collection-title" className="min-w-0 rounded-[14px] border border-slate-200 bg-white px-3.5 sm:px-6">
           <div className="flex min-h-[60px] items-center justify-between gap-3 border-b border-slate-200 sm:min-h-[73px]">
             <h2 id="admin-collection-title" className="text-[21px] text-acs-emerald-950 sm:text-2xl">মাসিক আদায়</h2>

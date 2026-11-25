@@ -33,11 +33,16 @@ function paymentMonth(month: string) {
   return Number.isNaN(date.getTime()) ? month : monthFormat.format(date);
 }
 
-export function AdminPayments({ preview, initialPage }: { preview: boolean; initialPage?: PaymentPage | null }) {
+export function AdminPayments({ preview, initialPage, initialQuery }: {
+  preview: boolean;
+  initialPage?: PaymentPage | null;
+  initialQuery: string;
+}) {
   const router = useRouter();
   const statusInput = useSearchParams().get("status");
   const status = preview ? "PENDING" : isPaymentStatus(statusInput) ? statusInput : "";
   const [loaded, setLoaded] = useState<{ request: string; initialPage?: PaymentPage | null; page: PaymentPage | null } | null>(null);
+  const [initialInvalidated, setInitialInvalidated] = useState(false);
   const [paging, setPaging] = useState({ key: "", page: 1 });
   const [selected, setSelected] = useState<AdminPayment | null>(null);
   const [rejecting, setRejecting] = useState(false);
@@ -68,10 +73,12 @@ export function AdminPayments({ preview, initialPage }: { preview: boolean; init
   }
   const key = params.toString();
   if (paging.key === key && paging.page > 1) params.set("page", String(paging.page));
-  const request = `/api/v1/admin/payments?${params.toString()}`;
+  const queryString = params.toString();
+  const request = `/api/v1/admin/payments?${queryString}`;
+  const useInitial = initialPage !== undefined && queryString === initialQuery && !initialInvalidated;
   const result = loaded?.request === request && loaded.initialPage === initialPage
     ? loaded
-    : initialPage === undefined ? null : { page: initialPage };
+    : useInitial ? { page: initialPage } : null;
   const currentPage = result?.page;
   const rows = invalidRange ? undefined : currentPage?.payments;
   const months = Array.from(new Set([filters.month, ...(loaded?.page?.months ?? [])])).filter(Boolean).sort().reverse();
@@ -91,15 +98,16 @@ export function AdminPayments({ preview, initialPage }: { preview: boolean; init
   }, [initialPage, invalidRange, request]);
 
   const searchDelay = query.trim() ? 170 : 0;
+  const needsPayments = !result && !invalidRange;
   useEffect(() => {
-    if (initialPage !== undefined || invalidRange) return;
+    if (!needsPayments) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => void loadPayments(controller.signal), searchDelay);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [initialPage, invalidRange, loadPayments, searchDelay]);
+  }, [loadPayments, needsPayments, searchDelay]);
 
   useEffect(() => {
     if (selected && !dialog.current?.open) dialog.current?.showModal();
@@ -138,6 +146,7 @@ export function AdminPayments({ preview, initialPage }: { preview: boolean; init
           setResolved(current?.status !== "PENDING");
         }
         if (preview) router.refresh();
+        else setInitialInvalidated(true);
       }
       if (!response.ok || !data.success) throw new Error(data.error ?? "পরিবর্তন সংরক্ষণ করা যায়নি।");
 
@@ -146,6 +155,7 @@ export function AdminPayments({ preview, initialPage }: { preview: boolean; init
       dialog.current?.close();
       setFeedback(action === "verify" ? "কিস্তি অনুমোদন করা হয়েছে।" : "কিস্তি বাতিল করা হয়েছে।");
       if (preview) router.refresh();
+      else setInitialInvalidated(true);
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "পরিবর্তন সংরক্ষণ করা যায়নি।");
     } finally {

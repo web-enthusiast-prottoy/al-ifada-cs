@@ -1,6 +1,46 @@
-import { adminHeading, adminPage, dashboardColumns, dashboardStatCard, dashboardStats, PaymentRowsSkeleton, Skeleton } from "./admin-skeleton";
+"use client";
+
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { adminHeading, adminPage, dashboardColumns, dashboardStatCard, dashboardStats, PaymentRowsSkeleton, ProfitReportSkeleton, Skeleton } from "./admin-skeleton";
 
 export default function AdminLoading() {
+  return <Suspense fallback={<DashboardLoading />}><AdminLoadingForView /></Suspense>;
+}
+
+function AdminLoadingForView() {
+  const view = useSearchParams().get("view");
+  if (view === "payments" || view === "profit") {
+    return (
+      <main className={adminPage}>
+        <h1 className={adminHeading}>{view === "payments" ? "কিস্তি" : "লভ্যাংশ"}</h1>
+        <div className="rounded-[14px] border border-slate-200 bg-white px-4 sm:px-6">
+          <div aria-hidden="true" className="flex min-h-[73px] items-center gap-3 border-b border-slate-200 motion-safe:animate-pulse">
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="ml-auto h-9 w-24" />
+          </div>
+          {view === "payments" ? (
+            <>
+              <div aria-hidden="true" className="space-y-3 border-b border-slate-100 py-4 motion-safe:animate-pulse">
+                <div className="flex gap-2">
+                  {[0, 1, 2, 3].map((filter) => <Skeleton key={filter} className="h-11 w-16" />)}
+                </div>
+                <Skeleton className="h-11 w-full" />
+              </div>
+              <PaymentRowsSkeleton />
+            </>
+          ) : (
+            <div className="py-5"><ProfitReportSkeleton /></div>
+          )}
+        </div>
+      </main>
+    );
+  }
+
+  return <DashboardLoading />;
+}
+
+function DashboardLoading() {
   return (
     <main className={adminPage}>
       <h1 className={adminHeading}>ড্যাশবোর্ড</h1>
