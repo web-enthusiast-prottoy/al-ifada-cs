@@ -6,7 +6,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   return {
     ...config,
     name: config.name ?? "Al-Ifada ACS",
-    slug: config.slug ?? "acs-member",
+    slug: config.slug ?? "al-ifada",
     updates: {
       ...config.updates,
       enabled: true,
