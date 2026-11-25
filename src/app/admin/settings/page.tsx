@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
-import { getAuthenticatedUser } from "@/lib/auth";
+import { getAdminSession } from "../admin-session";
 import { getPortalSettings } from "@/lib/portal-settings";
 import { SettingsForm } from "./settings-form";
 
 export default async function PortalSettingsPage() {
-  const admin = await getAuthenticatedUser();
+  const admin = await getAdminSession();
   if (!admin) redirect("/login");
   if (admin.role !== "ADMIN" || admin.status !== "ACTIVE") redirect("/admin");
   const settings = await getPortalSettings();

@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { getAuthenticatedUser } from "@/lib/auth";
+import { getAdminSession } from "./admin-session";
 import { AdminNavigation } from "./admin-navigation";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
-  const user = await getAuthenticatedUser();
+  const user = await getAdminSession();
   if (user?.status !== "ACTIVE" || (user.role !== "ADMIN" && user.role !== "MANAGER")) {
     redirect("/login");
   }

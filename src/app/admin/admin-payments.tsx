@@ -2,37 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, ChevronRight, Search, SlidersHorizontal, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { isPaymentStatus, paymentStatuses, type PaymentStatus } from "@/lib/admin-payment-status";
+import { isPaymentStatus, paymentStatuses } from "@/lib/admin-payment-status";
 import { toBengaliNumerals } from "@/lib/utils";
+import type { getAdminPayments } from "@/lib/admin-payments";
+import { PaymentRowsSkeleton } from "./admin-skeleton";
 
-interface AdminPayment {
-  id: string;
-  status: PaymentStatus;
-  verifiedAt: string | null;
-  rejectionReason: string | null;
-  installmentMonth: string;
-  amount: number;
-  paymentMethod: string;
-  transactionId: string | null;
-  senderAccount: string | null;
-  submittedAt: string;
-  member: {
-    memberId: string;
-    fullName: string;
-    phone: string;
-  };
-}
-
-interface PaymentPage {
-  payments: AdminPayment[];
-  count: number;
-  page: number;
-  pageCount: number;
-  months: string[];
-}
+type PaymentPage = Awaited<ReturnType<typeof getAdminPayments>>;
+type AdminPayment = PaymentPage["payments"][number];
 
 const paymentMethods: Record<string, string> = {
   BKASH: "বিকাশ",
@@ -54,10 +33,11 @@ function paymentMonth(month: string) {
   return Number.isNaN(date.getTime()) ? month : monthFormat.format(date);
 }
 
-export function AdminPayments({ preview, onDecision }: { preview: boolean; onDecision: () => void }) {
+export function AdminPayments({ preview, initialPage }: { preview: boolean; initialPage?: PaymentPage | null }) {
+  const router = useRouter();
   const statusInput = useSearchParams().get("status");
   const status = preview ? "PENDING" : isPaymentStatus(statusInput) ? statusInput : "";
-  const [loaded, setLoaded] = useState<{ request: string; page: PaymentPage | null } | null>(null);
+  const [loaded, setLoaded] = useState<{ request: string; initialPage?: PaymentPage | null; page: PaymentPage | null } | null>(null);
   const [paging, setPaging] = useState({ key: "", page: 1 });
   const [selected, setSelected] = useState<AdminPayment | null>(null);
   const [rejecting, setRejecting] = useState(false);
@@ -89,7 +69,9 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
   const key = params.toString();
   if (paging.key === key && paging.page > 1) params.set("page", String(paging.page));
   const request = `/api/v1/admin/payments?${params.toString()}`;
-  const result = loaded?.request === request ? loaded : null;
+  const result = loaded?.request === request && loaded.initialPage === initialPage
+    ? loaded
+    : initialPage === undefined ? null : { page: initialPage };
   const currentPage = result?.page;
   const rows = invalidRange ? undefined : currentPage?.payments;
   const months = Array.from(new Set([filters.month, ...(loaded?.page?.months ?? [])])).filter(Boolean).sort().reverse();
@@ -100,22 +82,24 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
       const response = await fetch(request, { cache: "no-store", signal });
       if (!response.ok) throw new Error();
       const page = await response.json() as PaymentPage;
-      if (!signal?.aborted) setLoaded({ request, page });
+      if (!signal?.aborted) setLoaded({ request, initialPage, page });
       return page;
     } catch {
-      if (!signal?.aborted) setLoaded({ request, page: null });
+      if (!signal?.aborted) setLoaded({ request, initialPage, page: null });
       return null;
     }
-  }, [invalidRange, request]);
+  }, [initialPage, invalidRange, request]);
 
+  const searchDelay = query.trim() ? 170 : 0;
   useEffect(() => {
+    if (initialPage !== undefined || invalidRange) return;
     const controller = new AbortController();
-    const timer = window.setTimeout(() => void loadPayments(controller.signal), preview ? 0 : 170);
+    const timer = window.setTimeout(() => void loadPayments(controller.signal), searchDelay);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [loadPayments, preview]);
+  }, [initialPage, invalidRange, loadPayments, searchDelay]);
 
   useEffect(() => {
     if (selected && !dialog.current?.open) dialog.current?.showModal();
@@ -153,7 +137,7 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
           if (current) setSelected(current);
           setResolved(current?.status !== "PENDING");
         }
-        onDecision();
+        if (preview) router.refresh();
       }
       if (!response.ok || !data.success) throw new Error(data.error ?? "পরিবর্তন সংরক্ষণ করা যায়নি।");
 
@@ -161,7 +145,7 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
       await loadPayments();
       dialog.current?.close();
       setFeedback(action === "verify" ? "কিস্তি অনুমোদন করা হয়েছে।" : "কিস্তি বাতিল করা হয়েছে।");
-      onDecision();
+      if (preview) router.refresh();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "পরিবর্তন সংরক্ষণ করা যায়নি।");
     } finally {
@@ -297,7 +281,7 @@ export function AdminPayments({ preview, onDecision }: { preview: boolean; onDec
           <Button type="button" variant="ghost" onClick={() => void loadPayments()}>আবার চেষ্টা করুন</Button>
         </div>
       )}
-      {!result && !invalidRange && <p role="status" className="py-6 text-slate-600">কিস্তির তালিকা লোড হচ্ছে...</p>}
+      {!result && !invalidRange && <PaymentRowsSkeleton />}
       {rows?.length === 0 && (
         <p className="py-6 text-slate-600">
           {preview ? "কোনো কিস্তি যাচাইয়ের অপেক্ষায় নেই।" : narrowing ? "খোঁজ বা ফিল্টারের সঙ্গে কোনো কিস্তি মেলেনি।" : "এই তালিকায় কোনো কিস্তি নেই।"}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
-import { getAuthenticatedUser } from "@/lib/auth";
+import { getAdminSession } from "../admin-session";
 import { prisma } from "@/lib/prisma";
 import { toBengaliNumerals } from "@/lib/utils";
 import { QardApplications } from "./qard-applications";
@@ -18,7 +18,7 @@ function monthNumber(date: Date) {
 type QardQuery = { page?: string; q?: string; reason?: string; month?: string };
 
 export default async function AdminQardPage({ searchParams }: { searchParams: Promise<QardQuery> }) {
-  const admin = await getAuthenticatedUser();
+  const admin = await getAdminSession();
   if (!admin) redirect("/login");
   if (admin.role !== "ADMIN" || admin.status !== "ACTIVE") redirect("/admin");
 

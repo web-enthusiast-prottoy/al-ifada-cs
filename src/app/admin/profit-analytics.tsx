@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { dhakaCalendar, type ProfitPeriod, type ProfitReport } from "@/lib/profit-report";
 import { toBengaliNumerals } from "@/lib/utils";
+import { Skeleton } from "./admin-skeleton";
 
 const monthFormat = new Intl.DateTimeFormat("bn-BD", { month: "long", timeZone: "UTC" });
 const shortMonth = new Intl.DateTimeFormat("bn-BD", { month: "short", timeZone: "UTC" });
@@ -139,7 +140,26 @@ export function ProfitAnalytics({ revision }: { revision: number }) {
         </div>
       </div>
       <div className="space-y-5 p-4 sm:p-6">
-        {!result && <p role="status" className="text-slate-600">পরিসংখ্যান লোড হচ্ছে...</p>}
+        {!result && (
+          <div role="status">
+            <span className="sr-only">পরিসংখ্যান লোড হচ্ছে</span>
+            <div aria-hidden="true" className="space-y-5 motion-safe:animate-pulse">
+              <div className="grid gap-2 sm:grid-cols-3">
+                {series.map(({ key }) => (
+                  <div key={key} className="space-y-2 rounded-lg border border-slate-100 bg-acs-paper px-3 py-2.5">
+                    <Skeleton className="h-4 w-3/4 max-w-32" />
+                    <Skeleton className="h-6 w-20" />
+                  </div>
+                ))}
+              </div>
+              <div className="grid h-52 grid-cols-8 items-end gap-2 border-b border-slate-100 px-2 sm:gap-4">
+                {["h-1/4", "h-2/5", "h-1/3", "h-3/5", "h-2/5", "h-3/4", "h-1/2", "h-2/3"].map((height, index) => (
+                  <Skeleton key={index} className={height} />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
         {result && !report && (
           <div role="alert" className="text-red-800">
             <p>লভ্যাংশের পরিসংখ্যান লোড করা যায়নি।</p>
