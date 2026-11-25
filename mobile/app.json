@@ -2,6 +2,7 @@
   "expo": {
     "name": "Al-Ifada ACS",
     "slug": "acs-member",
+    "owner": "web-enthusiast",
     "version": "1.0.0",
     "runtimeVersion": "1.0.0",
     "updates": {
@@ -49,6 +50,11 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "a6216f6f-d95f-4569-8e4e-31bb4f15b3c0"
+      }
     }
   }
 }
