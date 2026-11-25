@@ -22,6 +22,7 @@ import {
   View,
 } from "react-native";
 import Animated, {
+  Easing,
   FadeIn,
   FadeInDown,
   FadeInLeft,
@@ -53,7 +54,10 @@ export default function ApplyScreen() {
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    progress.value = withTiming((step - 1) / 2, { duration: 320 });
+    progress.value = withTiming((step - 1) / 2, {
+      duration: 260,
+      easing: Easing.inOut(Easing.cubic),
+    });
   }, [progress, step]);
 
   const progressBarStyle = useAnimatedStyle(() => ({
@@ -167,8 +171,7 @@ export default function ApplyScreen() {
                 const done = step > num;
                 return (
                   <View key={label} style={styles.stepItem}>
-                    <Animated.View
-                      layout={LinearTransition.springify().damping(16)}
+                    <View
                       style={[
                         styles.stepCircle,
                         done && styles.stepCircleDone,
@@ -176,7 +179,7 @@ export default function ApplyScreen() {
                       ]}
                     >
                       {done ? (
-                        <Animated.View entering={FadeIn.duration(200)}>
+                        <Animated.View entering={FadeIn.duration(180).easing(Easing.inOut(Easing.cubic))}>
                           <Check size={15} color="#FFFFFF" strokeWidth={2.5} />
                         </Animated.View>
                       ) : (
@@ -184,7 +187,7 @@ export default function ApplyScreen() {
                           {toBengaliNumerals(num)}
                         </Text>
                       )}
-                    </Animated.View>
+                    </View>
                     <Text style={[styles.stepLabel, (active || done) && styles.stepLabelActive]}>
                       {label}
                     </Text>
@@ -194,10 +197,13 @@ export default function ApplyScreen() {
             </View>
           </View>
 
-          <Animated.View layout={LinearTransition.springify().damping(18)}>
+          <Animated.View layout={LinearTransition.duration(220).easing(Easing.inOut(Easing.cubic))}>
           <AcsCard>
             {error ? (
-              <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOut.duration(150)}>
+              <Animated.View
+                entering={FadeInDown.duration(200).easing(Easing.inOut(Easing.cubic))}
+                exiting={FadeOut.duration(150).easing(Easing.inOut(Easing.cubic))}
+              >
                 <AcsAlert message={error} tone="danger" />
               </Animated.View>
             ) : null}
@@ -207,8 +213,8 @@ export default function ApplyScreen() {
                 key="step-1"
                 entering={
                   direction === "backward"
-                    ? FadeInLeft.duration(260).springify().damping(18)
-                    : FadeInDown.duration(240)
+                    ? FadeInLeft.duration(240).easing(Easing.inOut(Easing.cubic))
+                    : FadeIn.duration(200).easing(Easing.inOut(Easing.cubic))
                 }
               >
                 <AcsInput
@@ -272,8 +278,8 @@ export default function ApplyScreen() {
 
                 {gender === "female" ? (
                   <Animated.View
-                    entering={FadeInDown.duration(240)}
-                    exiting={FadeOut.duration(160)}
+                    entering={FadeInDown.duration(220).easing(Easing.inOut(Easing.cubic))}
+                    exiting={FadeOut.duration(150).easing(Easing.inOut(Easing.cubic))}
                     style={styles.proxyBox}
                   >
                     <AcsInput
@@ -306,8 +312,8 @@ export default function ApplyScreen() {
                 key="step-2"
                 entering={
                   direction === "forward"
-                    ? FadeInRight.duration(260).springify().damping(18)
-                    : FadeInLeft.duration(260).springify().damping(18)
+                    ? FadeInRight.duration(240).easing(Easing.inOut(Easing.cubic))
+                    : FadeInLeft.duration(240).easing(Easing.inOut(Easing.cubic))
                 }
               >
                 <Text style={styles.fieldLabel}>তহবিলের ধরন নির্বাচন করুন</Text>
@@ -409,7 +415,7 @@ export default function ApplyScreen() {
             {step === 3 ? (
               <Animated.View
                 key="step-3"
-                entering={FadeInRight.duration(260).springify().damping(18)}
+                entering={FadeInRight.duration(240).easing(Easing.inOut(Easing.cubic))}
               >
                 <Text style={styles.reviewHeading}>আবেদনের তথ্য যাচাই করুন</Text>
                 <View style={styles.summaryBox}>

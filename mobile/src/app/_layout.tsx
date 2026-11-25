@@ -13,9 +13,7 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const canUseUpdates = !__DEV__ && Platform.OS !== "web" && Updates.isEnabled;
-  const [updateCheckDone, setUpdateCheckDone] = useState(!canUseUpdates);
   const [updateReady, setUpdateReady] = useState(false);
-  const enteredAppRef = useRef(false);
   const checkingRef = useRef(false);
   const lastCheckedAtRef = useRef(0);
 
@@ -34,62 +32,35 @@ export default function RootLayout() {
       return;
     }
 
-    const runSync = async (isStartup: boolean) => {
+    const runSync = async () => {
       if (checkingRef.current) {
         return;
       }
       checkingRef.current = true;
       lastCheckedAtRef.current = Date.now();
 
-      let splashTimer: ReturnType<typeof setTimeout> | null = null;
-      if (isStartup) {
-        splashTimer = setTimeout(() => {
-          enteredAppRef.current = true;
-          setUpdateCheckDone(true);
-        }, 4000);
-      }
-
       try {
         const result = await Updates.checkForUpdateAsync();
         if (result.isAvailable) {
-          if (isStartup && !enteredAppRef.current && splashTimer) {
-            clearTimeout(splashTimer);
-            splashTimer = setTimeout(() => {
-              enteredAppRef.current = true;
-              setUpdateCheckDone(true);
-            }, 15000);
-          }
-
           const fetched = await Updates.fetchUpdateAsync();
           if (fetched.isNew) {
-            if (!enteredAppRef.current) {
-              await Updates.reloadAsync();
-              return;
-            }
             setUpdateReady(true);
           }
         }
       } catch {
         // Proceed with cached bundle if offline or update server unreachable
       } finally {
-        if (splashTimer) {
-          clearTimeout(splashTimer);
-        }
         checkingRef.current = false;
-        if (isStartup && !enteredAppRef.current) {
-          enteredAppRef.current = true;
-          setUpdateCheckDone(true);
-        }
       }
     };
 
     const startupTimer = setTimeout(() => {
-      void runSync(true);
-    }, 0);
+      void runSync();
+    }, 600);
 
     const subscription = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active" && Date.now() - lastCheckedAtRef.current > 60_000) {
-        void runSync(false);
+        void runSync();
       }
     });
 
@@ -100,12 +71,12 @@ export default function RootLayout() {
   }, [canUseUpdates]);
 
   useEffect(() => {
-    if ((fontsLoaded || fontError) && updateCheckDone) {
+    if (fontsLoaded || fontError) {
       void SplashScreen.hideAsync();
     }
-  }, [fontsLoaded, fontError, updateCheckDone]);
+  }, [fontsLoaded, fontError]);
 
-  if ((!fontsLoaded && !fontError) || !updateCheckDone) {
+  if (!fontsLoaded && !fontError) {
     return null;
   }
 

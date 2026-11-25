@@ -64,9 +64,9 @@ function sha256ToUuid(input: Buffer | string): string {
 
 async function hashFile(filePath: string): Promise<{ hash: string; key: string }> {
   const data = await fs.readFile(filePath);
-  const sha = crypto.createHash("sha256").update(data);
-  const hash = sha.digest("base64url");
-  const key = crypto.createHash("sha256").update(data).digest("hex").slice(0, 32);
+  const hash = crypto.createHash("sha256").update(data).digest("base64url");
+  // expo-updates looks up bundled Metro assets by their MD5 key (matching ota-bundles/assets/<md5>).
+  const key = crypto.createHash("md5").update(data).digest("hex");
   return { hash, key };
 }
 
