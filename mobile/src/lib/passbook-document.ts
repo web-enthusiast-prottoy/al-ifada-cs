@@ -27,7 +27,7 @@ export function newestPassbookEntries(entries: PassbookEntryItem[]) {
     second.id.localeCompare(first.id));
 }
 
-function escapeHtml(value: string) {
+export function escapeHtml(value: string) {
   return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")

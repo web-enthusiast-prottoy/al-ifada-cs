@@ -3,7 +3,7 @@ import * as Sharing from "expo-sharing";
 
 export type PassbookExportAction = "print" | "share";
 
-export async function exportPassbook(html: string, action: PassbookExportAction) {
+export async function exportPassbook(html: string, action: PassbookExportAction, dialogTitle = "ডিজিটাল পাসবই PDF") {
   if (action === "print") {
     await Print.printAsync({ html });
     return;
@@ -17,6 +17,6 @@ export async function exportPassbook(html: string, action: PassbookExportAction)
   await Sharing.shareAsync(uri, {
     mimeType: "application/pdf",
     UTI: "com.adobe.pdf",
-    dialogTitle: "ডিজিটাল পাসবই PDF",
+    dialogTitle,
   });
 }
