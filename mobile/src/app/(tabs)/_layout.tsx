@@ -1,13 +1,18 @@
 import { Redirect, Tabs, useRouter } from "expo-router";
 import { BookOpen, House, ShieldCheck, TrendingUp, Wallet } from "lucide-react-native";
 import { View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AcsTopBar } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { colors, fonts } from "@/theme/tokens";
 
+const TAB_BAR_CONTENT_HEIGHT = 56;
+const TAB_BAR_BOTTOM_GAP = 12;
+
 export default function TabsLayout() {
   const router = useRouter();
+  const { bottom } = useSafeAreaInsets();
+  const tabBarBottomPadding = bottom + TAB_BAR_BOTTOM_GAP;
   const { bootstrapping, token, member } = useAuth();
 
   if (!bootstrapping && (!token || !member)) {
@@ -32,8 +37,8 @@ export default function TabsLayout() {
               backgroundColor: colors.card,
               borderTopColor: colors.border,
               borderTopWidth: 1,
-              height: 64,
-              paddingBottom: 8,
+              height: TAB_BAR_CONTENT_HEIGHT + tabBarBottomPadding,
+              paddingBottom: tabBarBottomPadding,
               paddingTop: 6,
             },
             tabBarLabelStyle: {
