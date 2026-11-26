@@ -20,6 +20,7 @@ import {
   AuthInput,
   AuthMark,
   AuthPasswordInput,
+  AuthSkyline,
   authColors,
   authEnter,
   authStyles,
@@ -94,9 +95,10 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={authStyles.mask}>
+      <AuthSkyline subtle />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={authStyles.mask}
+        style={styles.keyboardArea}
       >
         <ScrollView
           keyboardShouldPersistTaps="handled"
@@ -236,12 +238,13 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingTop: 62, paddingBottom: 28 },
-  shortScreen: { paddingTop: 30 },
+  keyboardArea: { flex: 1 },
+  scroll: { paddingTop: 48, paddingBottom: 88 },
+  shortScreen: { paddingTop: 26, paddingBottom: 64 },
   brand: { flexDirection: "row", alignItems: "center", gap: 11 },
   brandCopy: { flex: 1, minWidth: 0 },
   brandName: { color: authColors.ink, fontFamily: fonts.heading, fontSize: 20, lineHeight: 29 },
-  intro: { marginTop: 46, marginBottom: 27, gap: 4 },
+  intro: { marginTop: 36, marginBottom: 24, gap: 4 },
   title: { fontSize: 44, lineHeight: 63 },
   form: { gap: 16 },
   options: {

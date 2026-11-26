@@ -15,6 +15,7 @@ model User {
   dateOfBirth         String?       // YYYY-MM-DD
   phone               String        @unique
   email               String?
+  address             String?
   passwordHash        String
   sessionVersion      Int           @default(0)
   gender              String        @default("male") // "male" | "female"

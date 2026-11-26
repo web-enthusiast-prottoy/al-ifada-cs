@@ -10,6 +10,7 @@ export async function POST(request: Request) {
       fullName,
       phone,
       email,
+      address,
       password,
       gender,
       proxyName,
@@ -25,6 +26,14 @@ export async function POST(request: Request) {
     }
 
     const cleanPhone = phone.trim();
+    const cleanAddress = typeof address === "string" ? address.trim() : "";
+
+    if (address !== undefined && (!cleanAddress || cleanAddress.length > 500 || cleanAddress.includes("\0"))) {
+      return NextResponse.json(
+        { error: "৫০০ অক্ষরের মধ্যে আপনার বর্তমান ঠিকানা লিখুন।" },
+        { status: 400 }
+      );
+    }
 
     const existingUser = await prisma.user.findUnique({
       where: { phone: cleanPhone },
@@ -58,6 +67,7 @@ export async function POST(request: Request) {
             fullName: fullName.trim(),
             phone: cleanPhone,
             email: email ? email.trim() : null,
+            address: cleanAddress || null,
             passwordHash,
             gender: gender || "male",
             proxyMemberId: proxyName ? proxyName.trim() : null,

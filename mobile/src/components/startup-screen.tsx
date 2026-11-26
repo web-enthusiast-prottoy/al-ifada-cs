@@ -1,0 +1,41 @@
+import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { AuthSkyline } from "@/components/auth-ui";
+import { colors, fonts, spacing, typography } from "@/theme/tokens";
+
+export function StartupScreen({ fontsReady = true }: { fontsReady?: boolean }) {
+  return (
+    <SafeAreaView style={styles.screen}>
+      <AuthSkyline />
+      <View style={styles.content}>
+        <Image
+          accessible={false}
+          source={require("@/assets/brand/acs_emblem.png")}
+          style={styles.logo}
+          resizeMode="contain"
+        />
+        <Text accessibilityRole="header" textBreakStrategy="simple"
+          style={[styles.title, fontsReady && styles.titleFont]}>
+          আল-ইফাদা কো-অপারেটিভ সেভিংস
+        </Text>
+        <Text style={[styles.subtitle, fontsReady && styles.subtitleFont]}>Al-Ifada Co-operative Savings</Text>
+        <ActivityIndicator accessibilityLabel="অ্যাপ চালু হচ্ছে" size="small" color={colors.emerald800}
+          style={styles.spinner} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.emerald50 },
+  content: {
+    flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xxl,
+    paddingBottom: "30%",
+  },
+  logo: { width: 128, height: 138, marginBottom: spacing.xl },
+  title: { ...typography.xxl, color: colors.emerald950, textAlign: "center" },
+  titleFont: { fontFamily: fonts.heading },
+  subtitle: { ...typography.sm, color: colors.emerald800, textAlign: "center", marginTop: spacing.xs },
+  subtitleFont: { fontFamily: fonts.english },
+  spinner: { marginTop: spacing.xxl },
+});
