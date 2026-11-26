@@ -12,6 +12,7 @@ import {
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { AppText } from "@/components/app-text";
 import { authColors } from "@/components/auth-ui";
+import { ProfilePhoto } from "@/components/profile-photo";
 import { MemberSheet } from "@/components/member-sheet";
 import { AcsAlert, AcsButton, AcsInput, AcsText } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
@@ -29,7 +30,7 @@ const border = authColors.border;
 export default function ProfileScreen() {
   const router = useRouter();
   const { width, fontScale } = useWindowDimensions();
-  const { member, logout, updateLocalMember } = useAuth();
+  const { token, member, logout, updateLocalMember } = useAuth();
 
   const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null);
   const [bannerMsg, setBannerMsg] = useState<{ text: string; tone: "success" | "danger" } | null>(null);
@@ -154,7 +155,9 @@ export default function ProfileScreen() {
 
         <View style={styles.memberCard}>
           <View style={styles.identityRow}>
-            <UserRound size={34} strokeWidth={1.65} color={colors.emerald800} accessible={false} />
+            {token && (isPending || member.status === "ACTIVE") ?
+              <ProfilePhoto key={member.id} token={token} /> :
+              <UserRound size={34} strokeWidth={1.65} color={colors.emerald800} accessible={false} />}
             <View style={styles.identityBlock}>
               <AcsText style={styles.memberName} englishWeight="bold">{member.fullName}</AcsText>
               <AcsText style={styles.memberSub} englishWeight="medium">সদস্য আইডি  {member.memberId}</AcsText>

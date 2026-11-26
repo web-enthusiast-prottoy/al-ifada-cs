@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export const UPLOADS_BUCKET = "uploads";
@@ -30,13 +30,14 @@ function getS3Client(): S3Client {
   return globalForS3.s3Client;
 }
 
-export async function uploadObject(key: string, body: Uint8Array, contentType: string) {
+export async function uploadObject(key: string, body: Uint8Array, contentType: string, cacheControl?: string) {
   await getS3Client().send(
     new PutObjectCommand({
       Bucket: UPLOADS_BUCKET,
       Key: key,
       Body: body,
       ContentType: contentType,
+      CacheControl: cacheControl,
     }),
   );
   return key;
@@ -54,4 +55,14 @@ export async function deleteObject(key: string) {
   await getS3Client().send(
     new DeleteObjectCommand({ Bucket: UPLOADS_BUCKET, Key: key }),
   );
+}
+
+export async function hasObject(key: string) {
+  try {
+    await getS3Client().send(new HeadObjectCommand({ Bucket: UPLOADS_BUCKET, Key: key }));
+    return true;
+  } catch (error) {
+    if (error instanceof Error && (error.name === "NotFound" || error.name === "NoSuchKey")) return false;
+    throw error;
+  }
 }
