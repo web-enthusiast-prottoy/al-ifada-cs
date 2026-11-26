@@ -68,6 +68,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="payments" options={{ title: "কিস্তি", headerShown: false, tabBarIcon: paymentIcon }} />
         <Tabs.Screen name="returns" options={{
           title: "মুনাফা",
+          headerShown: false,
           href: investment ? "/(tabs)/returns" : null,
           tabBarIcon: ReturnsIcon,
         }} />
