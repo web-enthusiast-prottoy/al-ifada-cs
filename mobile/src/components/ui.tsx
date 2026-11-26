@@ -17,6 +17,7 @@ import { UserRound } from "lucide-react-native";
 import { colors, fonts, radius, spacing, typography } from "@/theme/tokens";
 
 const ENGLISH_RUN_REGEX = /([A-Za-z0-9][A-Za-z0-9@._+\-/]*)/g;
+const ENGLISH_TEST_REGEX = /[A-Za-z0-9][A-Za-z0-9@._+\-/]*/;
 const BENGALI_CHAR_REGEX = /[\u0980-\u09FF]/;
 
 function renderMixedNodes(
@@ -26,8 +27,8 @@ function renderMixedNodes(
   if (typeof node === "string") {
     const parts = node.split(ENGLISH_RUN_REGEX);
     if (parts.length <= 1) {
-      return ENGLISH_RUN_REGEX.test(node) ? (
-        <Text style={{ fontFamily: englishFont }}>{node}</Text>
+      return ENGLISH_TEST_REGEX.test(node) ? (
+        <Text style={{ fontFamily: englishFont, fontWeight: "normal" }}>{node}</Text>
       ) : (
         node
       );
@@ -36,7 +37,7 @@ function renderMixedNodes(
       if (!part) return null;
       if (index % 2 === 1) {
         return (
-          <Text key={index} style={{ fontFamily: englishFont }}>
+          <Text key={index} style={{ fontFamily: englishFont, fontWeight: "normal" }}>
             {part}
           </Text>
         );
@@ -45,7 +46,7 @@ function renderMixedNodes(
     });
   }
   if (typeof node === "number") {
-    return <Text style={{ fontFamily: englishFont }}>{String(node)}</Text>;
+    return <Text style={{ fontFamily: englishFont, fontWeight: "normal" }}>{String(node)}</Text>;
   }
   if (Array.isArray(node)) {
     return node.map((child, idx) => (
@@ -59,6 +60,7 @@ export function AcsText({
   children,
   style,
   englishWeight = "regular",
+  textBreakStrategy = "simple",
   ...props
 }: TextProps & {
   englishWeight?: "regular" | "medium" | "semibold" | "bold";
@@ -73,7 +75,7 @@ export function AcsText({
           : fonts.english;
 
   return (
-    <Text style={style} {...props}>
+    <Text textBreakStrategy={textBreakStrategy} style={style} {...props}>
       {renderMixedNodes(children, englishFont)}
     </Text>
   );
@@ -251,7 +253,7 @@ export function AcsTopBar({
           style={({ pressed }) => [styles.profileBtn, { opacity: pressed ? 0.75 : 1 }]}
         >
           <UserRound size={18} color={colors.emerald800} />
-          <Text style={styles.profileBtnText}>প্রোফাইল</Text>
+          <Text textBreakStrategy="simple" style={styles.profileBtnText}>প্রোফাইল</Text>
         </Pressable>
       ) : null}
     </View>
@@ -293,6 +295,7 @@ const styles = StyleSheet.create({
   },
   badge: {
     alignSelf: "flex-start",
+    flexShrink: 0,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radius.pill,
@@ -301,12 +304,14 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     ...typography.sm,
     fontWeight: "600",
+    paddingHorizontal: 2,
   },
   button: {
     minHeight: 48,
     borderRadius: radius.md,
     borderWidth: 1,
     paddingHorizontal: spacing.lg,
+    paddingVertical: 8,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -316,6 +321,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     ...typography.base,
     fontWeight: "600",
+    flexShrink: 1,
+    paddingHorizontal: 4,
+    textAlign: "center",
   },
   inputGroup: {
     marginBottom: spacing.md,
@@ -332,15 +340,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   input: {
-    minHeight: 48,
+    minHeight: 50,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
     backgroundColor: colors.card,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 10,
     fontFamily: fonts.body,
-    ...typography.base,
+    fontSize: typography.base.fontSize,
     color: colors.body,
   },
   inputWithRight: {

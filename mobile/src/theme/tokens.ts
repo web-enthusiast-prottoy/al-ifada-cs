@@ -46,14 +46,14 @@ export const fonts = {
 } as const;
 
 export const typography = {
-  xs: { fontSize: 13, lineHeight: 19 },
-  sm: { fontSize: 14, lineHeight: 21 },
-  base: { fontSize: 16, lineHeight: 24 },
-  md: { fontSize: 17, lineHeight: 25 },
-  lg: { fontSize: 19, lineHeight: 27 },
-  xl: { fontSize: 22, lineHeight: 31 },
-  xxl: { fontSize: 26, lineHeight: 36 },
-  display: { fontSize: 34, lineHeight: 44 },
+  xs: { fontSize: 13, lineHeight: 21 },
+  sm: { fontSize: 14, lineHeight: 23 },
+  base: { fontSize: 16, lineHeight: 26 },
+  md: { fontSize: 17, lineHeight: 28 },
+  lg: { fontSize: 19, lineHeight: 30 },
+  xl: { fontSize: 22, lineHeight: 34 },
+  xxl: { fontSize: 26, lineHeight: 38 },
+  display: { fontSize: 34, lineHeight: 49 },
 } as const;
 
 export const spacing = {

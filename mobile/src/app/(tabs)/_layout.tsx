@@ -1,13 +1,12 @@
-import { Redirect, Tabs, useRouter } from "expo-router";
+import { Redirect, Tabs } from "expo-router";
 import { BookOpen, House, ShieldCheck, Wallet, type LucideIcon } from "lucide-react-native";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { FundIcon } from "@/components/fund-icon";
-import { AcsTopBar } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { colors, fonts } from "@/theme/tokens";
 
-const TAB_ROW_HEIGHT = 46;
+const TAB_ROW_HEIGHT = 52;
 const TAB_BOTTOM_GAP = 6;
 
 const activeTint = colors.emerald800;
@@ -39,7 +38,6 @@ function ReturnsIcon({ focused }: TabIconProps) {
 }
 
 export default function TabsLayout() {
-  const router = useRouter();
   const { bottom } = useSafeAreaInsets();
   const { bootstrapping, token, member } = useAuth();
 
@@ -62,7 +60,7 @@ export default function TabsLayout() {
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
       <Tabs
         screenOptions={{
-          header: () => <AcsTopBar memberId={member.memberId} onOpenProfile={() => router.push("/profile")} />,
+          headerShown: false,
           tabBarActiveTintColor: activeTint,
           tabBarInactiveTintColor: inactiveTint,
           tabBarLabelPosition: "below-icon",
@@ -71,12 +69,11 @@ export default function TabsLayout() {
           tabBarLabelStyle: styles.tabLabel,
         }}
       >
-        <Tabs.Screen name="overview" options={{ title: "মূল পাতা", headerShown: false, tabBarIcon: homeIcon }} />
-        <Tabs.Screen name="passbook" options={{ title: "পাসবই", headerShown: false, tabBarIcon: passbookIcon }} />
-        <Tabs.Screen name="payments" options={{ title: "কিস্তি", headerShown: false, tabBarIcon: paymentIcon }} />
+        <Tabs.Screen name="overview" options={{ title: "মূল পাতা", tabBarIcon: homeIcon }} />
+        <Tabs.Screen name="passbook" options={{ title: "পাসবই", tabBarIcon: passbookIcon }} />
+        <Tabs.Screen name="payments" options={{ title: "কিস্তি", tabBarIcon: paymentIcon }} />
         <Tabs.Screen name="returns" options={{
           title: "মুনাফা",
-          headerShown: false,
           href: investment ? "/(tabs)/returns" : null,
           tabBarIcon: ReturnsIcon,
         }} />
@@ -94,12 +91,12 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   loading: { alignItems: "center", justifyContent: "center" },
   tabBar: {
-    paddingTop: 1,
+    paddingTop: 2,
     backgroundColor: colors.card,
     borderTopColor: "#DBE2DB",
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  tabLabel: { fontFamily: fonts.body, fontSize: 13, lineHeight: 16, fontWeight: "600" },
+  tabLabel: { fontFamily: fonts.body, fontSize: 13, lineHeight: 20, fontWeight: "600", paddingHorizontal: 2 },
   iconSlot: { width: 44, height: 25 },
   icon: { width: 44, height: 25, alignItems: "center", justifyContent: "center" },
   selectedIcon: { backgroundColor: "#DEEEE2", borderRadius: 9 },

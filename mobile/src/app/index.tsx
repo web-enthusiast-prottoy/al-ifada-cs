@@ -14,7 +14,7 @@ export default function Index() {
           style={styles.logo}
           resizeMode="contain"
         />
-        <Text style={styles.title}>আল - ইফাদা কো-অপারেটিভ সেভিংস</Text>
+        <Text textBreakStrategy="simple" style={styles.title}>আল - ইফাদা কো-অপারেটিভ সেভিংস</Text>
         <ActivityIndicator size="large" color={colors.emerald800} style={styles.spinner} />
       </View>
     );
@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: fonts.heading,
     fontSize: 24,
-    lineHeight: 34,
+    lineHeight: 35,
     color: colors.emerald950,
     textAlign: "center",
   },

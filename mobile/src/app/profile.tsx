@@ -141,7 +141,7 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <View style={styles.headerWrap}>
         <View style={styles.header}>
-          <Text accessibilityRole="header" style={styles.headerTitle}>
+          <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.headerTitle}>
             আমার প্রোফাইল
           </Text>
           <Pressable
@@ -164,7 +164,7 @@ export default function ProfileScreen() {
               <View style={styles.fundIconChip}>
                 <FundIcon fund={member.fundType} color="#D6EBDA" size={16} />
               </View>
-              <Text style={styles.fundLabel} numberOfLines={1}>
+              <Text textBreakStrategy="simple" style={styles.fundLabel}>
                 {fundTypeLabel(member.fundType)}
               </Text>
             </View>
@@ -203,8 +203,8 @@ export default function ProfileScreen() {
                 <IdCard size={19} color={colors.gold800} accessible={false} />
               </View>
               <View style={styles.verificationCopy}>
-                <Text style={styles.itemTitle}>পরিচয় যাচাই বাকি</Text>
-                <Text style={styles.itemSub}>সদস্যপদ সক্রিয় করতে এনআইডি তথ্য জমা দিন।</Text>
+                <Text textBreakStrategy="simple" style={styles.itemTitle}>পরিচয় যাচাই বাকি</Text>
+                <Text textBreakStrategy="simple" style={styles.itemSub}>সদস্যপদ সক্রিয় করতে এনআইডি তথ্য জমা দিন।</Text>
               </View>
             </View>
             <Pressable
@@ -212,7 +212,7 @@ export default function ProfileScreen() {
               onPress={() => openSheet("nid")}
               style={({ pressed }) => [styles.verifyAction, pressed && styles.pressed]}
             >
-              <Text style={styles.verifyActionText}>NID যাচাই করুন</Text>
+              <AcsText style={styles.verifyActionText} englishWeight="semibold">NID যাচাই করুন</AcsText>
               <ChevronRight size={17} color={colors.emerald800} accessible={false} />
             </Pressable>
           </View>
@@ -252,7 +252,7 @@ export default function ProfileScreen() {
           style={({ pressed }) => [styles.logoutRow, pressed && styles.pressed]}
         >
           <LogOut size={18} color={colors.dangerText} accessible={false} />
-          <Text style={styles.logoutText}>লগআউট করুন</Text>
+          <Text textBreakStrategy="simple" style={styles.logoutText}>লগআউট করুন</Text>
         </Pressable>
       </ScrollView>
 
@@ -344,7 +344,7 @@ export default function ProfileScreen() {
         onClose={() => setActiveSheet(null)}
         busy={loggingOut}
       >
-        <Text style={styles.confirmCopy}>
+        <Text textBreakStrategy="simple" style={styles.confirmCopy}>
           অ্যাকাউন্ট থেকে বের হয়ে গেলে পুনরায় প্রবেশ করতে মোবাইল নম্বর ও পাসওয়ার্ড প্রয়োজন হবে।
         </Text>
         <View style={styles.confirmActions}>
@@ -370,7 +370,7 @@ export default function ProfileScreen() {
 function CardMeta({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.metaCell}>
-      <Text style={styles.metaLabel}>{label}</Text>
+      <Text textBreakStrategy="simple" style={styles.metaLabel}>{label}</Text>
       <AcsText style={styles.metaValue} englishWeight="semibold">
         {value}
       </AcsText>
@@ -397,8 +397,8 @@ function ActionRow({
     >
       <View style={styles.actionIconBox}>{icon}</View>
       <View style={styles.actionCopy}>
-        <Text style={styles.itemTitle}>{title}</Text>
-        <Text style={styles.itemSub}>{subtitle}</Text>
+        <AcsText style={styles.itemTitle} englishWeight="semibold">{title}</AcsText>
+        <AcsText style={styles.itemSub}>{subtitle}</AcsText>
       </View>
       <ChevronRight size={18} color={muted} accessible={false} />
     </Pressable>
@@ -419,13 +419,23 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 12,
     paddingHorizontal: 24,
     paddingVertical: 12,
   },
-  headerTitle: { fontFamily: fonts.heading, fontSize: 25, lineHeight: 33, color: ink },
+  headerTitle: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: fonts.heading,
+    fontSize: 25,
+    lineHeight: 36,
+    color: ink,
+    paddingRight: 4,
+  },
   closeBtn: {
     width: 44,
     height: 44,
+    flexShrink: 0,
     borderRadius: 11,
     borderWidth: 1,
     borderColor: border,
@@ -452,7 +462,7 @@ const styles = StyleSheet.create({
   },
   cardTopRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     gap: 10,
   },
@@ -460,26 +470,27 @@ const styles = StyleSheet.create({
   fundIconChip: {
     width: 28,
     height: 28,
+    flexShrink: 0,
     borderRadius: 8,
     backgroundColor: "#23543B",
     alignItems: "center",
     justifyContent: "center",
   },
-  fundLabel: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: mutedOnForest, flexShrink: 1 },
-  statusPill: { borderRadius: 7, paddingVertical: 4, paddingHorizontal: 10 },
+  fundLabel: { fontFamily: fonts.body, fontSize: 14, lineHeight: 22, color: mutedOnForest, flex: 1, minWidth: 0 },
+  statusPill: { flexShrink: 0, borderRadius: 7, paddingVertical: 5, paddingHorizontal: 10 },
   statusActive: { backgroundColor: "#23543B" },
   statusPending: { backgroundColor: amber },
-  statusText: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, fontWeight: "700" },
+  statusText: { fontFamily: fonts.body, fontSize: 13, lineHeight: 21, fontWeight: "700", paddingHorizontal: 2 },
   statusTextActive: { color: "#E1F0E5" },
   statusTextPending: { color: colors.warningText },
   identityBlock: { gap: 4 },
-  memberName: { fontFamily: fonts.heading, fontSize: 27, lineHeight: 36, color: colors.card },
-  memberSub: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: mutedOnForest },
+  memberName: { fontFamily: fonts.heading, fontSize: 27, lineHeight: 39, color: colors.card },
+  memberSub: { fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: mutedOnForest },
   cardDivider: { height: 1, backgroundColor: "rgba(198, 223, 206, 0.22)" },
   metaGrid: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 10 },
-  metaCell: { flexGrow: 1, flexBasis: 96, gap: 2 },
-  metaLabel: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: mutedOnForest },
-  metaValue: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22, fontWeight: "700", color: colors.card },
+  metaCell: { flexGrow: 1, flexBasis: 104, minWidth: 0, gap: 2 },
+  metaLabel: { fontFamily: fonts.body, fontSize: 13, lineHeight: 21, color: mutedOnForest },
+  metaValue: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, fontWeight: "700", color: colors.card },
   verificationCard: {
     borderWidth: 1,
     borderColor: amberBorder,
@@ -507,11 +518,13 @@ const styles = StyleSheet.create({
     borderColor: amberBorder,
     backgroundColor: colors.card,
     paddingHorizontal: 14,
+    paddingVertical: 6,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
   },
-  verifyActionText: { fontFamily: fonts.body, fontSize: 16, fontWeight: "700", color: colors.emerald800 },
+  verifyActionText: { flex: 1, minWidth: 0, fontFamily: fonts.body, fontSize: 16, lineHeight: 25, fontWeight: "700", color: colors.emerald800 },
   menuCard: {
     backgroundColor: colors.card,
     borderRadius: 13,
@@ -536,8 +549,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   actionCopy: { flex: 1, minWidth: 0, gap: 2 },
-  itemTitle: { fontFamily: fonts.body, fontSize: 17, lineHeight: 22, fontWeight: "700", color: ink },
-  itemSub: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: muted },
+  itemTitle: { fontFamily: fonts.body, fontSize: 17, lineHeight: 26, fontWeight: "700", color: ink },
+  itemSub: { fontFamily: fonts.body, fontSize: 14, lineHeight: 22, color: muted },
   rowDivider: { height: 1, backgroundColor: colors.border, marginLeft: 65 },
   logoutRow: {
     minHeight: 50,
@@ -549,9 +562,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
+    paddingHorizontal: 16,
   },
-  logoutText: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22, fontWeight: "700", color: colors.dangerText },
-  confirmCopy: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: muted },
+  logoutText: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, fontWeight: "700", color: colors.dangerText, paddingHorizontal: 4 },
+  confirmCopy: { fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: muted },
   confirmActions: { gap: 10, marginTop: 4 },
   pressed: { opacity: 0.76 },
 });

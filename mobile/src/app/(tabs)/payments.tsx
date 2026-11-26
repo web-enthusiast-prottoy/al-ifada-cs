@@ -237,7 +237,7 @@ export default function PaymentsScreen() {
     <KistiAction label="পরবর্তী ধাপ" onPress={() => setStage("form")} />
   ) : stage === "form" ? (
     <>
-      <Text style={styles.submitNote}>জমা দেওয়ার পর তথ্য যাচাই করা হবে।</Text>
+      <Text textBreakStrategy="simple" style={styles.submitNote}>জমা দেওয়ার পর তথ্য যাচাই করা হবে।</Text>
       <KistiAction label="তথ্য জমা দিন" onPress={() => { void submitPayment(); }}
         busy={busy === "submit"} disabled={busy === "upload"} />
     </>
@@ -258,16 +258,16 @@ export default function PaymentsScreen() {
         ListHeaderComponent={
           <View style={styles.pageHeader}>
             <MemberHeader onOpenProfile={() => router.push("/profile")} />
-            <Text accessibilityRole="header" style={styles.pageTitle}>কিস্তি</Text>
+            <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.pageTitle}>কিস্তি</Text>
             {canView ? (
               <View style={styles.summary}>
                 <View style={styles.summaryMonth}>
                   <Calendar size={18} color={kistiColors.forestMuted} accessible={false} />
-                  <Text style={styles.summaryLabel}>{formatMonthLabel(currentMonth)}</Text>
+                  <Text textBreakStrategy="simple" style={styles.summaryLabel}>{formatMonthLabel(currentMonth)}</Text>
                 </View>
                 <View>
-                  <Text style={styles.summaryLabel}>চলতি মাসের বকেয়া</Text>
-                  <Text style={styles.due}>{due === undefined ? "—" : passbookMoney(due)}</Text>
+                  <Text textBreakStrategy="simple" style={styles.summaryLabel}>চলতি মাসের বকেয়া</Text>
+                  <Text textBreakStrategy="simple" style={styles.due}>{due === undefined ? "—" : passbookMoney(due)}</Text>
                 </View>
                 <View style={styles.summaryFigures}>
                   <Figure label="মাসিক কিস্তি" value={passbookMoney(commitment)} />
@@ -284,7 +284,7 @@ export default function PaymentsScreen() {
               <View>
                 <AcsAlert message={error} />
                 <Pressable accessibilityRole="button" onPress={() => { void load(); }} style={styles.retry}>
-                  <Text style={authStyles.link}>আবার চেষ্টা করুন</Text>
+                  <Text textBreakStrategy="simple" style={authStyles.link}>আবার চেষ্টা করুন</Text>
                 </Pressable>
               </View>
             ) : null}
@@ -292,13 +292,13 @@ export default function PaymentsScreen() {
             {pdfError ? <AcsAlert message={pdfError} /> : null}
             {canView ? (
               <View style={styles.historyHeader}>
-                <Text accessibilityRole="header" style={styles.sectionTitle}>কিস্তির ইতিহাস</Text>
+                <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.sectionTitle}>কিস্তির ইতিহাস</Text>
                 <View style={styles.filters}>
                   {filters.map((value) => (
                     <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: value === filter }}
                       onPress={() => setFilter(value)}
                       style={({ pressed }) => [styles.filter, value === filter && styles.filterActive, pressed && authStyles.pressed]}>
-                      <Text style={[styles.filterText, value === filter && authStyles.link]}>
+                      <Text textBreakStrategy="simple" style={[styles.filterText, value === filter && authStyles.link]}>
                         {value === "all" ? "সব" : paymentStatuses[value].label}
                       </Text>
                     </Pressable>
@@ -316,7 +316,7 @@ export default function PaymentsScreen() {
           <View style={styles.empty}>
             {!data && loading ? <ActivityIndicator size="small" color={kistiColors.green} /> :
               <Receipt size={22} color={kistiColors.muted} accessible={false} />}
-            <Text style={[authStyles.muted, styles.flex]}>
+            <Text textBreakStrategy="simple" style={[authStyles.muted, styles.flex]}>
               {!data && loading ? "কিস্তির ইতিহাস লোড হচ্ছে।" :
                 filter === "all" ? "এখনও কোনো কিস্তির তথ্য নেই।" : "এই অবস্থায় কোনো কিস্তি নেই।"}
             </Text>
@@ -344,8 +344,8 @@ export default function PaymentsScreen() {
 function Figure({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.figure}>
-      <Text style={styles.summaryLabel}>{label}</Text>
-      <Text style={styles.figureValue}>{value}</Text>
+      <Text textBreakStrategy="simple" style={styles.summaryLabel}>{label}</Text>
+      <Text textBreakStrategy="simple" style={styles.figureValue}>{value}</Text>
     </View>
   );
 }
@@ -354,17 +354,17 @@ function ReceiptDetails({ payment }: { payment: PaymentItem }) {
   return (
     <View style={styles.receipt}>
       <View style={styles.receiptTop}>
-        <View style={styles.receiptBrand}><AuthMark /><Text style={authStyles.label}>আল-ইফাদা</Text></View>
+        <View style={styles.receiptBrand}><AuthMark /><Text textBreakStrategy="simple" style={authStyles.label}>আল-ইফাদা</Text></View>
         <PaymentStatusPill status={payment.status} />
       </View>
       <View>
-        <Text style={authStyles.muted}>জমার পরিমাণ</Text>
-        <Text style={styles.receiptAmount}>{passbookMoney(payment.amount)}</Text>
+        <Text textBreakStrategy="simple" style={authStyles.muted}>জমার পরিমাণ</Text>
+        <Text textBreakStrategy="simple" style={styles.receiptAmount}>{passbookMoney(payment.amount)}</Text>
       </View>
       <View>
         {receiptFields(payment).map(([label, value]) => (
           <View key={label} style={styles.receiptRow}>
-            <Text style={[authStyles.muted, styles.flex]}>{label}</Text>
+            <Text textBreakStrategy="simple" style={[authStyles.muted, styles.flex]}>{label}</Text>
             <AcsText style={[authStyles.label, styles.receiptValue]} englishWeight="semibold">{value}</AcsText>
           </View>
         ))}
@@ -378,34 +378,34 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   content: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 24, paddingTop: 10, paddingBottom: 22 },
   pageHeader: { gap: 14 },
-  pageTitle: { fontFamily: fonts.heading, fontSize: 37, lineHeight: 48, color: kistiColors.ink },
-  sectionTitle: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 33, color: kistiColors.ink },
+  pageTitle: { fontFamily: fonts.heading, fontSize: 37, lineHeight: 53, color: kistiColors.ink },
+  sectionTitle: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 35, color: kistiColors.ink },
   summary: { padding: 17, borderRadius: 15, backgroundColor: kistiColors.forest, gap: 10 },
   summaryMonth: { flexDirection: "row", alignItems: "center", gap: 8 },
-  summaryLabel: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: kistiColors.forestMuted },
-  due: { fontFamily: fonts.heading, fontSize: 37, lineHeight: 46, color: colors.card },
+  summaryLabel: { fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: kistiColors.forestMuted },
+  due: { fontFamily: fonts.heading, fontSize: 37, lineHeight: 52, color: colors.card },
   summaryFigures: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  figure: { flexGrow: 1, flexBasis: 82 },
-  figureValue: { fontFamily: fonts.body, fontSize: 18, lineHeight: 23, fontWeight: "700", color: colors.card },
+  figure: { flexGrow: 1, flexBasis: 92, minWidth: 0 },
+  figureValue: { fontFamily: fonts.body, fontSize: 18, lineHeight: 28, fontWeight: "700", color: colors.card },
   historyHeader: { gap: 3, marginBottom: 8 },
   filters: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
-  filter: { paddingHorizontal: 9, minHeight: 44, justifyContent: "center", borderRadius: 8 },
+  filter: { paddingHorizontal: 11, minHeight: 44, justifyContent: "center", borderRadius: 8 },
   filterActive: { backgroundColor: kistiColors.active },
-  filterText: { fontFamily: fonts.body, fontSize: 15, fontWeight: "700", lineHeight: 21, color: kistiColors.muted },
+  filterText: { fontFamily: fonts.body, fontSize: 15, fontWeight: "700", lineHeight: 24, color: kistiColors.muted, paddingHorizontal: 2 },
   empty: {
     minHeight: 82, padding: 16, flexDirection: "row", alignItems: "center", gap: 9,
     borderRadius: 13, borderWidth: 1, borderColor: kistiColors.border, backgroundColor: colors.card,
   },
   flex: { flex: 1, minWidth: 0 },
   retry: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  submitNote: { fontFamily: fonts.body, color: kistiColors.muted, fontSize: 14, lineHeight: 20, textAlign: "center" },
+  submitNote: { fontFamily: fonts.body, color: kistiColors.muted, fontSize: 14, lineHeight: 22, textAlign: "center" },
   receipt: { borderWidth: 1, borderColor: kistiColors.border, borderRadius: 14, backgroundColor: colors.card, padding: 15, gap: 13 },
   receiptTop: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
   receiptBrand: { flexDirection: "row", alignItems: "center", gap: 8 },
-  receiptAmount: { fontFamily: fonts.heading, fontSize: 34, lineHeight: 45, color: kistiColors.ink },
+  receiptAmount: { fontFamily: fonts.heading, fontSize: 34, lineHeight: 48, color: kistiColors.ink },
   receiptRow: {
     minHeight: 40, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: kistiColors.border,
     flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingVertical: 7,
   },
-  receiptValue: { maxWidth: "56%", textAlign: "right" },
+  receiptValue: { maxWidth: "56%", flexShrink: 1, textAlign: "right" },
 });

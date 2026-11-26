@@ -111,16 +111,16 @@ export default function LoginScreen() {
             <View style={styles.brand}>
               <AuthMark large />
               <View style={styles.brandCopy}>
-                <Text style={styles.brandName}>আল-ইফাদা</Text>
-                <Text style={authStyles.muted}>কো-অপারেটিভ সেভিংস</Text>
+                <Text textBreakStrategy="simple" style={styles.brandName}>আল-ইফাদা</Text>
+                <Text textBreakStrategy="simple" style={authStyles.muted}>কো-অপারেটিভ সেভিংস</Text>
               </View>
             </View>
 
             <View style={styles.intro}>
-              <Text accessibilityRole="header" style={[authStyles.heading, styles.title]}>
+              <Text accessibilityRole="header" textBreakStrategy="simple" style={[authStyles.heading, styles.title]}>
                 সদস্য লগইন
               </Text>
-              <Text style={authStyles.muted}>নিবন্ধিত মোবাইল নম্বর ও পাসওয়ার্ড দিন।</Text>
+              <Text textBreakStrategy="simple" style={authStyles.muted}>নিবন্ধিত মোবাইল নম্বর ও পাসওয়ার্ড দিন।</Text>
             </View>
 
             <View style={styles.form}>
@@ -178,20 +178,20 @@ export default function LoginScreen() {
                 }}
                 style={({ pressed }) => [styles.linkTouch, pressed && authStyles.pressed]}
               >
-                <Text style={authStyles.link}>লগইন সহায়তা</Text>
+                <Text textBreakStrategy="simple" style={authStyles.link}>লগইন সহায়তা</Text>
               </Pressable>
             </View>
 
             <AuthButton title="লগইন করুন" loading={loading} onPress={() => void handleLogin()} />
 
             <View style={styles.apply}>
-              <Text style={authStyles.muted}>এখনও সদস্য হননি?</Text>
+              <Text textBreakStrategy="simple" style={authStyles.muted}>এখনও সদস্য হননি?</Text>
               <Link href="/(auth)/apply" asChild>
                 <Pressable
                   accessibilityRole="link"
                   style={({ pressed }) => [styles.linkTouch, pressed && authStyles.pressed]}
                 >
-                  <Text style={authStyles.link}>সদস্যপদের আবেদন</Text>
+                  <Text textBreakStrategy="simple" style={authStyles.link}>সদস্যপদের আবেদন</Text>
                 </Pressable>
               </Link>
             </View>
@@ -208,7 +208,7 @@ export default function LoginScreen() {
         <SafeAreaView style={styles.backdrop}>
           <View accessibilityViewIsModal style={styles.helpCard}>
             <View style={styles.helpHeader}>
-              <Text accessibilityRole="header" style={[authStyles.heading, styles.helpTitle]}>
+              <Text accessibilityRole="header" textBreakStrategy="simple" style={[authStyles.heading, styles.helpTitle]}>
                 লগইন সহায়তা
               </Text>
               <Pressable
@@ -220,10 +220,10 @@ export default function LoginScreen() {
                 <X size={20} color={authColors.ink} />
               </Pressable>
             </View>
-            <Text style={authStyles.body}>
+            <Text textBreakStrategy="simple" style={authStyles.body}>
               সদস্যপদের আবেদনের সময় ব্যবহৃত ১১ সংখ্যার মোবাইল নম্বর ও পাসওয়ার্ড ব্যবহার করুন।
             </Text>
-            <Text style={authStyles.body}>
+            <Text textBreakStrategy="simple" style={authStyles.body}>
               পাসওয়ার্ড ভুলে গেলে বা অ্যাকাউন্টের সহায়তার জন্য আল-ইফাদা সমবায় কার্যালয়ে যোগাযোগ করুন।
             </Text>
             <AuthButton title="বুঝেছি" onPress={() => setHelpOpen(false)}
@@ -239,10 +239,10 @@ const styles = StyleSheet.create({
   scroll: { paddingTop: 62, paddingBottom: 28 },
   shortScreen: { paddingTop: 30 },
   brand: { flexDirection: "row", alignItems: "center", gap: 11 },
-  brandCopy: { flex: 1 },
-  brandName: { color: authColors.ink, fontFamily: fonts.heading, fontSize: 20, lineHeight: 25 },
+  brandCopy: { flex: 1, minWidth: 0 },
+  brandName: { color: authColors.ink, fontFamily: fonts.heading, fontSize: 20, lineHeight: 29 },
   intro: { marginTop: 46, marginBottom: 27, gap: 4 },
-  title: { fontSize: 44, lineHeight: 55 },
+  title: { fontSize: 44, lineHeight: 63 },
   form: { gap: 16 },
   options: {
     minHeight: 50, flexDirection: "row", flexWrap: "wrap", columnGap: 12,
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     minHeight: 44, flexGrow: 1, flexShrink: 1, flexBasis: 170,
     flexDirection: "row", alignItems: "center", gap: 8,
   },
-  optionText: { flex: 1, paddingRight: 4, lineHeight: 24 },
+  optionText: { flex: 1, minWidth: 0, paddingRight: 4, lineHeight: 25 },
   linkTouch: { minHeight: 44, paddingHorizontal: 4, justifyContent: "center" },
   checkbox: {
     width: 18, height: 18, flexShrink: 0, borderRadius: 4, borderWidth: 1, borderColor: authColors.icon,
@@ -273,6 +273,6 @@ const styles = StyleSheet.create({
     borderColor: authColors.border, backgroundColor: colors.paper, padding: 20, gap: 10,
   },
   helpHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  helpTitle: { fontSize: 25, lineHeight: 34, flex: 1 },
+  helpTitle: { fontSize: 25, lineHeight: 36, flex: 1, minWidth: 0 },
   close: { width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
 });

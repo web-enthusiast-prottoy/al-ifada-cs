@@ -6,10 +6,10 @@ import { passbookMoney } from "@/lib/passbook-document";
 import type { ProfitCreditItem } from "@/lib/types";
 import { colors, fonts } from "@/theme/tokens";
 
-const plotTop = 23;
+const plotTop = 26;
 const plotHeight = 105;
-const chartHeight = 164;
-const minimumColumnWidth = 64;
+const chartHeight = 176;
+const minimumColumnWidth = 72;
 const lastBarColor = authColors.primary;
 const earlierBarColor = "#B8D6C0";
 
@@ -26,8 +26,8 @@ export function MunafaChart({
 
   if (chart.length === 0) return null;
 
-  const axisWidth = Math.max(46, ...ticks.map((amount) => axisNumber(amount).length * 7));
-  const columnWidth = Math.max(minimumColumnWidth, ...chart.map(({ entry }) => axisNumber(entry.profitAmount).length * 8 + 6));
+  const axisWidth = Math.max(52, ...ticks.map((amount) => axisNumber(amount).length * 9 + 6));
+  const columnWidth = Math.max(minimumColumnWidth, ...chart.map(({ entry }) => axisNumber(entry.profitAmount).length * 10 + 12));
   const plotWidth = Math.max(viewport, chart.length * columnWidth);
   const y = (amount: number) => plotTop + (max - amount) / (max - min) * plotHeight;
   const zero = y(0);
@@ -35,9 +35,9 @@ export function MunafaChart({
   return (
     <View style={styles.card}>
       <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[styles.axis, { width: axisWidth }]}>
-        <Text style={[styles.axisText, styles.currency]}>৳</Text>
+        <Text textBreakStrategy="simple" style={[styles.axisText, styles.currency]}>৳</Text>
         {ticks.map((amount, index) => (
-          <Text key={index} numberOfLines={1} style={[styles.axisText, styles.tick, { top: y(amount) - 7 }]}>
+          <Text key={index} numberOfLines={1} textBreakStrategy="simple" style={[styles.axisText, styles.tick, { top: y(amount) - 9 }]}>
             {axisNumber(amount)}
           </Text>
         ))}
@@ -61,12 +61,12 @@ export function MunafaChart({
                     accessibilityHint="বণ্টনের বিবরণ দেখুন"
                     onPress={() => onSelect(entry)}
                     style={({ pressed }) => [styles.column, pressed && authStyles.pressed]}>
-                    <Text numberOfLines={1} style={[styles.value, { top: value < 0 ? valueY + 2 : top - 17 }]}>
+                    <Text numberOfLines={1} textBreakStrategy="simple" style={[styles.value, { top: value < 0 ? valueY + 2 : top - 21 }]}>
                       {axisNumber(value)}
                     </Text>
                     <View style={[styles.bar, value < 0 ? styles.negativeBar : styles.positiveBar,
                       { top, height, backgroundColor: last ? lastBarColor : earlierBarColor }]} />
-                    <Text numberOfLines={1} style={styles.month}>{label}</Text>
+                    <Text numberOfLines={1} textBreakStrategy="simple" style={styles.month}>{label}</Text>
                   </Pressable>
                 );
               })}
@@ -81,10 +81,10 @@ export function MunafaChart({
 const styles = StyleSheet.create({
   card: {
     flexDirection: "row", backgroundColor: colors.card, borderColor: authColors.border,
-    borderWidth: 1, borderRadius: 13, paddingHorizontal: 12, paddingTop: 9, paddingBottom: 6,
+    borderWidth: 1, borderRadius: 13, paddingHorizontal: 12, paddingTop: 9, paddingBottom: 8,
   },
   axis: { height: chartHeight, marginRight: 6 },
-  axisText: { fontFamily: fonts.body, fontSize: 12, lineHeight: 14, color: authColors.muted },
+  axisText: { fontFamily: fonts.body, fontSize: 12, lineHeight: 19, color: authColors.muted },
   currency: { left: 2, top: 0, position: "absolute" },
   tick: { right: 0, left: 0, position: "absolute", textAlign: "right" },
   viewport: { flex: 1, minWidth: 0 },
@@ -99,10 +99,10 @@ const styles = StyleSheet.create({
   negativeBar: { borderBottomLeftRadius: 5, borderBottomRightRadius: 5 },
   value: {
     position: "absolute", left: 2, right: 2, textAlign: "center",
-    fontFamily: fonts.body, fontSize: 13, lineHeight: 15, fontWeight: "700", color: authColors.primary,
+    fontFamily: fonts.body, fontSize: 13, lineHeight: 20, fontWeight: "700", color: authColors.primary,
   },
   month: {
-    position: "absolute", top: 148, left: 2, right: 2, textAlign: "center",
-    fontFamily: fonts.body, fontSize: 13, lineHeight: 16, color: authColors.muted,
+    position: "absolute", top: 152, left: 2, right: 2, textAlign: "center",
+    fontFamily: fonts.body, fontSize: 13, lineHeight: 20, color: authColors.muted,
   },
 });

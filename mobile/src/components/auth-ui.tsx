@@ -34,10 +34,10 @@ export const authStyles = StyleSheet.create({
   mask: { flex: 1, backgroundColor: colors.paper },
   content: { width: "100%", maxWidth: 480, alignSelf: "center", paddingHorizontal: 30 },
   heading: { color: authColors.heading, fontFamily: fonts.heading },
-  body: { color: authColors.ink, fontFamily: fonts.body, fontSize: 16, lineHeight: 23 },
-  label: { color: authColors.ink, fontFamily: fonts.body, fontSize: 16, lineHeight: 21, fontWeight: "700" },
-  muted: { color: authColors.muted, fontFamily: fonts.body, fontSize: 15, lineHeight: 22 },
-  link: { color: authColors.primary, fontFamily: fonts.body, fontSize: 15, lineHeight: 21, fontWeight: "700" },
+  body: { color: authColors.ink, fontFamily: fonts.body, fontSize: 16, lineHeight: 25 },
+  label: { color: authColors.ink, fontFamily: fonts.body, fontSize: 16, lineHeight: 25, fontWeight: "700" },
+  muted: { color: authColors.muted, fontFamily: fonts.body, fontSize: 15, lineHeight: 24 },
+  link: { color: authColors.primary, fontFamily: fonts.body, fontSize: 15, lineHeight: 24, fontWeight: "700" },
   pressed: { opacity: 0.68 },
   focused: { borderColor: authColors.primary },
 });
@@ -78,7 +78,7 @@ export function AuthInput({
 
   return (
     <View style={styles.field}>
-      <Text style={authStyles.label}>{label}</Text>
+      <Text textBreakStrategy="simple" style={authStyles.label}>{label}</Text>
       <View
         style={[styles.inputFrame, compact && styles.compactInput, focused && authStyles.focused]}
       >
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
     borderColor: authColors.border, backgroundColor: colors.card,
     alignItems: "center", flexDirection: "row",
   },
-  compactInput: { minHeight: 45, borderRadius: 11 },
+  compactInput: { minHeight: 48, borderRadius: 11 },
   input: {
     flex: 1, alignSelf: "stretch", minWidth: 0, paddingHorizontal: 14, paddingVertical: 8,
     color: authColors.ink, fontFamily: fonts.body, fontSize: 16,
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   buttonLabel: {
     alignSelf: "stretch",
     paddingHorizontal: 8,
-    color: colors.card, fontFamily: fonts.body, fontSize: 19, lineHeight: 28,
+    color: colors.card, fontFamily: fonts.body, fontSize: 19, lineHeight: 30,
     fontWeight: "700", textAlign: "center",
   },
   buttonIcon: { position: "absolute", right: 15 },

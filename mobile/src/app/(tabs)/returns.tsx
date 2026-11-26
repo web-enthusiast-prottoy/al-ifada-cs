@@ -96,16 +96,16 @@ export default function ReturnsScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <MemberHeader onOpenProfile={() => router.push("/profile")} />
-            <Text accessibilityRole="header" style={styles.pageTitle}>মুনাফা</Text>
+            <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.pageTitle}>মুনাফা</Text>
             {canView ? (
               <View style={styles.summary}>
                 <View style={styles.fund}>
                   <View style={styles.heroIcon}><FundIcon fund="INVESTMENT" size={17} color="#D6EBDA" /></View>
-                  <Text style={[styles.summaryLabel, styles.fundName]}>{fundNames.INVESTMENT}</Text>
+                  <Text textBreakStrategy="simple" style={[styles.summaryLabel, styles.fundName]}>{fundNames.INVESTMENT}</Text>
                 </View>
                 <View>
-                  <Text style={styles.summaryLabel}>মোট অর্জিত মুনাফা</Text>
-                  <Text style={styles.total}>{data ? passbookMoney(data.totalProfitEarned) : "—"}</Text>
+                  <Text textBreakStrategy="simple" style={styles.summaryLabel}>মোট অর্জিত মুনাফা</Text>
+                  <Text textBreakStrategy="simple" style={styles.total}>{data ? passbookMoney(data.totalProfitEarned) : "—"}</Text>
                 </View>
                 <View style={styles.figures}>
                   <Figure label="বর্তমান মূলধন" value={data ? passbookMoney(data.currentCapital) : "—"} />
@@ -120,18 +120,18 @@ export default function ReturnsScreen() {
               <View>
                 <AcsAlert message={error} />
                 <Pressable accessibilityRole="button" onPress={() => { void load(); }} style={styles.retry}>
-                  <Text style={authStyles.link}>আবার চেষ্টা করুন</Text>
+                  <Text textBreakStrategy="simple" style={authStyles.link}>আবার চেষ্টা করুন</Text>
                 </Pressable>
               </View>
             ) : null}
             {year ? (
               <>
                 <View style={styles.chartHeader}>
-                  <Text accessibilityRole="header" style={[styles.sectionTitle, styles.flex]}>বণ্টনভিত্তিক মুনাফা</Text>
+                  <Text accessibilityRole="header" textBreakStrategy="simple" style={[styles.sectionTitle, styles.flex]}>বণ্টনভিত্তিক মুনাফা</Text>
                   <Pressable accessibilityRole="button" accessibilityLabel={`বছর নির্বাচন করুন, ${toBengaliNumerals(year)}`}
                     onPress={() => setSheet("years")}
                     style={({ pressed }) => [styles.yearButton, pressed && authStyles.pressed]}>
-                    <Text style={authStyles.link}>{toBengaliNumerals(year)}</Text>
+                    <Text textBreakStrategy="simple" style={authStyles.link}>{toBengaliNumerals(year)}</Text>
                     <ChevronDown size={15} color={authColors.primary} accessible={false} />
                   </Pressable>
                 </View>
@@ -139,7 +139,7 @@ export default function ReturnsScreen() {
               </>
             ) : null}
             {canView && (data || !error) ? (
-              <Text accessibilityRole="header" style={[styles.sectionTitle, styles.historyHeading]}>মুনাফার ইতিহাস</Text>
+              <Text accessibilityRole="header" textBreakStrategy="simple" style={[styles.sectionTitle, styles.historyHeading]}>মুনাফার ইতিহাস</Text>
             ) : null}
           </View>
         }
@@ -151,7 +151,7 @@ export default function ReturnsScreen() {
           <View style={styles.empty}>
             {!data && loading ? <ActivityIndicator size="small" color={authColors.primary} /> :
               <FundIcon fund="INVESTMENT" size={21} color={authColors.muted} />}
-            <Text style={[authStyles.muted, styles.flex]}>
+            <Text textBreakStrategy="simple" style={[authStyles.muted, styles.flex]}>
               {!data && loading ? "মুনাফার হিসাব লোড হচ্ছে।" : "এখনও কোনো মুনাফা দেওয়া হয়নি।"}
             </Text>
           </View>
@@ -167,7 +167,7 @@ export default function ReturnsScreen() {
               <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: value === year }}
                 onPress={() => { setSelectedYear(value); setSheet(null); }}
                 style={({ pressed }) => [styles.yearOption, value === year && styles.yearActive, pressed && authStyles.pressed]}>
-                <Text style={authStyles.label}>{toBengaliNumerals(value)}</Text>
+                <Text textBreakStrategy="simple" style={authStyles.label}>{toBengaliNumerals(value)}</Text>
                 {value === year ? <Check size={18} color={authColors.primary} accessible={false} /> : null}
               </Pressable>
             ))}
@@ -181,8 +181,8 @@ export default function ReturnsScreen() {
 function Figure({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.figure}>
-      <Text style={styles.summaryLabel}>{label}</Text>
-      <Text style={styles.figureValue}>{value}</Text>
+      <Text textBreakStrategy="simple" style={styles.summaryLabel}>{label}</Text>
+      <Text textBreakStrategy="simple" style={styles.figureValue}>{value}</Text>
     </View>
   );
 }
@@ -198,9 +198,9 @@ function DistributionRow({ entry, first, last, onPress }: {
       <View style={styles.rowIcon}><FundIcon fund="INVESTMENT" size={20} color={authColors.primary} /></View>
       <View style={styles.flex}>
         <AcsText style={authStyles.label} englishWeight="semibold">{entry.distribution.cycleName}</AcsText>
-        <Text style={styles.date}>{passbookDate(entry.creditedAt)}</Text>
+        <AcsText style={styles.date}>{passbookDate(entry.creditedAt)}</AcsText>
       </View>
-      <Text style={styles.credit}>{creditAmount(entry.profitAmount)}</Text>
+      <Text textBreakStrategy="simple" style={styles.credit}>{creditAmount(entry.profitAmount)}</Text>
       <ChevronRight size={15} color={authColors.muted} accessible={false} />
     </Pressable>
   );
@@ -221,21 +221,21 @@ function DistributionDetails({ entry }: { entry: ProfitCreditItem }) {
           <AcsText style={[authStyles.label, styles.flex]} englishWeight="semibold">{entry.distribution.cycleName}</AcsText>
         </View>
         <View style={styles.detailHeading}>
-          <Text style={[authStyles.muted, styles.flex]}>আপনার মুনাফা</Text>
-          <Text style={styles.detailAmount}>{creditAmount(entry.profitAmount)}</Text>
+          <Text textBreakStrategy="simple" style={[authStyles.muted, styles.flex]}>আপনার মুনাফা</Text>
+          <Text textBreakStrategy="simple" style={styles.detailAmount}>{creditAmount(entry.profitAmount)}</Text>
         </View>
       </View>
       <View>
         {details.map(([label, value]) => (
           <View key={label} style={styles.detailRow}>
-            <Text style={[authStyles.muted, styles.flex]}>{label}</Text>
+            <Text textBreakStrategy="simple" style={[authStyles.muted, styles.flex]}>{label}</Text>
             <AcsText style={[authStyles.label, styles.detailValue]} englishWeight="semibold">{value}</AcsText>
           </View>
         ))}
       </View>
       <View style={styles.credited}>
         <CheckCircle2 size={19} color={authColors.primary} accessible={false} />
-        <Text style={authStyles.link}>মুনাফা যোগ হয়েছে</Text>
+        <Text textBreakStrategy="simple" style={authStyles.link}>মুনাফা যোগ হয়েছে</Text>
       </View>
     </>
   );
@@ -245,8 +245,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   content: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 24, paddingTop: 10, paddingBottom: 22 },
   header: { gap: 13 },
-  pageTitle: { fontFamily: fonts.heading, fontSize: 37, lineHeight: 48, color: authColors.heading },
-  sectionTitle: { fontFamily: fonts.heading, fontSize: 23, lineHeight: 32, color: authColors.heading },
+  pageTitle: { fontFamily: fonts.heading, fontSize: 37, lineHeight: 53, color: authColors.heading },
+  sectionTitle: { fontFamily: fonts.heading, fontSize: 23, lineHeight: 34, color: authColors.heading },
   summary: { padding: 17, borderRadius: 15, gap: 7, backgroundColor: forest },
   fund: { flexDirection: "row", alignItems: "center", gap: 8 },
   heroIcon: {
@@ -254,11 +254,11 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   fundName: { fontWeight: "700" },
-  summaryLabel: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: forestMuted, flexShrink: 1 },
-  total: { fontFamily: fonts.heading, fontSize: 37, lineHeight: 46, color: colors.card },
+  summaryLabel: { fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: forestMuted, flexShrink: 1 },
+  total: { fontFamily: fonts.heading, fontSize: 37, lineHeight: 52, color: colors.card },
   figures: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  figure: { flexGrow: 1, flexBasis: 118 },
-  figureValue: { fontFamily: fonts.body, fontSize: 18, lineHeight: 23, fontWeight: "700", color: colors.card },
+  figure: { flexGrow: 1, flexBasis: 118, minWidth: 0 },
+  figureValue: { fontFamily: fonts.body, fontSize: 18, lineHeight: 28, fontWeight: "700", color: colors.card },
   flex: { flex: 1, minWidth: 0 },
   chartHeader: { flexDirection: "row", alignItems: "center", gap: 7 },
   yearButton: {
@@ -282,10 +282,10 @@ const styles = StyleSheet.create({
   rowIcon: {
     width: 37, height: 37, borderRadius: 10, backgroundColor: authColors.selected, alignItems: "center", justifyContent: "center",
   },
-  date: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: authColors.muted },
+  date: { fontFamily: fonts.body, fontSize: 14, lineHeight: 22, color: authColors.muted },
   credit: {
-    maxWidth: "39%", flexShrink: 1, textAlign: "right", fontFamily: fonts.body,
-    fontSize: 17, lineHeight: 22, color: authColors.primary, fontWeight: "700",
+    maxWidth: "42%", flexShrink: 1, textAlign: "right", fontFamily: fonts.body,
+    fontSize: 17, lineHeight: 27, color: authColors.primary, fontWeight: "700", paddingHorizontal: 2,
   },
   empty: {
     minHeight: 70, padding: 16, flexDirection: "row", alignItems: "center", gap: 9,
@@ -296,13 +296,13 @@ const styles = StyleSheet.create({
   detailHeading: { flexDirection: "row", alignItems: "center", gap: 9 },
   detailAmount: {
     flexShrink: 1, maxWidth: "54%", textAlign: "right", fontFamily: fonts.heading,
-    fontSize: 25, lineHeight: 33, color: authColors.primary,
+    fontSize: 25, lineHeight: 36, color: authColors.primary,
   },
   detailRow: {
     minHeight: 41, paddingVertical: 7, flexDirection: "row", alignItems: "center", gap: 8,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: authColors.border,
   },
-  detailValue: { maxWidth: "58%", textAlign: "right" },
+  detailValue: { maxWidth: "58%", flexShrink: 1, textAlign: "right" },
   credited: {
     minHeight: 50, padding: 12, borderRadius: 11, backgroundColor: authColors.selected,
     flexDirection: "row", alignItems: "center", gap: 8,

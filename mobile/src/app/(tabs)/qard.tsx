@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "expo-router";
 import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react-native";
 import {
   ActivityIndicator,
@@ -10,7 +11,8 @@ import {
   View,
 } from "react-native";
 import { FundIcon, fundNames } from "@/components/fund-icon";
-import { AcsAlert, AcsBadge, AcsButton, AcsCard, AcsInput } from "@/components/ui";
+import { MemberHeader } from "@/components/member-header";
+import { AcsAlert, AcsBadge, AcsButton, AcsCard, AcsInput, AcsText } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/api";
 import { banglaDigitsToAscii, formatBDT, formatDate, toBengaliNumerals } from "@/lib/format";
@@ -26,6 +28,7 @@ function generateUuidV4(): string {
 }
 
 export default function QardScreen() {
+  const router = useRouter();
   const { member, metrics } = useAuth();
   const [qardData, setQardData] = useState<QardResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -158,14 +161,20 @@ export default function QardScreen() {
 
   if (loading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.emerald800} />
+      <View style={styles.screen}>
+        <View style={styles.scroll}>
+          <MemberHeader onOpenProfile={() => router.push("/profile")} />
+          <View style={styles.centered}>
+            <ActivityIndicator size="large" color={colors.emerald800} />
+          </View>
+        </View>
       </View>
     );
   }
 
   return (
     <ScrollView
+      style={styles.screen}
       contentContainerStyle={styles.scroll}
       refreshControl={
         <RefreshControl
@@ -178,13 +187,14 @@ export default function QardScreen() {
         />
       }
     >
+      <MemberHeader onOpenProfile={() => router.push("/profile")} />
       {error ? <AcsAlert message={error} tone="danger" /> : null}
 
       <AcsCard style={styles.card}>
         <View style={styles.rowBetween}>
           <View style={styles.rowStart}>
             <ShieldCheck size={20} color={colors.emerald800} />
-            <Text style={styles.title}>কর্জে হাসানা (সুদমুক্ত ঋণ)</Text>
+            <Text textBreakStrategy="simple" style={styles.title}>কর্জে হাসানা (সুদমুক্ত ঋণ)</Text>
           </View>
           <AcsBadge
             label={qardStatus?.isEligible ? "যোগ্য" : "শর্ত প্রযোজ্য"}
@@ -201,11 +211,11 @@ export default function QardScreen() {
         ) : (
           <>
             <View style={styles.infoBox}>
-              <Text style={styles.infoText}>
+              <Text textBreakStrategy="simple" style={styles.infoText}>
                 সদস্যপদের মেয়াদ: {toBengaliNumerals(qardStatus?.monthsActive ?? 0)} /{" "}
                 {toBengaliNumerals(qardStatus?.monthsRequired ?? 12)} মাস
               </Text>
-              <Text style={styles.infoText}>
+              <Text textBreakStrategy="simple" style={styles.infoText}>
                 সম্ভাব্য সর্বোচ্চ ঋণসীমা: {formatBDT(qardStatus?.maxBorrowingLimit ?? 0)}
               </Text>
             </View>
@@ -214,11 +224,11 @@ export default function QardScreen() {
               <View style={styles.latestBox}>
                 <CheckCircle2 size={18} color={colors.emerald800} />
                 <View style={styles.flex}>
-                  <Text style={styles.latestTitle}>সর্বশেষ আবেদন জমা হয়েছে</Text>
-                  <Text style={styles.latestSub}>
+                  <Text textBreakStrategy="simple" style={styles.latestTitle}>সর্বশেষ আবেদন জমা হয়েছে</Text>
+                  <AcsText style={styles.latestSub} englishWeight="medium">
                     পরিমাণ: {formatBDT(qardData.latestApplication.amountPoisha / 100)} • তারিখ:{" "}
                     {formatDate(qardData.latestApplication.submittedAt)}
-                  </Text>
+                  </AcsText>
                 </View>
               </View>
             ) : null}
@@ -235,7 +245,7 @@ export default function QardScreen() {
             ) : (
               <View style={styles.wizard}>
                 <View style={styles.rowBetween}>
-                  <Text style={styles.stepTitle}>
+                  <Text textBreakStrategy="simple" style={styles.stepTitle}>
                     ধাপ {toBengaliNumerals(step + 1)} / ৩:{" "}
                     {step === 0 ? "ঋণের তথ্য" : step === 1 ? "জামিনদারের তথ্য" : "পর্যালোচনা"}
                   </Text>
@@ -244,7 +254,7 @@ export default function QardScreen() {
                     style={styles.backBtn}
                   >
                     <ArrowLeft size={16} color={colors.emerald800} />
-                    <Text style={styles.backText}>পেছনে</Text>
+                    <Text textBreakStrategy="simple" style={styles.backText}>পেছনে</Text>
                   </Pressable>
                 </View>
 
@@ -257,7 +267,7 @@ export default function QardScreen() {
                       keyboardType="numeric"
                       placeholder="যেমন: 5000"
                     />
-                    <Text style={styles.fieldLabel}>পরিশোধের সময় (মাস)</Text>
+                    <Text textBreakStrategy="simple" style={styles.fieldLabel}>পরিশোধের সময় (মাস)</Text>
                     <View style={styles.chipRow}>
                       {qardData?.options.repaymentMonths.map((m) => (
                         <Pressable
@@ -265,13 +275,13 @@ export default function QardScreen() {
                           onPress={() => setRepaymentMonths(m)}
                           style={[styles.chip, repaymentMonths === m && styles.chipActive]}
                         >
-                          <Text style={[styles.chipText, repaymentMonths === m && styles.chipTextActive]}>
+                          <Text textBreakStrategy="simple" style={[styles.chipText, repaymentMonths === m && styles.chipTextActive]}>
                             {toBengaliNumerals(m)} মাস
                           </Text>
                         </Pressable>
                       ))}
                     </View>
-                    <Text style={styles.fieldLabel}>ঋণের কারণ</Text>
+                    <Text textBreakStrategy="simple" style={styles.fieldLabel}>ঋণের কারণ</Text>
                     <View style={styles.chipRow}>
                       {qardData?.options.reasons.map((r) => (
                         <Pressable
@@ -279,7 +289,7 @@ export default function QardScreen() {
                           onPress={() => setReason(r)}
                           style={[styles.chip, reason === r && styles.chipActive]}
                         >
-                          <Text style={[styles.chipText, reason === r && styles.chipTextActive]}>{r}</Text>
+                          <Text textBreakStrategy="simple" style={[styles.chipText, reason === r && styles.chipTextActive]}>{r}</Text>
                         </Pressable>
                       ))}
                     </View>
@@ -313,15 +323,15 @@ export default function QardScreen() {
 
                 {step === 2 ? (
                   <View style={styles.infoBox}>
-                    <Text style={styles.infoText}>
+                    <Text textBreakStrategy="simple" style={styles.infoText}>
                       পরিমাণ: {formatBDT(Number(banglaDigitsToAscii(amount || "0")))}
                     </Text>
-                    <Text style={styles.infoText}>
+                    <Text textBreakStrategy="simple" style={styles.infoText}>
                       পরিশোধ: {toBengaliNumerals(repaymentMonths)} মাস • কারণ: {reason}
                     </Text>
-                    <Text style={styles.infoText}>
+                    <AcsText style={styles.infoText} englishWeight="medium">
                       জামিনদার: {guarantorName} ({banglaDigitsToAscii(guarantorPhone)})
-                    </Text>
+                    </AcsText>
                   </View>
                 ) : null}
 
@@ -341,13 +351,14 @@ export default function QardScreen() {
 }
 
 const styles = StyleSheet.create({
-  centered: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.paper },
-  scroll: { padding: spacing.lg, paddingBottom: 32, gap: spacing.md },
-  flex: { flex: 1 },
-  rowStart: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 },
+  screen: { flex: 1, backgroundColor: colors.paper },
+  centered: { paddingVertical: 64, alignItems: "center", justifyContent: "center" },
+  scroll: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 24, paddingTop: 10, paddingBottom: 22, gap: 14 },
+  flex: { flex: 1, minWidth: 0 },
+  rowStart: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8 },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   card: { gap: spacing.md },
-  title: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 28, color: colors.emerald950 },
+  title: { flex: 1, minWidth: 0, fontFamily: fonts.heading, fontSize: 20, lineHeight: 30, color: colors.emerald950 },
   infoBox: {
     borderRadius: radius.md,
     borderWidth: 1,
@@ -356,7 +367,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: 4,
   },
-  infoText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 23, color: colors.body },
+  infoText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: colors.body },
   latestBox: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -367,17 +378,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.emerald50,
     padding: spacing.md,
   },
-  latestTitle: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 24, color: colors.emerald950 },
-  latestSub: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.emerald800 },
+  latestTitle: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 26, color: colors.emerald950 },
+  latestSub: { fontFamily: fonts.body, fontSize: 14, lineHeight: 22, color: colors.emerald800 },
   wizard: { gap: spacing.md, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md },
-  stepTitle: { fontFamily: fonts.heading, fontSize: 18, lineHeight: 25, color: colors.emerald950 },
-  backBtn: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 38, paddingHorizontal: 8 },
-  backText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.emerald800, fontWeight: "600" },
-  fieldLabel: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, fontWeight: "600", color: colors.heading, marginBottom: 6 },
+  stepTitle: { flex: 1, minWidth: 0, fontFamily: fonts.heading, fontSize: 18, lineHeight: 27, color: colors.emerald950 },
+  backBtn: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44, paddingHorizontal: 8, flexShrink: 0 },
+  backText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: colors.emerald800, fontWeight: "600", paddingHorizontal: 2 },
+  fieldLabel: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, fontWeight: "600", color: colors.heading, marginBottom: 6 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: spacing.md },
   chip: {
-    minHeight: 42,
+    minHeight: 44,
     paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
@@ -385,6 +397,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   chipActive: { borderColor: colors.emerald800, backgroundColor: colors.emerald50 },
-  chipText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.body },
+  chipText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: colors.body, paddingHorizontal: 2 },
   chipTextActive: { color: colors.emerald800, fontWeight: "700" },
 });

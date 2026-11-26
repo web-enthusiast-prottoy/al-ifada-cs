@@ -1,14 +1,12 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
-import { ArrowDownLeft, ArrowUpRight, BookOpen, CheckCircle2, ChevronRight, Printer, Share2, X } from "lucide-react-native";
+import { ArrowDownLeft, ArrowUpRight, BookOpen, CheckCircle2, ChevronRight, Printer, Share2 } from "lucide-react-native";
 import {
-  ActivityIndicator, FlatList, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
+  ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, View,
 } from "react-native";
-import Animated, { useReducedMotion } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { authEnter } from "@/components/auth-ui";
 import { FundIcon, fundNames } from "@/components/fund-icon";
 import { MemberHeader } from "@/components/member-header";
+import { MemberSheet } from "@/components/member-sheet";
 import { AcsAlert, AcsText } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError, apiRequest } from "@/lib/api";
@@ -40,7 +38,6 @@ export default function PassbookScreen() {
   const { member } = useAuth();
   const memberId = member?.memberId;
   const restricted = Boolean(member && member.status !== "ACTIVE" && member.status !== "PENDING");
-  const reduceMotion = useReducedMotion();
   const requestId = useRef(0);
   const exportBusy = useRef(false);
   const pendingExport = useRef<PassbookExportAction | null>(null);
@@ -131,7 +128,7 @@ export default function PassbookScreen() {
           <View style={styles.pageHeader}>
             <MemberHeader onOpenProfile={() => router.push("/profile")} />
             <View style={styles.titleRow}>
-              <Text accessibilityRole="header" style={styles.pageTitle}>পাসবই</Text>
+              <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.pageTitle}>পাসবই</Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="PDF ও প্রিন্ট"
@@ -151,7 +148,7 @@ export default function PassbookScreen() {
               <View style={styles.feedback}>
                 <AcsAlert message={error} />
                 <Pressable accessibilityRole="button" onPress={() => { void load(); }} style={styles.retry}>
-                  <Text style={styles.actionText}>আবার চেষ্টা করুন</Text>
+                  <Text textBreakStrategy="simple" style={styles.actionText}>আবার চেষ্টা করুন</Text>
                 </Pressable>
               </View>
             ) : null}
@@ -164,16 +161,16 @@ export default function PassbookScreen() {
                     <View style={styles.fundIcon}>
                       <FundIcon fund={displayMember.fundType} color="#D6EBDA" size={17} />
                     </View>
-                    <Text style={styles.coverLabel}>{fundNames[displayMember.fundType]}</Text>
+                    <Text textBreakStrategy="simple" style={styles.coverLabel}>{fundNames[displayMember.fundType]}</Text>
                   </View>
                   <View>
-                    <Text style={styles.coverLabel}>বর্তমান ব্যালেন্স</Text>
-                    <Text style={styles.balance}>{balance}</Text>
+                    <Text textBreakStrategy="simple" style={styles.coverLabel}>বর্তমান ব্যালেন্স</Text>
+                    <Text textBreakStrategy="simple" style={styles.balance}>{balance}</Text>
                   </View>
                   <View style={styles.coverBottom}>
                     <AcsText style={styles.memberName} englishWeight="bold">{displayMember.name}</AcsText>
                     <View style={styles.bookNumber}>
-                      <Text style={[styles.coverLabel, styles.alignEnd]}>পাসবই নম্বর</Text>
+                      <Text textBreakStrategy="simple" style={[styles.coverLabel, styles.alignEnd]}>পাসবই নম্বর</Text>
                       <AcsText style={[styles.coverValue, styles.alignEnd]} englishWeight="semibold">
                         {passbookNumber ? toBengaliNumerals(passbookNumber) : "অপেক্ষমাণ"}
                       </AcsText>
@@ -188,7 +185,7 @@ export default function PassbookScreen() {
                 </View>
 
                 <View style={styles.ledgerHeader}>
-                  <Text accessibilityRole="header" style={styles.sectionTitle}>লেনদেনের খাতা</Text>
+                  <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.sectionTitle}>লেনদেনের খাতা</Text>
                   <View style={styles.filters}>
                     {filters.map(({ id, label }) => (
                       <Pressable
@@ -198,7 +195,7 @@ export default function PassbookScreen() {
                         onPress={() => setFilter(id)}
                         style={({ pressed }) => [styles.filter, filter === id && styles.selectedFilter, pressed && styles.pressed]}
                       >
-                        <Text style={[styles.filterLabel, filter === id && styles.selectedFilterLabel]}>{label}</Text>
+                        <Text textBreakStrategy="simple" style={[styles.filterLabel, filter === id && styles.selectedFilterLabel]}>{label}</Text>
                       </Pressable>
                     ))}
                   </View>
@@ -220,12 +217,12 @@ export default function PassbookScreen() {
             {!data && loading ? (
               <>
                 <ActivityIndicator color={green} />
-                <Text accessibilityLiveRegion="polite" style={styles.body}>পাসবই লোড হচ্ছে।</Text>
+                <Text accessibilityLiveRegion="polite" textBreakStrategy="simple" style={styles.body}>পাসবই লোড হচ্ছে।</Text>
               </>
             ) : (
               <>
                 <BookOpen size={22} color={muted} accessible={false} />
-                <Text style={styles.body}>
+                <Text textBreakStrategy="simple" style={[styles.body, styles.flex]}>
                   {filter === "deposits" ? "পাসবইয়ে কোনো জমার তথ্য নেই।" :
                     filter === "withdrawals" ? "পাসবইয়ে কোনো উত্তোলনের তথ্য নেই।" :
                     "পাসবইয়ে এখনও কোনো লেনদেন নেই।"}
@@ -236,43 +233,25 @@ export default function PassbookScreen() {
         )}
       />
 
-      <Modal
-        transparent
+      <MemberSheet
         visible={sheet !== null && !restricted}
-        animationType={reduceMotion ? "none" : "fade"}
-        onRequestClose={() => setSheet(null)}
+        title={sheet === "export" ? "PDF ও প্রিন্ট" : "লেনদেনের বিবরণ"}
+        onClose={() => setSheet(null)}
         onDismiss={() => { void runPendingExport(); }}
       >
-        <View style={styles.modalRoot}>
-          <Pressable accessible={false} style={styles.scrim} onPress={() => setSheet(null)} />
-          <Animated.View entering={authEnter} accessibilityViewIsModal style={styles.sheet}>
-            <SafeAreaView edges={["bottom"]} style={styles.sheetSafeArea}>
-              <View style={styles.grab} accessible={false} />
-              <View style={styles.sheetHeader}>
-                <Text accessibilityRole="header" style={[styles.sectionTitle, styles.flex]}>
-                  {sheet === "export" ? "PDF ও প্রিন্ট" : "লেনদেনের বিবরণ"}
-                </Text>
-                <Pressable accessibilityRole="button" accessibilityLabel="বন্ধ করুন"
-                  onPress={() => setSheet(null)}
-                  style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
-                  <X size={20} color={muted} accessible={false} />
-                </Pressable>
-              </View>
-              <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetContent}>
-                {sheet === "export" ? (
-                  <>
-                    {Platform.OS !== "web" ? (
-                      <ExportButton label="PDF শেয়ার করুন" icon={Share2} onPress={() => beginExport("share")} />
-                    ) : null}
-                    <ExportButton label={Platform.OS === "web" ? "প্রিন্ট / PDF সংরক্ষণ" : "পাসবই প্রিন্ট করুন"}
-                      icon={Printer} onPress={() => beginExport("print")} />
-                  </>
-                ) : sheet ? <EntryDetails entry={sheet} /> : null}
-              </ScrollView>
-            </SafeAreaView>
-          </Animated.View>
-        </View>
-      </Modal>
+        {sheet === "export" ? (
+          <>
+            {Platform.OS !== "web" ? (
+              <ExportButton label="PDF শেয়ার করুন" icon={Share2} onPress={() => beginExport("share")} />
+            ) : null}
+            <ExportButton
+              label={Platform.OS === "web" ? "প্রিন্ট / PDF সংরক্ষণ" : "পাসবই প্রিন্ট করুন"}
+              icon={Printer}
+              onPress={() => beginExport("print")}
+            />
+          </>
+        ) : sheet ? <EntryDetails entry={sheet} /> : null}
+      </MemberSheet>
     </View>
   );
 }
@@ -280,7 +259,7 @@ export default function PassbookScreen() {
 function MemberDetail({ label, value, identifier }: { label: string; value: string; identifier?: boolean }) {
   return (
     <View style={[styles.memberDetail, identifier && styles.memberIdDetail]}>
-      <Text style={styles.metaLabel}>{label}</Text>
+      <Text textBreakStrategy="simple" style={styles.metaLabel}>{label}</Text>
       <AcsText style={[styles.metaValue, identifier && styles.memberIdText]} englishWeight="semibold">{value}</AcsText>
     </View>
   );
@@ -324,11 +303,11 @@ function LedgerRow({ entry, first, last, onPress }: {
       <EntryIcon withdrawal={withdrawal} />
       <View style={styles.flex}>
         <AcsText style={styles.entryTitle} englishWeight="semibold">{entry.particulars}</AcsText>
-        <Text style={styles.metaLabel}>{passbookDate(entry.entryDate)}</Text>
+        <AcsText style={styles.metaLabel}>{passbookDate(entry.entryDate)}</AcsText>
       </View>
       <View style={styles.ledgerAmounts}>
-        <Text style={[styles.entryAmount, withdrawal && styles.withdrawalText]}>{value}</Text>
-        <Text style={[styles.metaLabel, styles.alignEnd]}>স্থিতি {passbookMoney(entry.runningBalance)}</Text>
+        <Text textBreakStrategy="simple" style={[styles.entryAmount, withdrawal && styles.withdrawalText]}>{value}</Text>
+        <Text textBreakStrategy="simple" style={[styles.metaLabel, styles.alignEnd]}>স্থিতি {passbookMoney(entry.runningBalance)}</Text>
       </View>
       <ChevronRight size={15} color={muted} accessible={false} />
     </Pressable>
@@ -346,13 +325,13 @@ function EntryDetails({ entry }: { entry: PassbookEntryItem }) {
           <EntryIcon withdrawal={withdrawal} />
           <View style={styles.flex}>
             <AcsText style={styles.entryTitle} englishWeight="semibold">{entry.particulars}</AcsText>
-            <Text style={styles.body}>{direction}</Text>
+            <Text textBreakStrategy="simple" style={styles.body}>{direction}</Text>
           </View>
-          <Text style={[styles.detailAmount, withdrawal && styles.withdrawalText]}>{value}</Text>
+          <Text textBreakStrategy="simple" style={[styles.detailAmount, withdrawal && styles.withdrawalText]}>{value}</Text>
         </View>
         <View style={styles.balanceLine}>
-          <Text style={[styles.body, styles.flex]}>লেনদেনের পর ব্যালেন্স</Text>
-          <Text style={styles.metaValue}>{passbookMoney(entry.runningBalance)}</Text>
+          <Text textBreakStrategy="simple" style={[styles.body, styles.flex]}>লেনদেনের পর ব্যালেন্স</Text>
+          <Text textBreakStrategy="simple" style={styles.metaValue}>{passbookMoney(entry.runningBalance)}</Text>
         </View>
       </View>
       <View>
@@ -370,7 +349,7 @@ function EntryDetails({ entry }: { entry: PassbookEntryItem }) {
       {stamp ? (
         <View style={styles.verified}>
           <CheckCircle2 size={19} color={green} accessible={false} />
-          <Text style={styles.actionText}>যাচাইকৃত লেনদেন</Text>
+          <Text textBreakStrategy="simple" style={styles.actionText}>যাচাইকৃত লেনদেন</Text>
         </View>
       ) : null}
     </>
@@ -380,7 +359,7 @@ function EntryDetails({ entry }: { entry: PassbookEntryItem }) {
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.detailRow}>
-      <Text style={[styles.body, styles.flex]}>{label}</Text>
+      <Text textBreakStrategy="simple" style={[styles.body, styles.flex]}>{label}</Text>
       <AcsText style={styles.detailValue} englishWeight="semibold">{value}</AcsText>
     </View>
   );
@@ -401,40 +380,40 @@ const styles = StyleSheet.create({
   content: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 24, paddingTop: 10, paddingBottom: 22 },
   pageHeader: { gap: 14 },
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
-  pageTitle: { fontFamily: fonts.heading, fontSize: 37, lineHeight: 48, color: ink },
-  sectionTitle: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 33, color: ink },
+  pageTitle: { fontFamily: fonts.heading, fontSize: 37, lineHeight: 53, color: ink },
+  sectionTitle: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 35, color: ink },
   exportButton: {
-    minHeight: 44, paddingHorizontal: 11, paddingVertical: 5, flexDirection: "row", alignItems: "center", gap: 6,
+    minHeight: 44, paddingHorizontal: 12, paddingVertical: 6, flexDirection: "row", alignItems: "center", gap: 6,
     borderRadius: 11, borderWidth: 1, borderColor: border, backgroundColor: colors.card,
   },
-  actionText: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22, fontWeight: "700", color: green },
+  actionText: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, fontWeight: "700", color: green, paddingHorizontal: 2 },
   pressed: { opacity: 0.73 },
   disabled: { opacity: 0.45 },
   cover: { padding: 17, gap: 7, borderRadius: 15, backgroundColor: forest },
   fundRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   fundIcon: { width: 28, height: 28, borderRadius: 8, backgroundColor: "#23543B", alignItems: "center", justifyContent: "center" },
-  coverLabel: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: forestMuted, flexShrink: 1 },
-  balance: { fontFamily: fonts.heading, fontSize: 37, lineHeight: 47, color: colors.card },
+  coverLabel: { fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: forestMuted, flexShrink: 1 },
+  balance: { fontFamily: fonts.heading, fontSize: 37, lineHeight: 52, color: colors.card },
   coverBottom: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 },
-  memberName: { fontFamily: fonts.body, fontSize: 18, lineHeight: 24, color: colors.card, fontWeight: "700", flex: 1 },
-  bookNumber: { maxWidth: "46%", flexShrink: 1 },
-  coverValue: { fontFamily: fonts.body, fontSize: 16, lineHeight: 21, color: colors.card, fontWeight: "700" },
+  memberName: { fontFamily: fonts.body, fontSize: 18, lineHeight: 28, color: colors.card, fontWeight: "700", flex: 1, minWidth: 0 },
+  bookNumber: { maxWidth: "48%", flexShrink: 1 },
+  coverValue: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, color: colors.card, fontWeight: "700" },
   alignEnd: { textAlign: "right" },
   memberCard: {
-    padding: 13, flexDirection: "row", flexWrap: "wrap", gap: 8,
+    padding: 13, flexDirection: "row", flexWrap: "wrap", gap: 10,
     borderWidth: 1, borderColor: border, borderRadius: 12, backgroundColor: colors.card,
   },
-  memberDetail: { flexGrow: 1, flexBasis: 64, minWidth: 0, gap: 2 },
-  memberIdDetail: { flexBasis: 98 },
-  memberIdText: { fontSize: 13 },
-  metaLabel: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: muted },
-  metaValue: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, fontWeight: "700", color: ink },
-  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22, color: muted },
+  memberDetail: { flexGrow: 1, flexBasis: 88, minWidth: 0, gap: 2 },
+  memberIdDetail: { flexBasis: 112 },
+  memberIdText: { fontSize: 13, lineHeight: 20 },
+  metaLabel: { fontFamily: fonts.body, fontSize: 13, lineHeight: 21, color: muted },
+  metaValue: { fontFamily: fonts.body, fontSize: 15, lineHeight: 24, fontWeight: "700", color: ink },
+  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, color: muted },
   ledgerHeader: { gap: 3, marginBottom: 8 },
   filters: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 },
   filter: { minHeight: 44, paddingHorizontal: 12, justifyContent: "center", borderRadius: 8 },
   selectedFilter: { backgroundColor: "#DEEEE2" },
-  filterLabel: { fontFamily: fonts.body, color: muted, fontSize: 16, fontWeight: "700" },
+  filterLabel: { fontFamily: fonts.body, color: muted, fontSize: 16, lineHeight: 25, fontWeight: "700", paddingHorizontal: 2 },
   selectedFilterLabel: { color: green },
   ledgerRow: {
     paddingVertical: 11, paddingHorizontal: 12, minHeight: 72, flexDirection: "row", alignItems: "center", gap: 7,
@@ -447,34 +426,19 @@ const styles = StyleSheet.create({
   withdrawalIcon: { backgroundColor: withdrawalTint },
   withdrawalText: { color: withdrawalInk },
   flex: { flex: 1, minWidth: 0 },
-  ledgerAmounts: { maxWidth: "37%", flexShrink: 1 },
-  entryTitle: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22, fontWeight: "700", color: ink },
-  entryAmount: { fontFamily: fonts.body, fontSize: 17, lineHeight: 22, fontWeight: "700", color: green, textAlign: "right" },
+  ledgerAmounts: { maxWidth: "42%", flexShrink: 1 },
+  entryTitle: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, fontWeight: "700", color: ink },
+  entryAmount: { fontFamily: fonts.body, fontSize: 17, lineHeight: 26, fontWeight: "700", color: green, textAlign: "right" },
   empty: {
     padding: 18, minHeight: 84, backgroundColor: colors.card, borderRadius: 13,
     borderWidth: 1, borderColor: border, flexDirection: "row", alignItems: "center", gap: 10,
   },
   retry: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   feedback: { gap: 3 },
-  modalRoot: { flex: 1, justifyContent: "flex-end", alignItems: "center" },
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(20, 41, 31, 0.34)" },
-  sheet: {
-    width: "100%", maxWidth: 520, maxHeight: "92%", flexShrink: 1, overflow: "hidden",
-    borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.paper,
-  },
-  sheetSafeArea: { flexShrink: 1, paddingTop: 11 },
-  grab: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "#C9D4CB" },
-  sheetHeader: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 24, paddingVertical: 10 },
-  close: {
-    width: 44, height: 44, alignItems: "center", justifyContent: "center",
-    borderRadius: 11, borderWidth: 1, borderColor: border, backgroundColor: colors.card,
-  },
-  sheetScroll: { flexGrow: 0, flexShrink: 1 },
-  sheetContent: { paddingHorizontal: 24, paddingBottom: 22, gap: 13 },
   detailTop: { borderWidth: 1, borderColor: border, borderRadius: 13, backgroundColor: colors.card, padding: 13, gap: 10 },
   detailHeading: { flexDirection: "row", alignItems: "center", gap: 8 },
   detailAmount: {
-    maxWidth: "42%", flexShrink: 1, textAlign: "right", fontFamily: fonts.heading, fontSize: 24, lineHeight: 32, color: green,
+    maxWidth: "45%", flexShrink: 1, textAlign: "right", fontFamily: fonts.heading, fontSize: 24, lineHeight: 34, color: green,
   },
   balanceLine: {
     flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 7,
@@ -485,7 +449,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: border,
   },
   detailValue: {
-    maxWidth: "58%", textAlign: "right", fontFamily: fonts.body, fontSize: 16, lineHeight: 22, fontWeight: "700", color: ink,
+    maxWidth: "58%", flexShrink: 1, textAlign: "right", fontFamily: fonts.body, fontSize: 16, lineHeight: 25, fontWeight: "700", color: ink,
   },
   verified: { minHeight: 50, padding: 12, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 11, backgroundColor: mint },
   exportOption: {

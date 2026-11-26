@@ -203,7 +203,7 @@ export default function ApplyScreen() {
           >
             <ArrowLeft size={20} color={authColors.primary} />
           </Pressable>
-          <Text style={[authStyles.label, styles.headerTitle]}>সদস্যপদের আবেদন</Text>
+          <Text textBreakStrategy="simple" style={[authStyles.label, styles.headerTitle]}>সদস্যপদের আবেদন</Text>
           <AuthMark />
         </View>
 
@@ -214,7 +214,7 @@ export default function ApplyScreen() {
           contentContainerStyle={[authStyles.content, styles.scroll]}
         >
           <View accessible accessibilityLabel={`ধাপ ${toBengaliNumerals(step)}, মোট ৩ ধাপ`}>
-            <Text style={authStyles.link}>ধাপ {toBengaliNumerals(step)} / ৩</Text>
+            <Text textBreakStrategy="simple" style={authStyles.link}>ধাপ {toBengaliNumerals(step)} / ৩</Text>
             <View style={styles.progress}>
               {([1, 2, 3] as const).map((segment) => (
                 <View key={segment} style={[styles.progressSegment, segment <= step && styles.progressActive]} />
@@ -228,10 +228,10 @@ export default function ApplyScreen() {
             style={styles.step}
           >
             <View style={styles.intro}>
-              <Text accessibilityRole="header" style={[authStyles.heading, styles.title]}>
+              <Text accessibilityRole="header" textBreakStrategy="simple" style={[authStyles.heading, styles.title]}>
                 {screen.title}
               </Text>
-              <Text style={authStyles.muted}>{screen.description}</Text>
+              <Text textBreakStrategy="simple" style={authStyles.muted}>{screen.description}</Text>
             </View>
 
             {error ? (
@@ -253,7 +253,7 @@ export default function ApplyScreen() {
                   onChangeText={setPassword} autoComplete="new-password" placeholder="পাসওয়ার্ড লিখুন" />
 
                 <View style={styles.controlGroup}>
-                  <Text style={authStyles.label}>লিঙ্গ</Text>
+                  <Text textBreakStrategy="simple" style={authStyles.label}>লিঙ্গ</Text>
                   <View accessibilityRole="radiogroup" style={styles.genderRow}>
                     {(["male", "female"] as const).map((choice) => {
                       const checked = gender === choice;
@@ -268,7 +268,7 @@ export default function ApplyScreen() {
                           ]}
                         >
                           <RadioDot selected={checked} />
-                          <Text style={checked ? authStyles.link : authStyles.body}>
+                          <Text textBreakStrategy="simple" style={[styles.radioLabel, checked ? authStyles.link : authStyles.body]}>
                             {choice === "male" ? "পুরুষ" : "মহিলা"}
                           </Text>
                         </Pressable>
@@ -291,7 +291,7 @@ export default function ApplyScreen() {
             {step === 2 ? (
               <View style={styles.fundGroups}>
                 <View accessibilityRole="radiogroup" style={styles.controlGroup}>
-                  <Text style={authStyles.label}>তহবিলের ধরন</Text>
+                  <Text textBreakStrategy="simple" style={authStyles.label}>তহবিলের ধরন</Text>
                   {funds.map(({ id, description }) => {
                     const checked = fundType === id;
                     return (
@@ -308,8 +308,8 @@ export default function ApplyScreen() {
                           <FundIcon fund={id} size={19} color={authColors.icon} />
                         </View>
                         <View style={styles.fundCopy}>
-                          <Text style={authStyles.label}>{fundNames[id]}</Text>
-                          <Text style={[authStyles.muted, styles.fundDescription]}>{description}</Text>
+                          <Text textBreakStrategy="simple" style={authStyles.label}>{fundNames[id]}</Text>
+                          <Text textBreakStrategy="simple" style={[authStyles.muted, styles.fundDescription]}>{description}</Text>
                         </View>
                         <RadioDot selected={checked} />
                       </Pressable>
@@ -319,8 +319,8 @@ export default function ApplyScreen() {
 
                 <View style={styles.controlGroup}>
                   <View style={styles.rowBetween}>
-                    <Text style={authStyles.label}>মাসিক শেয়ার</Text>
-                    <Text style={authStyles.muted}>প্রতি শেয়ারে {formatBDT(1000)}</Text>
+                    <Text textBreakStrategy="simple" style={authStyles.label}>মাসিক শেয়ার</Text>
+                    <Text textBreakStrategy="simple" style={authStyles.muted}>প্রতি শেয়ারে {formatBDT(1000)}</Text>
                   </View>
                   <View style={styles.quantity}>
                     <Pressable
@@ -334,7 +334,7 @@ export default function ApplyScreen() {
                     >
                       <Minus size={19} color={authColors.primary} />
                     </Pressable>
-                    <Text accessibilityLiveRegion="polite" style={[authStyles.label, styles.quantityLabel]}>
+                    <Text accessibilityLiveRegion="polite" textBreakStrategy="simple" style={[authStyles.label, styles.quantityLabel]}>
                       {toBengaliNumerals(activeShares)}টি শেয়ার
                     </Text>
                     <Pressable
@@ -387,8 +387,8 @@ export default function ApplyScreen() {
                     {agreeTerms ? <Check size={15} color={colors.card} /> : null}
                   </View>
                   <View style={styles.fundCopy}>
-                    <Text style={authStyles.label}>নীতিমালায় সম্মতি</Text>
-                    <Text style={authStyles.muted}>
+                    <Text textBreakStrategy="simple" style={authStyles.label}>নীতিমালায় সম্মতি</Text>
+                    <Text textBreakStrategy="simple" style={authStyles.muted}>
                       আমি আল-ইফাদার শরীয়াহভিত্তিক ও সুদমুক্ত সকল নীতিমালা মেনে চলতে সম্মত।
                     </Text>
                   </View>
@@ -423,7 +423,7 @@ function SummaryRow({ label, value, highlighted, fund }: {
 }) {
   return (
     <View style={styles.summaryRow}>
-      <Text style={[authStyles.muted, styles.summaryLabel]}>{label}</Text>
+      <Text textBreakStrategy="simple" style={[authStyles.muted, styles.summaryLabel]}>{label}</Text>
       <View style={styles.summaryValue}>
         {fund ? <FundIcon fund={fund} color={authColors.icon} size={16} /> : null}
         <AcsText style={[authStyles.label, styles.summaryText, highlighted && styles.amount]} englishWeight="semibold">
@@ -437,7 +437,7 @@ function SummaryRow({ label, value, highlighted, fund }: {
 function ReviewHeader({ title, onEdit, disabled }: { title: string; onEdit: () => void; disabled: boolean }) {
   return (
     <View style={styles.summaryHeader}>
-      <Text accessibilityRole="header" style={[authStyles.label, styles.summaryTitle]}>{title}</Text>
+      <Text accessibilityRole="header" textBreakStrategy="simple" style={[authStyles.label, styles.summaryTitle]}>{title}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${title} সম্পাদনা`}
@@ -446,7 +446,7 @@ function ReviewHeader({ title, onEdit, disabled }: { title: string; onEdit: () =
         onPress={onEdit}
         style={({ pressed }) => [styles.edit, pressed && authStyles.pressed]}
       >
-        <Text style={authStyles.link}>সম্পাদনা</Text>
+        <Text textBreakStrategy="simple" style={authStyles.link}>সম্পাদনা</Text>
       </Pressable>
     </View>
   );
@@ -468,15 +468,16 @@ const styles = StyleSheet.create({
   progressActive: { backgroundColor: authColors.primary },
   step: { marginTop: 13 },
   intro: { marginBottom: 19, gap: 2 },
-  title: { fontSize: 34, lineHeight: 44 },
+  title: { fontSize: 34, lineHeight: 48 },
   fields: { gap: 10 },
   controlGroup: { gap: 7 },
   genderRow: { flexDirection: "row", gap: 10 },
   genderOption: {
     flex: 1, minHeight: 44, borderRadius: 11, borderWidth: 1, borderColor: authColors.border,
     backgroundColor: colors.card, flexDirection: "row", alignItems: "center", gap: 8,
-    paddingHorizontal: 12, paddingVertical: 5,
+    paddingHorizontal: 12, paddingVertical: 6,
   },
+  radioLabel: { flex: 1, minWidth: 0, paddingHorizontal: 2 },
   selected: { borderColor: authColors.primary, backgroundColor: authColors.selected },
   radio: {
     width: 17, height: 17, borderRadius: 9, borderWidth: 1.2, borderColor: authColors.icon,
@@ -494,7 +495,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card, alignItems: "center", justifyContent: "center",
   },
   fundCopy: { flex: 1, gap: 2, minWidth: 0 },
-  fundDescription: { fontSize: 14, lineHeight: 20 },
+  fundDescription: { fontSize: 14, lineHeight: 22 },
   rowBetween: {
     flexDirection: "row", flexWrap: "wrap", columnGap: 10,
     alignItems: "center", justifyContent: "space-between",

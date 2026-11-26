@@ -78,7 +78,7 @@ export function PaymentStatusPill({ status }: { status: PaymentStatus }) {
   return (
     <View style={[styles.statusPill, { backgroundColor: surface }]}>
       <Icon size={14} color={color} accessible={false} />
-      <Text style={[styles.statusText, { color }]}>{label}</Text>
+      <Text textBreakStrategy="simple" style={[styles.statusText, { color }]}>{label}</Text>
     </View>
   );
 }
@@ -93,12 +93,12 @@ export function PaymentHistoryRow({ payment, first, last, onPress }: {
       {!first ? <View style={styles.rule} /> : null}
       <View style={[styles.statusSquare, { backgroundColor: surface }]}><Icon size={18} color={color} accessible={false} /></View>
       <View style={styles.flex}>
-        <Text style={styles.historyTitle}>{paymentTitle(payment)}</Text>
-        <Text style={styles.historyDate}>{passbookDate(payment.submittedAt)}</Text>
+        <Text textBreakStrategy="simple" style={styles.historyTitle}>{paymentTitle(payment)}</Text>
+        <AcsText style={styles.historyDate}>{passbookDate(payment.submittedAt)}</AcsText>
       </View>
       <View style={styles.historyAmounts}>
-        <Text style={styles.historyTitle}>{passbookMoney(payment.amount)}</Text>
-        <Text style={[styles.statusText, { color }]}>{label}</Text>
+        <Text textBreakStrategy="simple" style={styles.historyTitle}>{passbookMoney(payment.amount)}</Text>
+        <Text textBreakStrategy="simple" style={[styles.statusText, { color }]}>{label}</Text>
       </View>
       <ChevronRight size={15} color={kistiColors.muted} accessible={false} />
     </Pressable>
@@ -116,14 +116,17 @@ const styles = StyleSheet.create({
   logo: { width: 32, height: 24 },
   action: {
     minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 11,
-    backgroundColor: colors.card, paddingHorizontal: 40, paddingVertical: 7,
+    backgroundColor: colors.card, paddingHorizontal: 40, paddingVertical: 8,
   },
   primary: { backgroundColor: kistiColors.green },
   outline: { borderWidth: 1, borderColor: kistiColors.border },
-  actionText: { fontFamily: fonts.body, fontSize: 18, lineHeight: 24, fontWeight: "700", textAlign: "center" },
+  actionText: {
+    alignSelf: "stretch", paddingHorizontal: 6,
+    fontFamily: fonts.body, fontSize: 18, lineHeight: 28, fontWeight: "700", textAlign: "center",
+  },
   actionIcon: { position: "absolute", right: 14 },
-  statusPill: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 3 },
-  statusText: { fontFamily: fonts.body, fontSize: 14, lineHeight: 18, fontWeight: "700" },
+  statusPill: { flexShrink: 0, flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 7, paddingHorizontal: 9, paddingVertical: 5 },
+  statusText: { fontFamily: fonts.body, fontSize: 14, lineHeight: 22, fontWeight: "700", paddingHorizontal: 2 },
   statusSquare: { width: 37, height: 37, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   historyRow: {
     minHeight: 73, paddingHorizontal: 14, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8,
@@ -132,7 +135,7 @@ const styles = StyleSheet.create({
   firstRow: { borderTopWidth: 1, borderTopLeftRadius: 13, borderTopRightRadius: 13 },
   lastRow: { borderBottomWidth: 1, borderBottomLeftRadius: 13, borderBottomRightRadius: 13 },
   rule: { position: "absolute", top: 0, left: 16, right: 16, height: StyleSheet.hairlineWidth, backgroundColor: kistiColors.border },
-  historyTitle: { fontFamily: fonts.body, fontSize: 17, lineHeight: 22, fontWeight: "700", color: kistiColors.ink },
-  historyDate: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: kistiColors.muted },
-  historyAmounts: { maxWidth: "38%", flexShrink: 1, alignItems: "flex-end" },
+  historyTitle: { fontFamily: fonts.body, fontSize: 17, lineHeight: 26, fontWeight: "700", color: kistiColors.ink },
+  historyDate: { fontFamily: fonts.body, fontSize: 14, lineHeight: 22, color: kistiColors.muted },
+  historyAmounts: { maxWidth: "42%", flexShrink: 1, alignItems: "flex-end" },
 });

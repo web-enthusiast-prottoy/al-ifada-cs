@@ -29,7 +29,7 @@ export function MethodPicker({ value, onSelect }: { value: PaymentMethod; onSele
             onPress={() => onSelect(method.id)}
             style={({ pressed }) => [styles.option, selected && styles.selected, pressed && authStyles.pressed]}>
             <MethodMark method={method} />
-            <Text style={[authStyles.label, styles.flex]}>{method.label}</Text>
+            <Text textBreakStrategy="simple" style={[authStyles.label, styles.flex]}>{method.label}</Text>
             <View style={[styles.radio, selected && styles.radioSelected]}>
               {selected ? <View style={styles.radioDot} /> : null}
             </View>
@@ -80,20 +80,20 @@ export function KistiForm({
     <>
       <View style={styles.option}>
         <MethodMark method={method} />
-        <Text style={[authStyles.label, styles.flex]}>{method.label}</Text>
+        <Text textBreakStrategy="simple" style={[authStyles.label, styles.flex]}>{method.label}</Text>
         <Pressable accessibilityRole="button" onPress={onMethod} disabled={busy}
           style={({ pressed }) => [styles.link, pressed && authStyles.pressed]}>
-          <Text style={authStyles.link}>মাধ্যম বদলান</Text>
+          <Text textBreakStrategy="simple" style={authStyles.link}>মাধ্যম বদলান</Text>
         </Pressable>
       </View>
       <View style={styles.receiving}>
-        <Text style={authStyles.label}>
+        <Text textBreakStrategy="simple" style={authStyles.label}>
           {method.id === "BANK_TRANSFER" ? "সমিতির ব্যাংক হিসাব" : `সমিতির ${method.label} নম্বর`}
         </Text>
         {fields.map(({ label, value }) => (
           <View key={label} style={styles.accountRow}>
             <View style={styles.flex}>
-              {fields.length > 1 ? <Text style={authStyles.muted}>{label}</Text> : null}
+              {fields.length > 1 ? <Text textBreakStrategy="simple" style={authStyles.muted}>{label}</Text> : null}
               <AcsText style={authStyles.body} englishWeight="semibold">{value}</AcsText>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={`${label} কপি করুন`}
@@ -103,7 +103,7 @@ export function KistiForm({
             </Pressable>
           </View>
         ))}
-        <Text style={authStyles.muted}>
+        <Text textBreakStrategy="simple" style={authStyles.muted}>
           {fields.length ? "টাকা পাঠিয়ে ট্রানজেকশন নম্বর দিন।" :
             "এই মাধ্যমের জমার হিসাব পাওয়া যাচ্ছে না। আগে টাকা পাঠিয়ে থাকলে তথ্য জমা দিতে পারেন।"}
         </Text>
@@ -111,11 +111,11 @@ export function KistiForm({
       {error ? <AcsAlert message={error} /> : null}
       <View style={styles.fieldRow}>
         <View style={styles.fieldColumn}>
-          <Text style={authStyles.label}>কিস্তির মাস</Text>
+          <Text textBreakStrategy="simple" style={authStyles.label}>কিস্তির মাস</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="কিস্তির মাস পরিবর্তন করুন"
             onPress={onMonth} disabled={busy}
             style={({ pressed }) => [styles.month, pressed && authStyles.pressed]}>
-            <Text style={[authStyles.body, styles.flex]}>{formatMonthLabel(draft.month)}</Text>
+            <Text textBreakStrategy="simple" style={[authStyles.body, styles.flex]}>{formatMonthLabel(draft.month)}</Text>
             <ChevronDown size={16} color={kistiColors.muted} accessible={false} />
           </Pressable>
         </View>

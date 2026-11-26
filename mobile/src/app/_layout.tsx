@@ -102,13 +102,13 @@ export default function RootLayout() {
         </Stack>
         {updateReady ? (
           <View style={styles.updateBanner}>
-            <Text style={styles.updateBannerText}>নতুন আপডেট ডাউনলোড হয়েছে</Text>
+            <Text textBreakStrategy="simple" style={styles.updateBannerText}>নতুন আপডেট ডাউনলোড হয়েছে</Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => void Updates.reloadAsync()}
               style={({ pressed }) => [styles.updateBannerBtn, pressed && { opacity: 0.85 }]}
             >
-              <Text style={styles.updateBannerBtnText}>আপডেট করুন</Text>
+              <Text textBreakStrategy="simple" style={styles.updateBannerBtnText}>আপডেট করুন</Text>
             </Pressable>
           </View>
         ) : null}
