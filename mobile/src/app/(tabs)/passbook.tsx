@@ -2,8 +2,9 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { ArrowDownLeft, ArrowUpRight, BookOpen, CheckCircle2, ChevronRight, Printer, Share2 } from "lucide-react-native";
 import {
-  ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, View,
+  ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View,
 } from "react-native";
+import { AppText } from "@/components/app-text";
 import { FundIcon, fundNames } from "@/components/fund-icon";
 import { MemberHeader } from "@/components/member-header";
 import { MemberSheet } from "@/components/member-sheet";
@@ -127,7 +128,7 @@ export default function PassbookScreen() {
           <View style={styles.pageHeader}>
             <MemberHeader />
             <View style={styles.titleRow}>
-              <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.pageTitle}>পাসবই</Text>
+              <AppText accessibilityRole="header" style={styles.pageTitle}>পাসবই</AppText>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="PDF ও প্রিন্ট"
@@ -147,7 +148,7 @@ export default function PassbookScreen() {
               <View style={styles.feedback}>
                 <AcsAlert message={error} />
                 <Pressable accessibilityRole="button" onPress={() => { void load(); }} style={styles.retry}>
-                  <Text textBreakStrategy="simple" style={styles.actionText}>আবার চেষ্টা করুন</Text>
+                  <AppText style={styles.actionText}>আবার চেষ্টা করুন</AppText>
                 </Pressable>
               </View>
             ) : null}
@@ -160,16 +161,16 @@ export default function PassbookScreen() {
                     <View style={styles.fundIcon}>
                       <FundIcon fund={displayMember.fundType} color="#D6EBDA" size={17} />
                     </View>
-                    <Text textBreakStrategy="simple" style={styles.coverLabel}>{fundNames[displayMember.fundType]}</Text>
+                    <AppText style={styles.coverLabel}>{fundNames[displayMember.fundType]}</AppText>
                   </View>
                   <View>
-                    <Text textBreakStrategy="simple" style={styles.coverLabel}>বর্তমান ব্যালেন্স</Text>
-                    <Text textBreakStrategy="simple" style={styles.balance}>{balance}</Text>
+                    <AppText style={styles.coverLabel}>বর্তমান ব্যালেন্স</AppText>
+                    <AppText style={styles.balance}>{balance}</AppText>
                   </View>
                   <View style={styles.coverBottom}>
                     <AcsText style={styles.memberName} englishWeight="bold">{displayMember.name}</AcsText>
                     <View style={styles.bookNumber}>
-                      <Text textBreakStrategy="simple" style={[styles.coverLabel, styles.alignEnd]}>পাসবই নম্বর</Text>
+                      <AppText style={[styles.coverLabel, styles.alignEnd]}>পাসবই নম্বর</AppText>
                       <AcsText style={[styles.coverValue, styles.alignEnd]} englishWeight="semibold">
                         {passbookNumber ? toBengaliNumerals(passbookNumber) : "অপেক্ষমাণ"}
                       </AcsText>
@@ -184,7 +185,7 @@ export default function PassbookScreen() {
                 </View>
 
                 <View style={styles.ledgerHeader}>
-                  <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.sectionTitle}>লেনদেনের খাতা</Text>
+                  <AppText accessibilityRole="header" style={styles.sectionTitle}>লেনদেনের খাতা</AppText>
                   <View style={styles.filters}>
                     {filters.map(({ id, label }) => (
                       <Pressable
@@ -194,7 +195,7 @@ export default function PassbookScreen() {
                         onPress={() => setFilter(id)}
                         style={({ pressed }) => [styles.filter, filter === id && styles.selectedFilter, pressed && styles.pressed]}
                       >
-                        <Text textBreakStrategy="simple" style={[styles.filterLabel, filter === id && styles.selectedFilterLabel]}>{label}</Text>
+                        <AppText style={[styles.filterLabel, filter === id && styles.selectedFilterLabel]}>{label}</AppText>
                       </Pressable>
                     ))}
                   </View>
@@ -216,16 +217,16 @@ export default function PassbookScreen() {
             {!data && loading ? (
               <>
                 <ActivityIndicator color={green} />
-                <Text accessibilityLiveRegion="polite" textBreakStrategy="simple" style={styles.body}>পাসবই লোড হচ্ছে।</Text>
+                <AppText accessibilityLiveRegion="polite" style={styles.body}>পাসবই লোড হচ্ছে।</AppText>
               </>
             ) : (
               <>
                 <BookOpen size={22} color={muted} accessible={false} />
-                <Text textBreakStrategy="simple" style={[styles.body, styles.flex]}>
+                <AppText style={[styles.body, styles.flex]}>
                   {filter === "deposits" ? "পাসবইয়ে কোনো জমার তথ্য নেই।" :
                     filter === "withdrawals" ? "পাসবইয়ে কোনো উত্তোলনের তথ্য নেই।" :
                     "পাসবইয়ে এখনও কোনো লেনদেন নেই।"}
-                </Text>
+                </AppText>
               </>
             )}
           </View>
@@ -258,7 +259,7 @@ export default function PassbookScreen() {
 function MemberDetail({ label, value, identifier }: { label: string; value: string; identifier?: boolean }) {
   return (
     <View style={[styles.memberDetail, identifier && styles.memberIdDetail]}>
-      <Text textBreakStrategy="simple" style={styles.metaLabel}>{label}</Text>
+      <AppText style={styles.metaLabel}>{label}</AppText>
       <AcsText style={[styles.metaValue, identifier && styles.memberIdText]} englishWeight="semibold">{value}</AcsText>
     </View>
   );
@@ -305,8 +306,8 @@ function LedgerRow({ entry, first, last, onPress }: {
         <AcsText style={styles.metaLabel}>{passbookDate(entry.entryDate)}</AcsText>
       </View>
       <View style={styles.ledgerAmounts}>
-        <Text textBreakStrategy="simple" style={[styles.entryAmount, withdrawal && styles.withdrawalText]}>{value}</Text>
-        <Text textBreakStrategy="simple" style={[styles.metaLabel, styles.alignEnd]}>স্থিতি {passbookMoney(entry.runningBalance)}</Text>
+        <AppText style={[styles.entryAmount, withdrawal && styles.withdrawalText]}>{value}</AppText>
+        <AppText style={[styles.metaLabel, styles.alignEnd]}>স্থিতি {passbookMoney(entry.runningBalance)}</AppText>
       </View>
       <ChevronRight size={15} color={muted} accessible={false} />
     </Pressable>
@@ -324,13 +325,13 @@ function EntryDetails({ entry }: { entry: PassbookEntryItem }) {
           <EntryIcon withdrawal={withdrawal} />
           <View style={styles.flex}>
             <AcsText style={styles.entryTitle} englishWeight="semibold">{entry.particulars}</AcsText>
-            <Text textBreakStrategy="simple" style={styles.body}>{direction}</Text>
+            <AppText style={styles.body}>{direction}</AppText>
           </View>
-          <Text textBreakStrategy="simple" style={[styles.detailAmount, withdrawal && styles.withdrawalText]}>{value}</Text>
+          <AppText style={[styles.detailAmount, withdrawal && styles.withdrawalText]}>{value}</AppText>
         </View>
         <View style={styles.balanceLine}>
-          <Text textBreakStrategy="simple" style={[styles.body, styles.flex]}>লেনদেনের পর ব্যালেন্স</Text>
-          <Text textBreakStrategy="simple" style={styles.metaValue}>{passbookMoney(entry.runningBalance)}</Text>
+          <AppText style={[styles.body, styles.flex]}>লেনদেনের পর ব্যালেন্স</AppText>
+          <AppText style={styles.metaValue}>{passbookMoney(entry.runningBalance)}</AppText>
         </View>
       </View>
       <View>
@@ -348,7 +349,7 @@ function EntryDetails({ entry }: { entry: PassbookEntryItem }) {
       {stamp ? (
         <View style={styles.verified}>
           <CheckCircle2 size={19} color={green} accessible={false} />
-          <Text textBreakStrategy="simple" style={styles.actionText}>যাচাইকৃত লেনদেন</Text>
+          <AppText style={styles.actionText}>যাচাইকৃত লেনদেন</AppText>
         </View>
       ) : null}
     </>
@@ -358,7 +359,7 @@ function EntryDetails({ entry }: { entry: PassbookEntryItem }) {
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.detailRow}>
-      <Text textBreakStrategy="simple" style={[styles.body, styles.flex]}>{label}</Text>
+      <AppText style={[styles.body, styles.flex]}>{label}</AppText>
       <AcsText style={styles.detailValue} englishWeight="semibold">{value}</AcsText>
     </View>
   );
@@ -379,10 +380,10 @@ const styles = StyleSheet.create({
   content: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 24, paddingTop: 10, paddingBottom: 22 },
   pageHeader: { gap: 14 },
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
-  pageTitle: { fontFamily: fonts.heading, fontSize: 37, lineHeight: 53, color: ink },
+  pageTitle: { flexGrow: 1, flexBasis: 120, fontFamily: fonts.heading, fontSize: 37, lineHeight: 53, color: ink },
   sectionTitle: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 35, color: ink },
   exportButton: {
-    minHeight: 44, paddingHorizontal: 12, paddingVertical: 6, flexDirection: "row", alignItems: "center", gap: 6,
+    minHeight: 44, maxWidth: "100%", paddingHorizontal: 12, paddingVertical: 6, flexDirection: "row", alignItems: "center", gap: 6,
     borderRadius: 11, borderWidth: 1, borderColor: border, backgroundColor: colors.card,
   },
   actionText: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, fontWeight: "700", color: green, paddingHorizontal: 2 },

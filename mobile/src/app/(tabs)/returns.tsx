@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { Check, CheckCircle2, ChevronDown, ChevronRight } from "lucide-react-native";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
+import { AppText } from "@/components/app-text";
 import { authColors, authStyles } from "@/components/auth-ui";
 import { FundIcon, fundNames } from "@/components/fund-icon";
 import { MemberHeader } from "@/components/member-header";
@@ -95,16 +96,16 @@ export default function ReturnsScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <MemberHeader />
-            <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.pageTitle}>মুনাফা</Text>
+            <AppText accessibilityRole="header" style={styles.pageTitle}>মুনাফা</AppText>
             {canView ? (
               <View style={styles.summary}>
                 <View style={styles.fund}>
                   <View style={styles.heroIcon}><FundIcon fund="INVESTMENT" size={17} color="#D6EBDA" /></View>
-                  <Text textBreakStrategy="simple" style={[styles.summaryLabel, styles.fundName]}>{fundNames.INVESTMENT}</Text>
+                  <AppText style={[styles.summaryLabel, styles.fundName]}>{fundNames.INVESTMENT}</AppText>
                 </View>
                 <View>
-                  <Text textBreakStrategy="simple" style={styles.summaryLabel}>মোট অর্জিত মুনাফা</Text>
-                  <Text textBreakStrategy="simple" style={styles.total}>{data ? passbookMoney(data.totalProfitEarned) : "—"}</Text>
+                  <AppText style={styles.summaryLabel}>মোট অর্জিত মুনাফা</AppText>
+                  <AppText style={styles.total}>{data ? passbookMoney(data.totalProfitEarned) : "—"}</AppText>
                 </View>
                 <View style={styles.figures}>
                   <Figure label="বর্তমান মূলধন" value={data ? passbookMoney(data.currentCapital) : "—"} />
@@ -119,18 +120,18 @@ export default function ReturnsScreen() {
               <View>
                 <AcsAlert message={error} />
                 <Pressable accessibilityRole="button" onPress={() => { void load(); }} style={styles.retry}>
-                  <Text textBreakStrategy="simple" style={authStyles.link}>আবার চেষ্টা করুন</Text>
+                  <AppText style={authStyles.link}>আবার চেষ্টা করুন</AppText>
                 </Pressable>
               </View>
             ) : null}
             {year ? (
               <>
                 <View style={styles.chartHeader}>
-                  <Text accessibilityRole="header" textBreakStrategy="simple" style={[styles.sectionTitle, styles.flex]}>বণ্টনভিত্তিক মুনাফা</Text>
+                  <AppText accessibilityRole="header" style={[styles.sectionTitle, styles.flex]}>বণ্টনভিত্তিক মুনাফা</AppText>
                   <Pressable accessibilityRole="button" accessibilityLabel={`বছর নির্বাচন করুন, ${toBengaliNumerals(year)}`}
                     onPress={() => setSheet("years")}
                     style={({ pressed }) => [styles.yearButton, pressed && authStyles.pressed]}>
-                    <Text textBreakStrategy="simple" style={authStyles.link}>{toBengaliNumerals(year)}</Text>
+                    <AppText style={authStyles.link}>{toBengaliNumerals(year)}</AppText>
                     <ChevronDown size={15} color={authColors.primary} accessible={false} />
                   </Pressable>
                 </View>
@@ -138,7 +139,7 @@ export default function ReturnsScreen() {
               </>
             ) : null}
             {canView && (data || !error) ? (
-              <Text accessibilityRole="header" textBreakStrategy="simple" style={[styles.sectionTitle, styles.historyHeading]}>মুনাফার ইতিহাস</Text>
+              <AppText accessibilityRole="header" style={[styles.sectionTitle, styles.historyHeading]}>মুনাফার ইতিহাস</AppText>
             ) : null}
           </View>
         }
@@ -150,9 +151,9 @@ export default function ReturnsScreen() {
           <View style={styles.empty}>
             {!data && loading ? <ActivityIndicator size="small" color={authColors.primary} /> :
               <FundIcon fund="INVESTMENT" size={21} color={authColors.muted} />}
-            <Text textBreakStrategy="simple" style={[authStyles.muted, styles.flex]}>
+            <AppText style={[authStyles.muted, styles.flex]}>
               {!data && loading ? "মুনাফার হিসাব লোড হচ্ছে।" : "এখনও কোনো মুনাফা দেওয়া হয়নি।"}
-            </Text>
+            </AppText>
           </View>
         )}
       />
@@ -166,7 +167,7 @@ export default function ReturnsScreen() {
               <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: value === year }}
                 onPress={() => { setSelectedYear(value); setSheet(null); }}
                 style={({ pressed }) => [styles.yearOption, value === year && styles.yearActive, pressed && authStyles.pressed]}>
-                <Text textBreakStrategy="simple" style={authStyles.label}>{toBengaliNumerals(value)}</Text>
+                <AppText style={authStyles.label}>{toBengaliNumerals(value)}</AppText>
                 {value === year ? <Check size={18} color={authColors.primary} accessible={false} /> : null}
               </Pressable>
             ))}
@@ -180,8 +181,8 @@ export default function ReturnsScreen() {
 function Figure({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.figure}>
-      <Text textBreakStrategy="simple" style={styles.summaryLabel}>{label}</Text>
-      <Text textBreakStrategy="simple" style={styles.figureValue}>{value}</Text>
+      <AppText style={styles.summaryLabel}>{label}</AppText>
+      <AppText style={styles.figureValue}>{value}</AppText>
     </View>
   );
 }
@@ -199,7 +200,7 @@ function DistributionRow({ entry, first, last, onPress }: {
         <AcsText style={authStyles.label} englishWeight="semibold">{entry.distribution.cycleName}</AcsText>
         <AcsText style={styles.date}>{passbookDate(entry.creditedAt)}</AcsText>
       </View>
-      <Text textBreakStrategy="simple" style={styles.credit}>{creditAmount(entry.profitAmount)}</Text>
+      <AppText style={styles.credit}>{creditAmount(entry.profitAmount)}</AppText>
       <ChevronRight size={15} color={authColors.muted} accessible={false} />
     </Pressable>
   );
@@ -220,21 +221,21 @@ function DistributionDetails({ entry }: { entry: ProfitCreditItem }) {
           <AcsText style={[authStyles.label, styles.flex]} englishWeight="semibold">{entry.distribution.cycleName}</AcsText>
         </View>
         <View style={styles.detailHeading}>
-          <Text textBreakStrategy="simple" style={[authStyles.muted, styles.flex]}>আপনার মুনাফা</Text>
-          <Text textBreakStrategy="simple" style={styles.detailAmount}>{creditAmount(entry.profitAmount)}</Text>
+          <AppText style={[authStyles.muted, styles.flex]}>আপনার মুনাফা</AppText>
+          <AppText style={styles.detailAmount}>{creditAmount(entry.profitAmount)}</AppText>
         </View>
       </View>
       <View>
         {details.map(([label, value]) => (
           <View key={label} style={styles.detailRow}>
-            <Text textBreakStrategy="simple" style={[authStyles.muted, styles.flex]}>{label}</Text>
+            <AppText style={[authStyles.muted, styles.flex]}>{label}</AppText>
             <AcsText style={[authStyles.label, styles.detailValue]} englishWeight="semibold">{value}</AcsText>
           </View>
         ))}
       </View>
       <View style={styles.credited}>
         <CheckCircle2 size={19} color={authColors.primary} accessible={false} />
-        <Text textBreakStrategy="simple" style={authStyles.link}>মুনাফা যোগ হয়েছে</Text>
+        <AppText style={authStyles.link}>মুনাফা যোগ হয়েছে</AppText>
       </View>
     </>
   );

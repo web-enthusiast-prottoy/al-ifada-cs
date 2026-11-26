@@ -9,7 +9,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from "react-native";
@@ -24,6 +23,7 @@ import {
   authEnter,
   authStyles,
 } from "@/components/auth-ui";
+import { AppText } from "@/components/app-text";
 import { AcsAlert } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { getSavedPhone, setSavedPhone } from "@/lib/api";
@@ -111,16 +111,16 @@ export default function LoginScreen() {
             <View style={styles.brand}>
               <AuthMark large />
               <View style={styles.brandCopy}>
-                <Text textBreakStrategy="simple" style={styles.brandName}>আল-ইফাদা</Text>
-                <Text textBreakStrategy="simple" style={authStyles.muted}>কো-অপারেটিভ সেভিংস</Text>
+                <AppText style={styles.brandName}>আল-ইফাদা</AppText>
+                <AppText style={authStyles.muted}>কো-অপারেটিভ সেভিংস</AppText>
               </View>
             </View>
 
             <View style={styles.intro}>
-              <Text accessibilityRole="header" textBreakStrategy="simple" style={[authStyles.heading, styles.title]}>
+              <AppText accessibilityRole="header" style={[authStyles.heading, styles.title]}>
                 সদস্য লগইন
-              </Text>
-              <Text textBreakStrategy="simple" style={authStyles.muted}>নিবন্ধিত মোবাইল নম্বর ও পাসওয়ার্ড দিন।</Text>
+              </AppText>
+              <AppText style={authStyles.muted}>নিবন্ধিত মোবাইল নম্বর ও পাসওয়ার্ড দিন।</AppText>
             </View>
 
             <View style={styles.form}>
@@ -166,9 +166,9 @@ export default function LoginScreen() {
                 <View style={[styles.checkbox, rememberPhone && styles.checked]}>
                   <Check size={13} color={colors.card} style={!rememberPhone && styles.hiddenCheck} />
                 </View>
-                <Text textBreakStrategy="simple" style={[authStyles.muted, styles.optionText]}>
+                <AppText style={[authStyles.muted, styles.optionText]}>
                   নম্বর মনে রাখুন
-                </Text>
+                </AppText>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -178,20 +178,20 @@ export default function LoginScreen() {
                 }}
                 style={({ pressed }) => [styles.linkTouch, pressed && authStyles.pressed]}
               >
-                <Text textBreakStrategy="simple" style={authStyles.link}>লগইন সহায়তা</Text>
+                <AppText style={authStyles.link}>লগইন সহায়তা</AppText>
               </Pressable>
             </View>
 
             <AuthButton title="লগইন করুন" loading={loading} onPress={() => void handleLogin()} />
 
             <View style={styles.apply}>
-              <Text textBreakStrategy="simple" style={authStyles.muted}>এখনও সদস্য হননি?</Text>
+              <AppText style={authStyles.muted}>এখনও সদস্য হননি?</AppText>
               <Link href="/(auth)/apply" asChild>
                 <Pressable
                   accessibilityRole="link"
                   style={({ pressed }) => [styles.linkTouch, pressed && authStyles.pressed]}
                 >
-                  <Text textBreakStrategy="simple" style={authStyles.link}>সদস্যপদের আবেদন</Text>
+                  <AppText style={authStyles.link}>সদস্যপদের আবেদন</AppText>
                 </Pressable>
               </Link>
             </View>
@@ -208,9 +208,9 @@ export default function LoginScreen() {
         <SafeAreaView style={styles.backdrop}>
           <View accessibilityViewIsModal style={styles.helpCard}>
             <View style={styles.helpHeader}>
-              <Text accessibilityRole="header" textBreakStrategy="simple" style={[authStyles.heading, styles.helpTitle]}>
+              <AppText accessibilityRole="header" style={[authStyles.heading, styles.helpTitle]}>
                 লগইন সহায়তা
-              </Text>
+              </AppText>
               <Pressable
                 accessibilityLabel="বন্ধ করুন"
                 accessibilityRole="button"
@@ -220,12 +220,12 @@ export default function LoginScreen() {
                 <X size={20} color={authColors.ink} />
               </Pressable>
             </View>
-            <Text textBreakStrategy="simple" style={authStyles.body}>
+            <AppText style={authStyles.body}>
               সদস্যপদের আবেদনের সময় ব্যবহৃত ১১ সংখ্যার মোবাইল নম্বর ও পাসওয়ার্ড ব্যবহার করুন।
-            </Text>
-            <Text textBreakStrategy="simple" style={authStyles.body}>
+            </AppText>
+            <AppText style={authStyles.body}>
               পাসওয়ার্ড ভুলে গেলে বা অ্যাকাউন্টের সহায়তার জন্য আল-ইফাদা সমবায় কার্যালয়ে যোগাযোগ করুন।
-            </Text>
+            </AppText>
             <AuthButton title="বুঝেছি" onPress={() => setHelpOpen(false)}
               icon={<Check size={19} color={colors.card} />} />
           </View>

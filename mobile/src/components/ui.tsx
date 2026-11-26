@@ -4,7 +4,6 @@ import {
   Image,
   Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
   type StyleProp,
@@ -14,6 +13,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { UserRound } from "lucide-react-native";
+import { AppText } from "@/components/app-text";
 import { colors, fonts, radius, spacing, typography } from "@/theme/tokens";
 
 const ENGLISH_RUN_REGEX = /([A-Za-z0-9][A-Za-z0-9@._+\-/]*)/g;
@@ -28,7 +28,7 @@ function renderMixedNodes(
     const parts = node.split(ENGLISH_RUN_REGEX);
     if (parts.length <= 1) {
       return ENGLISH_TEST_REGEX.test(node) ? (
-        <Text style={{ fontFamily: englishFont, fontWeight: "normal" }}>{node}</Text>
+        <AppText style={{ fontFamily: englishFont, fontWeight: "normal" }}>{node}</AppText>
       ) : (
         node
       );
@@ -37,16 +37,16 @@ function renderMixedNodes(
       if (!part) return null;
       if (index % 2 === 1) {
         return (
-          <Text key={index} style={{ fontFamily: englishFont, fontWeight: "normal" }}>
+          <AppText key={index} style={{ fontFamily: englishFont, fontWeight: "normal" }}>
             {part}
-          </Text>
+          </AppText>
         );
       }
       return part;
     });
   }
   if (typeof node === "number") {
-    return <Text style={{ fontFamily: englishFont, fontWeight: "normal" }}>{String(node)}</Text>;
+    return <AppText style={{ fontFamily: englishFont, fontWeight: "normal" }}>{String(node)}</AppText>;
   }
   if (Array.isArray(node)) {
     return node.map((child, idx) => (
@@ -60,7 +60,6 @@ export function AcsText({
   children,
   style,
   englishWeight = "regular",
-  textBreakStrategy = "simple",
   ...props
 }: TextProps & {
   englishWeight?: "regular" | "medium" | "semibold" | "bold";
@@ -75,9 +74,9 @@ export function AcsText({
           : fonts.english;
 
   return (
-    <Text textBreakStrategy={textBreakStrategy} style={style} {...props}>
+    <AppText style={style} {...props}>
       {renderMixedNodes(children, englishFont)}
-    </Text>
+    </AppText>
   );
 }
 
@@ -235,11 +234,11 @@ export function AcsTopBar({
           resizeMode="contain"
         />
         <View style={styles.brandTextWrap}>
-          <AcsText style={styles.brandTitle} numberOfLines={1}>
+          <AcsText style={styles.brandTitle}>
             আল-ইফাদা কো-অপারেটিভ
           </AcsText>
           {memberId ? (
-            <AcsText style={styles.brandSub} numberOfLines={1} englishWeight="medium">
+            <AcsText style={styles.brandSub} englishWeight="medium">
               সদস্য আইডি: {memberId}
             </AcsText>
           ) : null}
@@ -253,7 +252,7 @@ export function AcsTopBar({
           style={({ pressed }) => [styles.profileBtn, { opacity: pressed ? 0.75 : 1 }]}
         >
           <UserRound size={18} color={colors.emerald800} />
-          <Text textBreakStrategy="simple" style={styles.profileBtnText}>প্রোফাইল</Text>
+          <AppText style={styles.profileBtnText}>প্রোফাইল</AppText>
         </Pressable>
       ) : null}
     </View>
@@ -295,7 +294,7 @@ const styles = StyleSheet.create({
   },
   badge: {
     alignSelf: "flex-start",
-    flexShrink: 0,
+    maxWidth: "100%",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radius.pill,

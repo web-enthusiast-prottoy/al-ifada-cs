@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, ChevronDown, Copy, FileImage, Upload, X } from "lucide-react-native";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { AppText } from "@/components/app-text";
 import { AuthInput, authStyles } from "@/components/auth-ui";
 import { KistiAction, MethodMark, kistiColors, paymentMethods, type PaymentMethod } from "@/components/kisti-ui";
 import { AcsAlert, AcsText } from "@/components/ui";
@@ -29,7 +30,7 @@ export function MethodPicker({ value, onSelect }: { value: PaymentMethod; onSele
             onPress={() => onSelect(method.id)}
             style={({ pressed }) => [styles.option, selected && styles.selected, pressed && authStyles.pressed]}>
             <MethodMark method={method} />
-            <Text textBreakStrategy="simple" style={[authStyles.label, styles.flex]}>{method.label}</Text>
+            <AppText style={[authStyles.label, styles.flex]}>{method.label}</AppText>
             <View style={[styles.radio, selected && styles.radioSelected]}>
               {selected ? <View style={styles.radioDot} /> : null}
             </View>
@@ -80,20 +81,20 @@ export function KistiForm({
     <>
       <View style={styles.option}>
         <MethodMark method={method} />
-        <Text textBreakStrategy="simple" style={[authStyles.label, styles.flex]}>{method.label}</Text>
+        <AppText style={[authStyles.label, styles.flex]}>{method.label}</AppText>
         <Pressable accessibilityRole="button" onPress={onMethod} disabled={busy}
           style={({ pressed }) => [styles.link, pressed && authStyles.pressed]}>
-          <Text textBreakStrategy="simple" style={authStyles.link}>মাধ্যম বদলান</Text>
+          <AppText style={authStyles.link}>মাধ্যম বদলান</AppText>
         </Pressable>
       </View>
       <View style={styles.receiving}>
-        <Text textBreakStrategy="simple" style={authStyles.label}>
+        <AppText style={authStyles.label}>
           {method.id === "BANK_TRANSFER" ? "সমিতির ব্যাংক হিসাব" : `সমিতির ${method.label} নম্বর`}
-        </Text>
+        </AppText>
         {fields.map(({ label, value }) => (
           <View key={label} style={styles.accountRow}>
             <View style={styles.flex}>
-              {fields.length > 1 ? <Text textBreakStrategy="simple" style={authStyles.muted}>{label}</Text> : null}
+              {fields.length > 1 ? <AppText style={authStyles.muted}>{label}</AppText> : null}
               <AcsText style={authStyles.body} englishWeight="semibold">{value}</AcsText>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={`${label} কপি করুন`}
@@ -103,25 +104,25 @@ export function KistiForm({
             </Pressable>
           </View>
         ))}
-        <Text textBreakStrategy="simple" style={authStyles.muted}>
+        <AppText style={authStyles.muted}>
           {fields.length ? "টাকা পাঠিয়ে ট্রানজেকশন নম্বর দিন।" :
             "এই মাধ্যমের জমার হিসাব পাওয়া যাচ্ছে না। আগে টাকা পাঠিয়ে থাকলে তথ্য জমা দিতে পারেন।"}
-        </Text>
+        </AppText>
       </View>
       {error ? <AcsAlert message={error} /> : null}
       <View style={styles.fieldRow}>
         <View style={styles.fieldColumn}>
-          <Text textBreakStrategy="simple" style={authStyles.label}>কিস্তির মাস</Text>
+          <AppText style={authStyles.label}>কিস্তির মাস</AppText>
           <Pressable accessibilityRole="button" accessibilityLabel="কিস্তির মাস পরিবর্তন করুন"
             onPress={onMonth} disabled={busy}
             style={({ pressed }) => [styles.month, pressed && authStyles.pressed]}>
-            <Text textBreakStrategy="simple" style={[authStyles.body, styles.flex]}>{formatMonthLabel(draft.month)}</Text>
+            <AppText style={[authStyles.body, styles.flex]}>{formatMonthLabel(draft.month)}</AppText>
             <ChevronDown size={16} color={kistiColors.muted} accessible={false} />
           </Pressable>
         </View>
         <View style={styles.fieldColumn}>
           <AuthInput compact label="টাকার পরিমাণ" value={draft.amount} editable={!busy}
-            leading={<Text accessible={false} style={authStyles.muted}>৳</Text>}
+            leading={<AppText accessible={false} style={authStyles.muted}>৳</AppText>}
             onChangeText={(amount) => onChange({ amount })} keyboardType="decimal-pad" maxLength={12} />
         </View>
       </View>

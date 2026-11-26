@@ -5,12 +5,12 @@ import {
   Image,
   Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
   type TextInputProps,
 } from "react-native";
 import { Easing, FadeInDown, FadeOut, ReduceMotion } from "react-native-reanimated";
+import { AppText } from "@/components/app-text";
 import { colors, fonts } from "@/theme/tokens";
 
 export const authColors = {
@@ -78,7 +78,7 @@ export function AuthInput({
 
   return (
     <View style={styles.field}>
-      <Text textBreakStrategy="simple" style={authStyles.label}>{label}</Text>
+      <AppText style={authStyles.label}>{label}</AppText>
       <View
         style={[styles.inputFrame, compact && styles.compactInput, focused && authStyles.focused]}
       >
@@ -155,9 +155,9 @@ export function AuthButton({
     >
       {loading ? <ActivityIndicator color={colors.card} /> : (
         <>
-          <Text textBreakStrategy="simple" style={styles.buttonLabel}>
+          <AppText style={styles.buttonLabel}>
             {title}
-          </Text>
+          </AppText>
           <View pointerEvents="none" style={styles.buttonIcon}>
             {icon ?? <ArrowRight size={20} color={colors.card} />}
           </View>

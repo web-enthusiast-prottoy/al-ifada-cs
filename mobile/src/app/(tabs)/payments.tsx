@@ -3,7 +3,8 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import * as ImagePicker from "expo-image-picker";
 import { Calendar, Download, Receipt } from "lucide-react-native";
-import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View } from "react-native";
+import { AppText } from "@/components/app-text";
 import { AuthMark, authStyles } from "@/components/auth-ui";
 import { KistiForm, MethodPicker, MonthPicker, validInstallmentMonth, type KistiDraft } from "@/components/kisti-form";
 import { KistiAction, PaymentHistoryRow, PaymentStatusPill, kistiColors, paymentStatuses } from "@/components/kisti-ui";
@@ -237,7 +238,7 @@ export default function PaymentsScreen() {
     <KistiAction label="পরবর্তী ধাপ" onPress={() => setStage("form")} />
   ) : stage === "form" ? (
     <>
-      <Text textBreakStrategy="simple" style={styles.submitNote}>জমা দেওয়ার পর তথ্য যাচাই করা হবে।</Text>
+      <AppText style={styles.submitNote}>জমা দেওয়ার পর তথ্য যাচাই করা হবে।</AppText>
       <KistiAction label="তথ্য জমা দিন" onPress={() => { void submitPayment(); }}
         busy={busy === "submit"} disabled={busy === "upload"} />
     </>
@@ -258,16 +259,16 @@ export default function PaymentsScreen() {
         ListHeaderComponent={
           <View style={styles.pageHeader}>
             <MemberHeader />
-            <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.pageTitle}>কিস্তি</Text>
+            <AppText accessibilityRole="header" style={styles.pageTitle}>কিস্তি</AppText>
             {canView ? (
               <View style={styles.summary}>
                 <View style={styles.summaryMonth}>
                   <Calendar size={18} color={kistiColors.forestMuted} accessible={false} />
-                  <Text textBreakStrategy="simple" style={styles.summaryLabel}>{formatMonthLabel(currentMonth)}</Text>
+                  <AppText style={styles.summaryLabel}>{formatMonthLabel(currentMonth)}</AppText>
                 </View>
                 <View>
-                  <Text textBreakStrategy="simple" style={styles.summaryLabel}>চলতি মাসের বকেয়া</Text>
-                  <Text textBreakStrategy="simple" style={styles.due}>{due === undefined ? "—" : passbookMoney(due)}</Text>
+                  <AppText style={styles.summaryLabel}>চলতি মাসের বকেয়া</AppText>
+                  <AppText style={styles.due}>{due === undefined ? "—" : passbookMoney(due)}</AppText>
                 </View>
                 <View style={styles.summaryFigures}>
                   <Figure label="মাসিক কিস্তি" value={passbookMoney(commitment)} />
@@ -284,7 +285,7 @@ export default function PaymentsScreen() {
               <View>
                 <AcsAlert message={error} />
                 <Pressable accessibilityRole="button" onPress={() => { void load(); }} style={styles.retry}>
-                  <Text textBreakStrategy="simple" style={authStyles.link}>আবার চেষ্টা করুন</Text>
+                  <AppText style={authStyles.link}>আবার চেষ্টা করুন</AppText>
                 </Pressable>
               </View>
             ) : null}
@@ -292,15 +293,15 @@ export default function PaymentsScreen() {
             {pdfError ? <AcsAlert message={pdfError} /> : null}
             {canView ? (
               <View style={styles.historyHeader}>
-                <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.sectionTitle}>কিস্তির ইতিহাস</Text>
+                <AppText accessibilityRole="header" style={styles.sectionTitle}>কিস্তির ইতিহাস</AppText>
                 <View style={styles.filters}>
                   {filters.map((value) => (
                     <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: value === filter }}
                       onPress={() => setFilter(value)}
                       style={({ pressed }) => [styles.filter, value === filter && styles.filterActive, pressed && authStyles.pressed]}>
-                      <Text textBreakStrategy="simple" style={[styles.filterText, value === filter && authStyles.link]}>
+                      <AppText style={[styles.filterText, value === filter && authStyles.link]}>
                         {value === "all" ? "সব" : paymentStatuses[value].label}
-                      </Text>
+                      </AppText>
                     </Pressable>
                   ))}
                 </View>
@@ -316,10 +317,10 @@ export default function PaymentsScreen() {
           <View style={styles.empty}>
             {!data && loading ? <ActivityIndicator size="small" color={kistiColors.green} /> :
               <Receipt size={22} color={kistiColors.muted} accessible={false} />}
-            <Text textBreakStrategy="simple" style={[authStyles.muted, styles.flex]}>
+            <AppText style={[authStyles.muted, styles.flex]}>
               {!data && loading ? "কিস্তির ইতিহাস লোড হচ্ছে।" :
                 filter === "all" ? "এখনও কোনো কিস্তির তথ্য নেই।" : "এই অবস্থায় কোনো কিস্তি নেই।"}
-            </Text>
+            </AppText>
           </View>
         )}
       />
@@ -344,8 +345,8 @@ export default function PaymentsScreen() {
 function Figure({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.figure}>
-      <Text textBreakStrategy="simple" style={styles.summaryLabel}>{label}</Text>
-      <Text textBreakStrategy="simple" style={styles.figureValue}>{value}</Text>
+      <AppText style={styles.summaryLabel}>{label}</AppText>
+      <AppText style={styles.figureValue}>{value}</AppText>
     </View>
   );
 }
@@ -354,17 +355,17 @@ function ReceiptDetails({ payment }: { payment: PaymentItem }) {
   return (
     <View style={styles.receipt}>
       <View style={styles.receiptTop}>
-        <View style={styles.receiptBrand}><AuthMark /><Text textBreakStrategy="simple" style={authStyles.label}>আল-ইফাদা</Text></View>
+        <View style={styles.receiptBrand}><AuthMark /><AppText style={authStyles.label}>আল-ইফাদা</AppText></View>
         <PaymentStatusPill status={payment.status} />
       </View>
       <View>
-        <Text textBreakStrategy="simple" style={authStyles.muted}>জমার পরিমাণ</Text>
-        <Text textBreakStrategy="simple" style={styles.receiptAmount}>{passbookMoney(payment.amount)}</Text>
+        <AppText style={authStyles.muted}>জমার পরিমাণ</AppText>
+        <AppText style={styles.receiptAmount}>{passbookMoney(payment.amount)}</AppText>
       </View>
       <View>
         {receiptFields(payment).map(([label, value]) => (
           <View key={label} style={styles.receiptRow}>
-            <Text textBreakStrategy="simple" style={[authStyles.muted, styles.flex]}>{label}</Text>
+            <AppText style={[authStyles.muted, styles.flex]}>{label}</AppText>
             <AcsText style={[authStyles.label, styles.receiptValue]} englishWeight="semibold">{value}</AcsText>
           </View>
         ))}

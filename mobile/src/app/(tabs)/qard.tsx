@@ -6,9 +6,9 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
+import { AppText } from "@/components/app-text";
 import { FundIcon, fundNames } from "@/components/fund-icon";
 import { MemberHeader } from "@/components/member-header";
 import { AcsAlert, AcsBadge, AcsButton, AcsCard, AcsInput, AcsText } from "@/components/ui";
@@ -192,7 +192,7 @@ export default function QardScreen() {
         <View style={styles.rowBetween}>
           <View style={styles.rowStart}>
             <ShieldCheck size={20} color={colors.emerald800} />
-            <Text textBreakStrategy="simple" style={styles.title}>কর্জে হাসানা (সুদমুক্ত ঋণ)</Text>
+            <AppText style={styles.title}>কর্জে হাসানা (সুদমুক্ত ঋণ)</AppText>
           </View>
           <AcsBadge
             label={qardStatus?.isEligible ? "যোগ্য" : "শর্ত প্রযোজ্য"}
@@ -209,20 +209,20 @@ export default function QardScreen() {
         ) : (
           <>
             <View style={styles.infoBox}>
-              <Text textBreakStrategy="simple" style={styles.infoText}>
+              <AppText style={styles.infoText}>
                 সদস্যপদের মেয়াদ: {toBengaliNumerals(qardStatus?.monthsActive ?? 0)} /{" "}
                 {toBengaliNumerals(qardStatus?.monthsRequired ?? 12)} মাস
-              </Text>
-              <Text textBreakStrategy="simple" style={styles.infoText}>
+              </AppText>
+              <AppText style={styles.infoText}>
                 সম্ভাব্য সর্বোচ্চ ঋণসীমা: {formatBDT(qardStatus?.maxBorrowingLimit ?? 0)}
-              </Text>
+              </AppText>
             </View>
 
             {qardData?.latestApplication ? (
               <View style={styles.latestBox}>
                 <CheckCircle2 size={18} color={colors.emerald800} />
                 <View style={styles.flex}>
-                  <Text textBreakStrategy="simple" style={styles.latestTitle}>সর্বশেষ আবেদন জমা হয়েছে</Text>
+                  <AppText style={styles.latestTitle}>সর্বশেষ আবেদন জমা হয়েছে</AppText>
                   <AcsText style={styles.latestSub} englishWeight="medium">
                     পরিমাণ: {formatBDT(qardData.latestApplication.amountPoisha / 100)} • তারিখ:{" "}
                     {formatDate(qardData.latestApplication.submittedAt)}
@@ -243,16 +243,16 @@ export default function QardScreen() {
             ) : (
               <View style={styles.wizard}>
                 <View style={styles.rowBetween}>
-                  <Text textBreakStrategy="simple" style={styles.stepTitle}>
+                  <AppText style={styles.stepTitle}>
                     ধাপ {toBengaliNumerals(step + 1)} / ৩:{" "}
                     {step === 0 ? "ঋণের তথ্য" : step === 1 ? "জামিনদারের তথ্য" : "পর্যালোচনা"}
-                  </Text>
+                  </AppText>
                   <Pressable
                     onPress={() => setStep(step === 0 ? null : ((step - 1) as 0 | 1))}
                     style={styles.backBtn}
                   >
                     <ArrowLeft size={16} color={colors.emerald800} />
-                    <Text textBreakStrategy="simple" style={styles.backText}>পেছনে</Text>
+                    <AppText style={styles.backText}>পেছনে</AppText>
                   </Pressable>
                 </View>
 
@@ -265,7 +265,7 @@ export default function QardScreen() {
                       keyboardType="numeric"
                       placeholder="যেমন: 5000"
                     />
-                    <Text textBreakStrategy="simple" style={styles.fieldLabel}>পরিশোধের সময় (মাস)</Text>
+                    <AppText style={styles.fieldLabel}>পরিশোধের সময় (মাস)</AppText>
                     <View style={styles.chipRow}>
                       {qardData?.options.repaymentMonths.map((m) => (
                         <Pressable
@@ -273,13 +273,13 @@ export default function QardScreen() {
                           onPress={() => setRepaymentMonths(m)}
                           style={[styles.chip, repaymentMonths === m && styles.chipActive]}
                         >
-                          <Text textBreakStrategy="simple" style={[styles.chipText, repaymentMonths === m && styles.chipTextActive]}>
+                          <AppText style={[styles.chipText, repaymentMonths === m && styles.chipTextActive]}>
                             {toBengaliNumerals(m)} মাস
-                          </Text>
+                          </AppText>
                         </Pressable>
                       ))}
                     </View>
-                    <Text textBreakStrategy="simple" style={styles.fieldLabel}>ঋণের কারণ</Text>
+                    <AppText style={styles.fieldLabel}>ঋণের কারণ</AppText>
                     <View style={styles.chipRow}>
                       {qardData?.options.reasons.map((r) => (
                         <Pressable
@@ -287,7 +287,7 @@ export default function QardScreen() {
                           onPress={() => setReason(r)}
                           style={[styles.chip, reason === r && styles.chipActive]}
                         >
-                          <Text textBreakStrategy="simple" style={[styles.chipText, reason === r && styles.chipTextActive]}>{r}</Text>
+                          <AppText style={[styles.chipText, reason === r && styles.chipTextActive]}>{r}</AppText>
                         </Pressable>
                       ))}
                     </View>
@@ -321,12 +321,12 @@ export default function QardScreen() {
 
                 {step === 2 ? (
                   <View style={styles.infoBox}>
-                    <Text textBreakStrategy="simple" style={styles.infoText}>
+                    <AppText style={styles.infoText}>
                       পরিমাণ: {formatBDT(Number(banglaDigitsToAscii(amount || "0")))}
-                    </Text>
-                    <Text textBreakStrategy="simple" style={styles.infoText}>
+                    </AppText>
+                    <AppText style={styles.infoText}>
                       পরিশোধ: {toBengaliNumerals(repaymentMonths)} মাস • কারণ: {reason}
-                    </Text>
+                    </AppText>
                     <AcsText style={styles.infoText} englishWeight="medium">
                       জামিনদার: {guarantorName} ({banglaDigitsToAscii(guarantorPhone)})
                     </AcsText>

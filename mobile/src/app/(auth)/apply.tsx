@@ -9,7 +9,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import Animated, { Easing, FadeInLeft, FadeInRight, ReduceMotion } from "react-native-reanimated";
@@ -24,6 +23,7 @@ import {
   authExit,
   authStyles,
 } from "@/components/auth-ui";
+import { AppText } from "@/components/app-text";
 import { FundIcon, fundNames } from "@/components/fund-icon";
 import { AcsAlert, AcsText } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
@@ -203,7 +203,7 @@ export default function ApplyScreen() {
           >
             <ArrowLeft size={20} color={authColors.primary} />
           </Pressable>
-          <Text textBreakStrategy="simple" style={[authStyles.label, styles.headerTitle]}>সদস্যপদের আবেদন</Text>
+          <AppText style={[authStyles.label, styles.headerTitle]}>সদস্যপদের আবেদন</AppText>
           <AuthMark />
         </View>
 
@@ -214,7 +214,7 @@ export default function ApplyScreen() {
           contentContainerStyle={[authStyles.content, styles.scroll]}
         >
           <View accessible accessibilityLabel={`ধাপ ${toBengaliNumerals(step)}, মোট ৩ ধাপ`}>
-            <Text textBreakStrategy="simple" style={authStyles.link}>ধাপ {toBengaliNumerals(step)} / ৩</Text>
+            <AppText style={authStyles.link}>ধাপ {toBengaliNumerals(step)} / ৩</AppText>
             <View style={styles.progress}>
               {([1, 2, 3] as const).map((segment) => (
                 <View key={segment} style={[styles.progressSegment, segment <= step && styles.progressActive]} />
@@ -228,10 +228,10 @@ export default function ApplyScreen() {
             style={styles.step}
           >
             <View style={styles.intro}>
-              <Text accessibilityRole="header" textBreakStrategy="simple" style={[authStyles.heading, styles.title]}>
+              <AppText accessibilityRole="header" style={[authStyles.heading, styles.title]}>
                 {screen.title}
-              </Text>
-              <Text textBreakStrategy="simple" style={authStyles.muted}>{screen.description}</Text>
+              </AppText>
+              <AppText style={authStyles.muted}>{screen.description}</AppText>
             </View>
 
             {error ? (
@@ -253,7 +253,7 @@ export default function ApplyScreen() {
                   onChangeText={setPassword} autoComplete="new-password" placeholder="পাসওয়ার্ড লিখুন" />
 
                 <View style={styles.controlGroup}>
-                  <Text textBreakStrategy="simple" style={authStyles.label}>লিঙ্গ</Text>
+                  <AppText style={authStyles.label}>লিঙ্গ</AppText>
                   <View accessibilityRole="radiogroup" style={styles.genderRow}>
                     {(["male", "female"] as const).map((choice) => {
                       const checked = gender === choice;
@@ -268,9 +268,9 @@ export default function ApplyScreen() {
                           ]}
                         >
                           <RadioDot selected={checked} />
-                          <Text textBreakStrategy="simple" style={[styles.radioLabel, checked ? authStyles.link : authStyles.body]}>
+                          <AppText style={[styles.radioLabel, checked ? authStyles.link : authStyles.body]}>
                             {choice === "male" ? "পুরুষ" : "মহিলা"}
-                          </Text>
+                          </AppText>
                         </Pressable>
                       );
                     })}
@@ -291,7 +291,7 @@ export default function ApplyScreen() {
             {step === 2 ? (
               <View style={styles.fundGroups}>
                 <View accessibilityRole="radiogroup" style={styles.controlGroup}>
-                  <Text textBreakStrategy="simple" style={authStyles.label}>তহবিলের ধরন</Text>
+                  <AppText style={authStyles.label}>তহবিলের ধরন</AppText>
                   {funds.map(({ id, description }) => {
                     const checked = fundType === id;
                     return (
@@ -308,8 +308,8 @@ export default function ApplyScreen() {
                           <FundIcon fund={id} size={19} color={authColors.icon} />
                         </View>
                         <View style={styles.fundCopy}>
-                          <Text textBreakStrategy="simple" style={authStyles.label}>{fundNames[id]}</Text>
-                          <Text textBreakStrategy="simple" style={[authStyles.muted, styles.fundDescription]}>{description}</Text>
+                          <AppText style={authStyles.label}>{fundNames[id]}</AppText>
+                          <AppText style={[authStyles.muted, styles.fundDescription]}>{description}</AppText>
                         </View>
                         <RadioDot selected={checked} />
                       </Pressable>
@@ -319,8 +319,8 @@ export default function ApplyScreen() {
 
                 <View style={styles.controlGroup}>
                   <View style={styles.rowBetween}>
-                    <Text textBreakStrategy="simple" style={authStyles.label}>মাসিক শেয়ার</Text>
-                    <Text textBreakStrategy="simple" style={authStyles.muted}>প্রতি শেয়ারে {formatBDT(1000)}</Text>
+                    <AppText style={authStyles.label}>মাসিক শেয়ার</AppText>
+                    <AppText style={authStyles.muted}>প্রতি শেয়ারে {formatBDT(1000)}</AppText>
                   </View>
                   <View style={styles.quantity}>
                     <Pressable
@@ -334,9 +334,9 @@ export default function ApplyScreen() {
                     >
                       <Minus size={19} color={authColors.primary} />
                     </Pressable>
-                    <Text accessibilityLiveRegion="polite" textBreakStrategy="simple" style={[authStyles.label, styles.quantityLabel]}>
+                    <AppText accessibilityLiveRegion="polite" style={[authStyles.label, styles.quantityLabel]}>
                       {toBengaliNumerals(activeShares)}টি শেয়ার
-                    </Text>
+                    </AppText>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="শেয়ার বাড়ান"
@@ -387,10 +387,10 @@ export default function ApplyScreen() {
                     {agreeTerms ? <Check size={15} color={colors.card} /> : null}
                   </View>
                   <View style={styles.fundCopy}>
-                    <Text textBreakStrategy="simple" style={authStyles.label}>নীতিমালায় সম্মতি</Text>
-                    <Text textBreakStrategy="simple" style={authStyles.muted}>
+                    <AppText style={authStyles.label}>নীতিমালায় সম্মতি</AppText>
+                    <AppText style={authStyles.muted}>
                       আমি আল-ইফাদার শরীয়াহভিত্তিক ও সুদমুক্ত সকল নীতিমালা মেনে চলতে সম্মত।
-                    </Text>
+                    </AppText>
                   </View>
                 </Pressable>
               </View>
@@ -423,7 +423,7 @@ function SummaryRow({ label, value, highlighted, fund }: {
 }) {
   return (
     <View style={styles.summaryRow}>
-      <Text textBreakStrategy="simple" style={[authStyles.muted, styles.summaryLabel]}>{label}</Text>
+      <AppText style={[authStyles.muted, styles.summaryLabel]}>{label}</AppText>
       <View style={styles.summaryValue}>
         {fund ? <FundIcon fund={fund} color={authColors.icon} size={16} /> : null}
         <AcsText style={[authStyles.label, styles.summaryText, highlighted && styles.amount]} englishWeight="semibold">
@@ -437,7 +437,7 @@ function SummaryRow({ label, value, highlighted, fund }: {
 function ReviewHeader({ title, onEdit, disabled }: { title: string; onEdit: () => void; disabled: boolean }) {
   return (
     <View style={styles.summaryHeader}>
-      <Text accessibilityRole="header" textBreakStrategy="simple" style={[authStyles.label, styles.summaryTitle]}>{title}</Text>
+      <AppText accessibilityRole="header" style={[authStyles.label, styles.summaryTitle]}>{title}</AppText>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${title} সম্পাদনা`}
@@ -446,7 +446,7 @@ function ReviewHeader({ title, onEdit, disabled }: { title: string; onEdit: () =
         onPress={onEdit}
         style={({ pressed }) => [styles.edit, pressed && authStyles.pressed]}
       >
-        <Text textBreakStrategy="simple" style={authStyles.link}>সম্পাদনা</Text>
+        <AppText style={authStyles.link}>সম্পাদনা</AppText>
       </Pressable>
     </View>
   );
