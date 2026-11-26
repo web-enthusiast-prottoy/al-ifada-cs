@@ -1,612 +1,410 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import * as ImagePicker from "expo-image-picker";
-import * as Print from "expo-print";
-import * as Sharing from "expo-sharing";
-import {
-  Check,
-  Copy,
-  Download,
-  FileImage,
-  Plus,
-  Receipt,
-  Upload,
-  X,
-} from "lucide-react-native";
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { AcsAlert, AcsBadge, AcsButton, AcsCard, AcsInput } from "@/components/ui";
+import { Calendar, Download, Receipt } from "lucide-react-native";
+import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { AuthMark, authStyles } from "@/components/auth-ui";
+import { KistiForm, MethodPicker, MonthPicker, validInstallmentMonth, type KistiDraft } from "@/components/kisti-form";
+import { KistiAction, KistiSheet, PaymentHistoryRow, PaymentStatusPill, kistiColors, paymentStatuses } from "@/components/kisti-ui";
+import { MemberHeader } from "@/components/member-header";
+import { AcsAlert, AcsText } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
-import { apiRequest } from "@/lib/api";
-import {
-  banglaDigitsToAscii,
-  currentDhakaYearMonth,
-  formatBDT,
-  formatDate,
-  formatMonthLabel,
-  paymentMethodLabel,
-  toBengaliNumerals,
-} from "@/lib/format";
+import { ApiError, apiRequest } from "@/lib/api";
+import { banglaDigitsToAscii, currentDhakaYearMonth, formatMonthLabel, toBengaliNumerals } from "@/lib/format";
+import { kistiReceipt, receiptFields } from "@/lib/kisti-receipt";
+import { passbookMoney } from "@/lib/passbook-document";
+import { exportPassbook } from "@/lib/passbook-export";
 import type { PaymentItem, PaymentsResponse } from "@/lib/types";
-import { colors, fonts, radius, spacing } from "@/theme/tokens";
+import { colors, fonts } from "@/theme/tokens";
 
-const PAYMENT_METHODS = [
-  { id: "BKASH", label: "বিকাশ" },
-  { id: "NAGAD", label: "নগদ" },
-  { id: "ROCKET", label: "রকেট" },
-  { id: "BANK_TRANSFER", label: "ব্যাংক" },
-] as const;
+const filters = ["all", "PENDING", "VERIFIED", "REJECTED"] as const;
+type Filter = typeof filters[number];
+type Stage = "methods" | "form" | "month";
+
+function newDraft(month: string, amount: number): KistiDraft {
+  return { month, amount: toBengaliNumerals(amount), method: "BKASH", reference: "", sender: "", slip: null };
+}
 
 export default function PaymentsScreen() {
   const router = useRouter();
   const { installmentMonth, receiptId } = useLocalSearchParams<{ installmentMonth?: string; receiptId?: string }>();
   const { member, metrics, refreshDashboard } = useAuth();
-  const commitment = member?.monthlyCommitment ?? 1000;
-  const [data, setData] = useState<PaymentsResponse | null>(null);
+  const owner = member?.id;
+  const active = member?.status === "ACTIVE";
+  const canView = active || member?.status === "PENDING";
+  const currentMonth = metrics?.currentYearMonth ?? currentDhakaYearMonth();
+  const commitment = metrics?.monthlyCommitment ?? member?.monthlyCommitment ?? 0;
+  const due = metrics?.currentMonthDueAmount;
+  const paid = metrics?.currentMonthPaidAmount;
+  const pendingAmount = metrics?.currentMonthPendingAmount ?? 0;
+
+  const requestId = useRef(0);
+  const busyRef = useRef<"upload" | "submit" | null>(null);
+  const exportBusy = useRef(false);
+  const queuedReceipt = useRef<string | null>(null);
+  const [response, setResponse] = useState<{ owner: string; data: PaymentsResponse } | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copiedValue, setCopiedValue] = useState<string | null>(null);
-
-  const [submitOpen, setSubmitOpen] = useState(false);
-  const [month, setMonth] = useState(currentDhakaYearMonth());
-  const [amount, setAmount] = useState(String(commitment));
-  const [method, setMethod] = useState<(typeof PAYMENT_METHODS)[number]["id"]>("BKASH");
-  const [trxId, setTrxId] = useState("");
-  const [sender, setSender] = useState("");
-  const [slipKey, setSlipKey] = useState<string | null>(null);
-  const [slipName, setSlipName] = useState<string | null>(null);
-  const [uploadingSlip, setUploadingSlip] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [notice, setNotice] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [stage, setStage] = useState<Stage | null>(null);
+  const [draft, setDraft] = useState<KistiDraft>(() => newDraft(currentMonth, commitment));
+  const [copying, setCopying] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"upload" | "submit" | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-
-  const [selectedReceipt, setSelectedReceipt] = useState<PaymentItem | null>(null);
-  const [exportingPdf, setExportingPdf] = useState(false);
+  const [receipt, setReceipt] = useState<PaymentItem | null>(null);
+  const data = canView && response?.owner === owner ? response?.data : null;
+  const visiblePayments = useMemo(() => {
+    const payments = data?.payments ?? [];
+    return filter === "all" ? payments : payments.filter((payment) => payment.status === filter);
+  }, [data, filter]);
 
   const load = useCallback(async () => {
+    if (!owner || !canView) return;
+    const id = ++requestId.current;
+    setLoading(true);
+    setError(null);
     try {
-      const res = await apiRequest<PaymentsResponse>("/api/v1/member/payments");
-      setData(res);
-      setError(null);
+      const result = await apiRequest<PaymentsResponse>("/api/v1/member/payments");
+      if (id === requestId.current) setResponse({ owner, data: result });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "পেমেন্ট তালিকা লোড ব্যর্থ।");
+      if (id === requestId.current) {
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) setResponse(null);
+        setError(err instanceof Error ? err.message : "কিস্তির ইতিহাস লোড করা যায়নি।");
+      }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (id === requestId.current) setLoading(false);
     }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    apiRequest<PaymentsResponse>("/api/v1/member/payments")
-      .then((res) => {
-        if (!active) return;
-        setData(res);
-        setError(null);
-      })
-      .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : "পেমেন্ট তালিকা লোড ব্যর্থ।");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  }, [owner, canView]);
 
   useFocusEffect(useCallback(() => {
-    if (loading) return;
+    void load();
+    return () => { requestId.current += 1; };
+  }, [load]));
 
+  const startPayment = useCallback((month: string) => {
+    setDraft(newDraft(month, month === currentMonth && due && due > 0 ? due : commitment));
+    setCopying(null);
+    setFormError(null);
+    setNotice(false);
+    setReceipt(null);
+    setStage("methods");
+  }, [commitment, currentMonth, due]);
+
+  useFocusEffect(useCallback(() => {
+    if (loading || !data) return;
     if (typeof installmentMonth === "string" && installmentMonth) {
       router.setParams({ installmentMonth: undefined });
-      if (member?.status === "ACTIVE" && /^\d{4}-(0[1-9]|1[0-2])$/.test(installmentMonth)) {
-        const due = installmentMonth === metrics?.currentYearMonth ? metrics.currentMonthDueAmount : 0;
-        setFormError(null);
-        setMonth(installmentMonth);
-        setAmount(String(due > 0 ? due : commitment));
-        setSubmitOpen(true);
+      if (active && validInstallmentMonth.test(installmentMonth)) startPayment(installmentMonth);
+    } else if (typeof receiptId === "string" && receiptId) {
+      router.setParams({ receiptId: undefined });
+      const match = data.payments.find(({ id }) => id === receiptId);
+      if (match) {
+        setStage(null);
+        setReceipt(match);
       }
     }
+  }, [active, data, installmentMonth, loading, receiptId, router, startPayment]));
 
-    if (typeof receiptId === "string" && receiptId) {
-      router.setParams({ receiptId: undefined });
-      const receipt = data?.payments.find((payment) => payment.id === receiptId);
-      if (receipt) setSelectedReceipt(receipt);
-    }
-  }, [commitment, data, installmentMonth, loading, member?.status, metrics, receiptId, router]));
-
-  async function copyAccount(val: string) {
-    await Clipboard.setStringAsync(val);
-    setCopiedValue(val);
-    setTimeout(() => setCopiedValue((prev) => (prev === val ? null : prev)), 2000);
+  function changeDraft(change: Partial<KistiDraft>) {
+    setFormError(null);
+    setDraft((current) => ({ ...current, ...change }));
   }
 
-  async function pickAndUploadSlip() {
-    setFormError(null);
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      quality: 0.8,
-    });
-    if (result.canceled || !result.assets[0]) return;
+  function closeSheet() {
+    if (busyRef.current) return;
+    if (stage === "month") {
+      setStage("form");
+      return;
+    }
+    setStage(null);
+    setReceipt(null);
+  }
 
-    const asset = result.assets[0];
-    setUploadingSlip(true);
+  async function copyAccount(value: string) {
     try {
-      const formData = new FormData();
-      formData.append("file", {
-        uri: asset.uri,
-        name: asset.fileName || "payment-slip.jpg",
-        type: asset.mimeType || "image/jpeg",
-      } as unknown as Blob);
+      await Clipboard.setStringAsync(value);
+      setCopying(value);
+      setFormError(null);
+    } catch {
+      setFormError("নম্বর কপি করা যায়নি।");
+    }
+  }
 
-      const uploaded = await apiRequest<{ success: boolean; key: string; url: string }>(
-        "/api/v1/member/payments/slip",
-        { method: "POST", formData },
-      );
-      setSlipKey(uploaded.key);
-      setSlipName(asset.fileName || "স্লিপ আপলোড হয়েছে");
+  async function attachSlip() {
+    if (!active || busyRef.current) return;
+    busyRef.current = "upload";
+    setBusy("upload");
+    setFormError(null);
+    try {
+      const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
+      if (picked.canceled || !picked.assets[0]) return;
+      const asset = picked.assets[0];
+      if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
+        setFormError("স্লিপের ছবির আকার সর্বোচ্চ ৫ মেগাবাইট হতে পারবে।");
+        return;
+      }
+      const upload = new FormData();
+      const name = asset.fileName || "payment-slip.jpg";
+      if (asset.file) upload.append("file", asset.file, name);
+      else upload.append("file", { uri: asset.uri, name, type: asset.mimeType || "image/jpeg" } as unknown as Blob);
+      const result = await apiRequest<{ key: string }>("/api/v1/member/payments/slip", {
+        method: "POST", formData: upload,
+      });
+      changeDraft({ slip: { key: result.key, name: asset.fileName || "পেমেন্ট স্লিপ" } });
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "স্লিপ আপলোড করা যায়নি।");
     } finally {
-      setUploadingSlip(false);
+      busyRef.current = null;
+      setBusy(null);
     }
   }
 
   async function submitPayment() {
-    if (member?.status !== "ACTIVE") return;
-    setFormError(null);
-    const cleanAmount = Number(banglaDigitsToAscii(amount.trim()));
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month.trim())) {
-      setFormError("মাসের ফরম্যাট YYYY-MM দিন (যেমন: 2026-11)।");
+    if (!active || busyRef.current) return;
+    const rawAmount = banglaDigitsToAscii(draft.amount.trim());
+    const amount = Number(rawAmount);
+    const reference = draft.reference.trim();
+    if (!validInstallmentMonth.test(draft.month)) {
+      setFormError("সঠিক কিস্তির মাস নির্বাচন করুন।");
       return;
     }
-    if (!Number.isFinite(cleanAmount) || cleanAmount <= 0) {
+    if (!/^\d+(?:\.\d{1,2})?$/.test(rawAmount) || amount <= 0 || amount > 10_000_000) {
       setFormError("সঠিক টাকার পরিমাণ দিন।");
       return;
     }
-    if (trxId.trim().length < 4) {
-      setFormError("সঠিক ট্রানজেকশন / রেফারেন্স নম্বর দিন।");
+    if (reference.length < 4) {
+      setFormError("সঠিক ট্রানজেকশন বা রেফারেন্স নম্বর দিন।");
       return;
     }
-
-    setSubmitting(true);
+    busyRef.current = "submit";
+    setBusy("submit");
+    setFormError(null);
     try {
       await apiRequest("/api/v1/member/payments", {
         method: "POST",
         body: {
-          installmentMonth: month.trim(),
-          amount: cleanAmount,
-          paymentMethod: method,
-          transactionId: trxId.trim(),
-          senderAccount: sender.trim(),
-          slipImageUrl: slipKey || undefined,
+          installmentMonth: draft.month, amount, paymentMethod: draft.method,
+          transactionId: reference, senderAccount: draft.sender.trim(), slipImageUrl: draft.slip?.key,
         },
       });
-      setSubmitOpen(false);
-      setTrxId("");
-      setSender("");
-      setSlipKey(null);
-      setSlipName(null);
-      await Promise.all([load(), refreshDashboard()]);
+      setStage(null);
+      setFilter("all");
+      setNotice(true);
+      await Promise.allSettled([load(), refreshDashboard()]);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "জমার তথ্য সংরক্ষণ করা যায়নি।");
     } finally {
-      setSubmitting(false);
+      busyRef.current = null;
+      setBusy(null);
     }
   }
 
-  async function downloadReceiptPdf(payment: PaymentItem) {
-    if (exportingPdf) return;
-    setExportingPdf(true);
+  async function exportQueuedReceipt() {
+    const html = queuedReceipt.current;
+    if (!html) return;
+    queuedReceipt.current = null;
     try {
-      const approved = payment.status === "VERIFIED";
-      const html = `
-        <!DOCTYPE html>
-        <html lang="bn">
-          <head>
-            <meta charset="utf-8" />
-            <style>
-              body { font-family: sans-serif; color: #1E293B; padding: 28px; }
-              .box { border: 1px solid #E2E8F0; border-radius: 12px; padding: 22px; }
-              .head { border-bottom: 2px solid #0A5C36; padding-bottom: 12px; margin-bottom: 16px; }
-              .title { font-size: 20px; font-weight: 700; color: #022312; }
-              .sub { font-size: 13px; color: #64748B; margin-top: 2px; }
-              .amount { font-size: 28px; font-weight: 700; color: #0A5C36; margin: 12px 0; }
-              .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #F1F5F9; font-size: 14px; }
-              .label { color: #64748B; }
-              .val { font-weight: 600; color: #091E13; }
-              .stamp { margin-top: 16px; display: inline-block; padding: 6px 14px; border-radius: 999px; background: ${approved ? "#D1E7DD" : "#FEF3C7"}; color: ${approved ? "#04381C" : "#92400E"}; font-weight: 700; font-size: 13px; }
-            </style>
-          </head>
-          <body>
-            <div class="box">
-              <div class="head">
-                <div class="title">আল - ইফাদা কো-অপারেটিভ সেভিংস</div>
-                <div class="sub">ডিজিটাল লেনদেনের রসিদ • সদস্য: ${member?.fullName ?? ""} (${member?.memberId ?? ""})</div>
-              </div>
-              <div class="amount">${formatBDT(payment.amount)}</div>
-              <div class="row"><span class="label">কিস্তির মাস</span><span class="val">${formatMonthLabel(payment.installmentMonth)}</span></div>
-              <div class="row"><span class="label">পেমেন্ট মাধ্যম</span><span class="val">${paymentMethodLabel(payment.paymentMethod)}</span></div>
-              <div class="row"><span class="label">ট্রানজেকশন নম্বর</span><span class="val">${payment.transactionId || "—"}</span></div>
-              <div class="row"><span class="label">জমাদানের তারিখ</span><span class="val">${formatDate(payment.submittedAt)}</span></div>
-              <div class="stamp">${approved ? "✓ অনুমোদিত রসিদ" : payment.status === "REJECTED" ? "✕ বাতিলকৃত" : "⏳ যাচাই অপেক্ষমাণ"}</div>
-            </div>
-          </body>
-        </html>
-      `;
-      const { uri } = await Print.printToFileAsync({ html });
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(uri, { mimeType: "application/pdf", dialogTitle: "লেনদেনের রসিদ" });
-      }
+      await exportPassbook(html, Platform.OS === "web" ? "print" : "share", "কিস্তির রসিদ PDF");
+    } catch (err) {
+      setPdfError(err instanceof Error ? err.message : "রসিদের PDF তৈরি করা যায়নি।");
     } finally {
-      setExportingPdf(false);
+      exportBusy.current = false;
+      setExporting(false);
     }
   }
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.emerald800} />
-      </View>
-    );
+  function shareReceipt() {
+    if (!member || receipt?.status !== "VERIFIED" || exportBusy.current) return;
+    exportBusy.current = true;
+    queuedReceipt.current = kistiReceipt(receipt, member);
+    setPdfError(null);
+    setExporting(true);
+    setReceipt(null);
+    if (Platform.OS !== "ios") requestAnimationFrame(() => { void exportQueuedReceipt(); });
   }
 
-  const accounts = data?.receivingAccounts ?? {};
+  if (!member) return null;
+
+  const sheetTitle = stage === "methods" ? "পেমেন্ট মাধ্যম" :
+    stage === "month" ? "কিস্তির মাস" : stage === "form" ? "কিস্তির তথ্য জমা দিন" :
+      receipt?.status === "VERIFIED" ? "কিস্তির রসিদ" : "জমার তথ্য";
+  const sheetFooter = stage === "methods" ? (
+    <KistiAction label="পরবর্তী ধাপ" onPress={() => setStage("form")} />
+  ) : stage === "form" ? (
+    <>
+      <Text style={styles.submitNote}>জমা দেওয়ার পর তথ্য যাচাই করা হবে।</Text>
+      <KistiAction label="তথ্য জমা দিন" onPress={() => { void submitPayment(); }}
+        busy={busy === "submit"} disabled={busy === "upload"} />
+    </>
+  ) : !stage && receipt?.status === "VERIFIED" ? (
+    <KistiAction label={Platform.OS === "web" ? "রসিদ প্রিন্ট / PDF" : "রসিদ PDF শেয়ার করুন"}
+      variant="outline" icon={Download} busy={exporting} onPress={shareReceipt} />
+  ) : undefined;
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.scroll}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={() => {
-            setRefreshing(true);
-            void load();
-          }}
-          tintColor={colors.emerald800}
-        />
-      }
-    >
-      {error ? <AcsAlert message={error} tone="danger" /> : null}
-
-      <AcsButton
-        title="নতুন কিস্তি জমা দিন"
-        onPress={() => {
-          setFormError(null);
-          setMonth(currentDhakaYearMonth());
-          setAmount(String(commitment));
-          setSubmitOpen(true);
-        }}
-        disabled={member?.status !== "ACTIVE"}
-        icon={<Plus size={18} color="#FFFFFF" />}
-      />
-
-      {member?.status !== "ACTIVE" ? (
-        <AcsAlert
-          tone="warning"
-          message="কিস্তি জমা দিতে আপনার অ্যাকাউন্ট সক্রিয় (NID যাচাই সম্পন্ন) হতে হবে।"
-        />
-      ) : null}
-
-      {Object.keys(accounts).length > 0 ? (
-        <AcsCard style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>সমিতির পেমেন্ট নম্বর ও ব্যাংক হিসাব</Text>
-          {Object.entries(accounts).map(([key, fields]) => (
-            <View key={key} style={styles.accountBox}>
-              <Text style={styles.accountMethod}>{paymentMethodLabel(key)}</Text>
-              {fields.map((field) => (
-                <View key={field.label} style={styles.accountRow}>
-                  <Text style={styles.accountLabel}>{field.label}: </Text>
-                  <Text style={styles.accountVal} numberOfLines={1}>
-                    {field.value}
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => void copyAccount(field.value)}
-                    style={styles.copyBtn}
-                  >
-                    {copiedValue === field.value ? (
-                      <Check size={15} color={colors.emerald800} />
-                    ) : (
-                      <Copy size={15} color={colors.emerald800} />
-                    )}
-                  </Pressable>
+    <View style={styles.screen}>
+      <FlatList
+        data={visiblePayments}
+        keyExtractor={(item) => item.id}
+        style={styles.screen}
+        contentContainerStyle={styles.content}
+        refreshing={Boolean(data && loading)}
+        onRefresh={canView ? () => { void Promise.allSettled([load(), refreshDashboard()]); } : undefined}
+        ListHeaderComponent={
+          <View style={styles.pageHeader}>
+            <MemberHeader onOpenProfile={() => router.push("/profile")} />
+            <Text accessibilityRole="header" style={styles.pageTitle}>কিস্তি</Text>
+            {canView ? (
+              <View style={styles.summary}>
+                <View style={styles.summaryMonth}>
+                  <Calendar size={18} color={kistiColors.forestMuted} accessible={false} />
+                  <Text style={styles.summaryLabel}>{formatMonthLabel(currentMonth)}</Text>
                 </View>
-              ))}
-            </View>
-          ))}
-        </AcsCard>
-      ) : null}
-
-      <Text style={styles.listHeading}>সাম্প্রতিক লেনদেন ({toBengaliNumerals(data?.payments.length ?? 0)})</Text>
-
-      {!data?.payments.length ? (
-        <AcsCard style={styles.emptyCard}>
-          <Receipt size={26} color={colors.muted} />
-          <Text style={styles.emptyText}>এখনও কোনো পেমেন্ট জমা দেওয়া হয়নি।</Text>
-        </AcsCard>
-      ) : (
-        data.payments.map((item) => {
-          const badge =
-            item.status === "VERIFIED"
-              ? { label: "অনুমোদিত", tone: "emerald" as const }
-              : item.status === "REJECTED"
-                ? { label: "বাতিল", tone: "danger" as const }
-                : { label: "অপেক্ষমাণ", tone: "warning" as const };
-          return (
-            <Pressable
-              key={item.id}
-              onPress={() => setSelectedReceipt(item)}
-              style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}
-            >
-              <AcsCard style={styles.paymentCard}>
-                <View style={styles.rowBetween}>
-                  <Text style={styles.paymentMonth}>{formatMonthLabel(item.installmentMonth)}</Text>
-                  <AcsBadge label={badge.label} tone={badge.tone} />
+                <View>
+                  <Text style={styles.summaryLabel}>চলতি মাসের বকেয়া</Text>
+                  <Text style={styles.due}>{due === undefined ? "—" : passbookMoney(due)}</Text>
                 </View>
-                <View style={styles.rowBetween}>
-                  <Text style={styles.paymentAmount}>{formatBDT(item.amount)}</Text>
-                  <Text style={styles.paymentDate}>{formatDate(item.submittedAt)}</Text>
+                <View style={styles.summaryFigures}>
+                  <Figure label="মাসিক কিস্তি" value={passbookMoney(commitment)} />
+                  <Figure label="পরিশোধিত" value={paid === undefined ? "—" : passbookMoney(paid)} />
+                  {pendingAmount > 0 ? <Figure label="যাচাই চলছে" value={passbookMoney(pendingAmount)} /> : null}
                 </View>
-                <Text style={styles.paymentMeta}>
-                  {paymentMethodLabel(item.paymentMethod)}
-                  {item.transactionId ? ` • TrxID: ${item.transactionId}` : ""}
-                </Text>
-                {item.rejectionReason ? (
-                  <Text style={styles.rejectNote}>কারণ: {item.rejectionReason}</Text>
-                ) : null}
-              </AcsCard>
-            </Pressable>
-          );
-        })
-      )}
-
-      <Modal visible={submitOpen} transparent animationType="slide" onRequestClose={() => setSubmitOpen(false)}>
-        <View style={styles.modalBackdrop}>
-          <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
-            <AcsCard style={styles.modalCard}>
-              <View style={styles.rowBetween}>
-                <Text style={styles.modalTitle}>কিস্তির তথ্য জমা দিন</Text>
-                <Pressable onPress={() => setSubmitOpen(false)} style={styles.closeBtn}>
-                  <X size={20} color={colors.body} />
+                {active ? <KistiAction label="কিস্তি জমা দিন" variant="inverse" disabled={!data}
+                  onPress={() => startPayment(currentMonth)} /> :
+                  <KistiAction label="যাচাই করুন" variant="inverse" onPress={() => router.push("/profile")} />}
+              </View>
+            ) : <AcsAlert message="কিস্তির তথ্য দেখতে সক্রিয় সদস্য অ্যাক্সেস প্রয়োজন।" />}
+            {member.status === "PENDING" ? <AcsAlert tone="warning" message="কিস্তি জমা দিতে এনআইডি যাচাই প্রয়োজন।" /> : null}
+            {error ? (
+              <View>
+                <AcsAlert message={error} />
+                <Pressable accessibilityRole="button" onPress={() => { void load(); }} style={styles.retry}>
+                  <Text style={authStyles.link}>আবার চেষ্টা করুন</Text>
                 </Pressable>
               </View>
-
-              {formError ? <AcsAlert message={formError} tone="danger" /> : null}
-
-              <AcsInput
-                label="কিস্তির মাস (YYYY-MM)"
-                value={month}
-                onChangeText={setMonth}
-                placeholder="2026-11"
-              />
-              <AcsInput
-                label="টাকার পরিমাণ (৳)"
-                value={amount}
-                onChangeText={setAmount}
-                keyboardType="numeric"
-              />
-
-              <Text style={styles.fieldLabel}>পেমেন্ট মাধ্যম</Text>
-              <View style={styles.methodGrid}>
-                {PAYMENT_METHODS.map((m) => (
-                  <Pressable
-                    key={m.id}
-                    onPress={() => setMethod(m.id)}
-                    style={[styles.methodBtn, method === m.id && styles.methodBtnActive]}
-                  >
-                    <Text style={[styles.methodText, method === m.id && styles.methodTextActive]}>
-                      {m.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-
-              <AcsInput
-                label="ট্রানজেকশন / রেফারেন্স নম্বর *"
-                value={trxId}
-                onChangeText={setTrxId}
-                placeholder="যেমন: BKA8X92KL"
-                autoCapitalize="characters"
-              />
-              <AcsInput
-                label="প্রেরকের নম্বর / হিসাব (ঐচ্ছিক)"
-                value={sender}
-                onChangeText={setSender}
-                placeholder="01XXXXXXXXX"
-              />
-
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => void pickAndUploadSlip()}
-                disabled={uploadingSlip}
-                style={styles.uploadBox}
-              >
-                {uploadingSlip ? (
-                  <ActivityIndicator size="small" color={colors.emerald800} />
-                ) : slipKey ? (
-                  <FileImage size={18} color={colors.emerald800} />
-                ) : (
-                  <Upload size={18} color={colors.emerald800} />
-                )}
-                <Text style={styles.uploadText}>
-                  {uploadingSlip
-                    ? "স্লিপ আপলোড হচ্ছে..."
-                    : slipName
-                      ? `সংযুক্ত: ${slipName}`
-                      : "পেমেন্ট স্লিপের ছবি সংযুক্ত করুন (ঐচ্ছিক)"}
-                </Text>
-              </Pressable>
-
-              <AcsButton
-                title="জমা নিশ্চিত করুন"
-                onPress={() => void submitPayment()}
-                loading={submitting}
-              />
-            </AcsCard>
-          </ScrollView>
-        </View>
-      </Modal>
-
-      <Modal
-        visible={!!selectedReceipt}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSelectedReceipt(null)}
-      >
-        <View style={styles.modalBackdrop}>
-          <AcsCard style={styles.modalCard}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.modalTitle}>
-                {selectedReceipt?.status === "VERIFIED" ? "লেনদেনের রসিদ" : "জমার তথ্য"}
-              </Text>
-              <Pressable onPress={() => setSelectedReceipt(null)} style={styles.closeBtn}>
-                <X size={20} color={colors.body} />
-              </Pressable>
-            </View>
-            {selectedReceipt ? (
-              <View style={styles.receiptBody}>
-                <Text style={styles.receiptAmount}>{formatBDT(selectedReceipt.amount)}</Text>
-                <View style={styles.receiptRow}>
-                  <Text style={styles.receiptLabel}>কিস্তির মাস</Text>
-                  <Text style={styles.receiptVal}>
-                    {formatMonthLabel(selectedReceipt.installmentMonth)}
-                  </Text>
+            ) : null}
+            {notice ? <AcsAlert tone="success" message="কিস্তির তথ্য জমা হয়েছে। যাচাই চলছে।" /> : null}
+            {pdfError ? <AcsAlert message={pdfError} /> : null}
+            {canView ? (
+              <View style={styles.historyHeader}>
+                <Text accessibilityRole="header" style={styles.sectionTitle}>কিস্তির ইতিহাস</Text>
+                <View style={styles.filters}>
+                  {filters.map((value) => (
+                    <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: value === filter }}
+                      onPress={() => setFilter(value)}
+                      style={({ pressed }) => [styles.filter, value === filter && styles.filterActive, pressed && authStyles.pressed]}>
+                      <Text style={[styles.filterText, value === filter && authStyles.link]}>
+                        {value === "all" ? "সব" : paymentStatuses[value].label}
+                      </Text>
+                    </Pressable>
+                  ))}
                 </View>
-                <View style={styles.receiptRow}>
-                  <Text style={styles.receiptLabel}>মাধ্যম</Text>
-                  <Text style={styles.receiptVal}>
-                    {paymentMethodLabel(selectedReceipt.paymentMethod)}
-                  </Text>
-                </View>
-                <View style={styles.receiptRow}>
-                  <Text style={styles.receiptLabel}>ট্রানজেকশন নম্বর</Text>
-                  <Text style={styles.receiptVal}>{selectedReceipt.transactionId || "—"}</Text>
-                </View>
-                <View style={styles.receiptRow}>
-                  <Text style={styles.receiptLabel}>তারিখ</Text>
-                  <Text style={styles.receiptVal}>{formatDate(selectedReceipt.submittedAt)}</Text>
-                </View>
-                <AcsButton
-                  title={exportingPdf ? "PDF তৈরি হচ্ছে..." : "রসিদ PDF ডাউনলোড"}
-                  onPress={() => void downloadReceiptPdf(selectedReceipt)}
-                  loading={exportingPdf}
-                  icon={<Download size={17} color="#FFFFFF" />}
-                  style={styles.mtSm}
-                />
               </View>
             ) : null}
-          </AcsCard>
-        </View>
-      </Modal>
-    </ScrollView>
+          </View>
+        }
+        renderItem={({ item, index }) => (
+          <PaymentHistoryRow payment={item} first={index === 0} last={index === visiblePayments.length - 1}
+            onPress={() => { setStage(null); setReceipt(item); }} />
+        )}
+        ListEmptyComponent={!canView || (!data && error) ? undefined : (
+          <View style={styles.empty}>
+            {!data && loading ? <ActivityIndicator size="small" color={kistiColors.green} /> :
+              <Receipt size={22} color={kistiColors.muted} accessible={false} />}
+            <Text style={[authStyles.muted, styles.flex]}>
+              {!data && loading ? "কিস্তির ইতিহাস লোড হচ্ছে।" :
+                filter === "all" ? "এখনও কোনো কিস্তির তথ্য নেই।" : "এই অবস্থায় কোনো কিস্তি নেই।"}
+            </Text>
+          </View>
+        )}
+      />
+      <KistiSheet visible={canView && (Boolean(receipt) || (active && Boolean(stage)))}
+        title={sheetTitle} footer={sheetFooter} expanded={stage === "form"} busy={Boolean(busy)} onClose={closeSheet}
+        onDismiss={() => { void exportQueuedReceipt(); }}>
+        {stage === "methods" ? (
+          <MethodPicker value={draft.method} onSelect={(method) => { setCopying(null); changeDraft({ method }); }} />
+        ) : stage === "form" ? (
+          <KistiForm draft={draft} fields={data?.receivingAccounts[draft.method] ?? []}
+            error={formError} copying={copying} uploading={busy === "upload"} submitting={busy === "submit"}
+            onChange={changeDraft} onMethod={() => setStage("methods")} onMonth={() => setStage("month")}
+            onCopy={(value) => { void copyAccount(value); }} onPickSlip={() => { void attachSlip(); }} />
+        ) : stage === "month" ? (
+          <MonthPicker initialMonth={draft.month} onSelect={(month) => { changeDraft({ month }); setStage("form"); }} />
+        ) : receipt ? <ReceiptDetails payment={receipt} /> : null}
+      </KistiSheet>
+    </View>
+  );
+}
+
+function Figure({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.figure}>
+      <Text style={styles.summaryLabel}>{label}</Text>
+      <Text style={styles.figureValue}>{value}</Text>
+    </View>
+  );
+}
+
+function ReceiptDetails({ payment }: { payment: PaymentItem }) {
+  return (
+    <View style={styles.receipt}>
+      <View style={styles.receiptTop}>
+        <View style={styles.receiptBrand}><AuthMark /><Text style={authStyles.label}>আল-ইফাদা</Text></View>
+        <PaymentStatusPill status={payment.status} />
+      </View>
+      <View>
+        <Text style={authStyles.muted}>জমার পরিমাণ</Text>
+        <Text style={styles.receiptAmount}>{passbookMoney(payment.amount)}</Text>
+      </View>
+      <View>
+        {receiptFields(payment).map(([label, value]) => (
+          <View key={label} style={styles.receiptRow}>
+            <Text style={[authStyles.muted, styles.flex]}>{label}</Text>
+            <AcsText style={[authStyles.label, styles.receiptValue]} englishWeight="semibold">{value}</AcsText>
+          </View>
+        ))}
+      </View>
+      {payment.status === "REJECTED" && payment.rejectionReason ? <AcsAlert message={payment.rejectionReason} /> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  centered: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.paper },
-  scroll: { padding: spacing.lg, paddingBottom: 32, gap: spacing.md },
-  rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  mtSm: { marginTop: spacing.sm },
-  sectionCard: { gap: spacing.sm },
-  sectionTitle: {
-    fontFamily: fonts.heading,
-    fontSize: 19,
-    lineHeight: 27,
-    color: colors.emerald950,
+  screen: { flex: 1, backgroundColor: colors.paper },
+  content: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 24, paddingTop: 10, paddingBottom: 22 },
+  pageHeader: { gap: 14 },
+  pageTitle: { fontFamily: fonts.heading, fontSize: 37, lineHeight: 48, color: kistiColors.ink },
+  sectionTitle: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 33, color: kistiColors.ink },
+  summary: { padding: 17, borderRadius: 15, backgroundColor: kistiColors.forest, gap: 10 },
+  summaryMonth: { flexDirection: "row", alignItems: "center", gap: 8 },
+  summaryLabel: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: kistiColors.forestMuted },
+  due: { fontFamily: fonts.heading, fontSize: 37, lineHeight: 46, color: colors.card },
+  summaryFigures: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  figure: { flexGrow: 1, flexBasis: 82 },
+  figureValue: { fontFamily: fonts.body, fontSize: 18, lineHeight: 23, fontWeight: "700", color: colors.card },
+  historyHeader: { gap: 3, marginBottom: 8 },
+  filters: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
+  filter: { paddingHorizontal: 9, minHeight: 44, justifyContent: "center", borderRadius: 8 },
+  filterActive: { backgroundColor: kistiColors.active },
+  filterText: { fontFamily: fonts.body, fontSize: 15, fontWeight: "700", lineHeight: 21, color: kistiColors.muted },
+  empty: {
+    minHeight: 82, padding: 16, flexDirection: "row", alignItems: "center", gap: 9,
+    borderRadius: 13, borderWidth: 1, borderColor: kistiColors.border, backgroundColor: colors.card,
   },
-  accountBox: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.paper,
-    padding: spacing.sm,
-    gap: 4,
-  },
-  accountMethod: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 22,
-    fontWeight: "700",
-    color: colors.emerald800,
-  },
-  accountRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  accountLabel: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
-  accountVal: { flex: 1, fontFamily: fonts.englishSemiBold, fontSize: 14, lineHeight: 20, color: colors.body },
-  copyBtn: { minWidth: 36, minHeight: 36, alignItems: "center", justifyContent: "center" },
-  listHeading: {
-    fontFamily: fonts.heading,
-    fontSize: 20,
-    lineHeight: 28,
-    color: colors.emerald950,
-    marginTop: 4,
-  },
-  emptyCard: { alignItems: "center", paddingVertical: spacing.xl, gap: 8 },
-  emptyText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 23, color: colors.muted },
-  paymentCard: { gap: 6 },
-  paymentMonth: { fontFamily: fonts.heading, fontSize: 18, lineHeight: 25, color: colors.emerald950 },
-  paymentAmount: { fontFamily: fonts.body, fontSize: 19, lineHeight: 27, fontWeight: "700", color: colors.emerald800 },
-  paymentDate: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
-  paymentMeta: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.muted },
-  rejectNote: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.dangerText },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(9, 30, 19, 0.55)",
-    justifyContent: "center",
-    padding: spacing.lg,
-  },
-  modalScroll: { flexGrow: 1, justifyContent: "center" },
-  modalCard: { padding: spacing.lg, gap: spacing.sm },
-  modalTitle: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 28, color: colors.emerald950 },
-  closeBtn: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
-  fieldLabel: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, fontWeight: "600", color: colors.heading, marginBottom: 6 },
-  methodGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: spacing.md },
-  methodBtn: {
-    minHeight: 42,
-    paddingHorizontal: 14,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-    justifyContent: "center",
-  },
-  methodBtnActive: { borderColor: colors.emerald800, backgroundColor: colors.emerald50 },
-  methodText: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.body },
-  methodTextActive: { color: colors.emerald800, fontWeight: "700" },
-  uploadBox: {
-    minHeight: 46,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.emerald800,
-    borderStyle: "dashed",
-    backgroundColor: colors.emerald50,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingHorizontal: spacing.md,
-    marginBottom: spacing.md,
-  },
-  uploadText: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.emerald800, fontWeight: "600" },
-  receiptBody: { gap: 10, marginTop: 4 },
-  receiptAmount: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 36, color: colors.emerald800 },
+  flex: { flex: 1, minWidth: 0 },
+  retry: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+  submitNote: { fontFamily: fonts.body, color: kistiColors.muted, fontSize: 14, lineHeight: 20, textAlign: "center" },
+  receipt: { borderWidth: 1, borderColor: kistiColors.border, borderRadius: 14, backgroundColor: colors.card, padding: 15, gap: 13 },
+  receiptTop: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  receiptBrand: { flexDirection: "row", alignItems: "center", gap: 8 },
+  receiptAmount: { fontFamily: fonts.heading, fontSize: 34, lineHeight: 45, color: kistiColors.ink },
   receiptRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    paddingBottom: 6,
+    minHeight: 40, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: kistiColors.border,
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingVertical: 7,
   },
-  receiptLabel: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
-  receiptVal: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.heading, fontWeight: "600" },
+  receiptValue: { maxWidth: "56%", textAlign: "right" },
 });

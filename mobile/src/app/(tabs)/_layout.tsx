@@ -65,7 +65,7 @@ export default function TabsLayout() {
       >
         <Tabs.Screen name="overview" options={{ title: "মূল পাতা", headerShown: false, tabBarIcon: homeIcon }} />
         <Tabs.Screen name="passbook" options={{ title: "পাসবই", headerShown: false, tabBarIcon: passbookIcon }} />
-        <Tabs.Screen name="payments" options={{ title: "কিস্তি", tabBarIcon: paymentIcon }} />
+        <Tabs.Screen name="payments" options={{ title: "কিস্তি", headerShown: false, tabBarIcon: paymentIcon }} />
         <Tabs.Screen name="returns" options={{
           title: "মুনাফা",
           href: investment ? "/(tabs)/returns" : null,

@@ -1,9 +1,9 @@
 import type { PassbookExportAction } from "./passbook-export";
 
-export function exportPassbook(html: string, _action: PassbookExportAction): Promise<void> {
+export function exportPassbook(html: string, _action: PassbookExportAction, title = "পাসবই প্রিন্ট"): Promise<void> {
   return new Promise((resolve, reject) => {
     const frame = document.createElement("iframe");
-    frame.title = "পাসবই প্রিন্ট";
+    frame.title = title;
     frame.setAttribute("aria-hidden", "true");
     frame.tabIndex = -1;
     Object.assign(frame.style, {
@@ -16,14 +16,14 @@ export function exportPassbook(html: string, _action: PassbookExportAction): Pro
 
     const timeout = window.setTimeout(() => {
       frame.remove();
-      reject(new Error("পাসবই প্রিন্টের জন্য প্রস্তুত করা যায়নি।"));
+      reject(new Error("প্রিন্টের জন্য নথি প্রস্তুত করা যায়নি।"));
     }, 10_000);
 
     frame.onload = () => {
       window.clearTimeout(timeout);
       const printWindow = frame.contentWindow;
       try {
-        if (!printWindow) throw new Error("পাসবই প্রিন্টের জন্য প্রস্তুত করা যায়নি।");
+        if (!printWindow) throw new Error("প্রিন্টের জন্য নথি প্রস্তুত করা যায়নি।");
         printWindow.focus();
         printWindow.print();
         resolve();
