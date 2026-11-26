@@ -1,37 +1,37 @@
 # Graph Report - ACS  (2026-11-26)
 
 ## Corpus Check
-- 139 files · ~70,802 words
+- 142 files · ~72,417 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 61 file(s) not represented in the graph (top: (none) 45, .ttf 10, .hbc 2)
-- WARNING: 61 of 256 files seen (24%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 62 file(s) not represented in the graph (top: (none) 46, .ttf 10, .hbc 2)
+- WARNING: 62 of 260 files seen (24%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 916 nodes · 2190 edges · 60 communities (43 shown, 17 thin omitted)
+- 925 nodes · 2201 edges · 64 communities (41 shown, 23 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 1 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `523ad9f5`
+- Built from commit: `17d51bde`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - next
 - member-dashboard.tsx
-- qard.tsx
+- returns.tsx
 - admin/page.tsx
 - mobile-updates.ts
 - apply.tsx
 - payments.tsx
 - passbook.tsx
 - expo
-- returns.tsx
+- html-to-image
 - package.json
 - dependencies
 - overview.tsx
 - আল-ইফাদা কো-অপারেটিভ সেভিংস (ACS)
-- Button
+- Input
 - AuthContext.tsx
 - compilerOptions
 - dependencies
@@ -42,15 +42,15 @@
 - mobile/package.json
 - slip/route.ts
 - qard-application.tsx
-- admin-profit-report.ts
+- copilot-instructions.md
 - utils.ts
 - devDependencies
 - qard/page.tsx
 - DESIGN.md - Al-Ifada Co-operative Savings (ACS) Design System
 - lucide-react
-- munafa.ts
+- (tabs)/_layout.tsx
 - scripts
-- passbook-export.ts
+- expo-print
 - scripts
 - mobile/tsconfig.json
 - AGENTS.md - Core Project Intelligence & Execution Gate
@@ -62,64 +62,68 @@
 - tailwindcss
 - expo
 - postcss.config.mjs
-- expo-constants@~58.0.16
+- expo-clipboard
 - expo-glass-effect@~58.0.5
-- expo-image-picker
-- expo-secure-store
+- expo-device@~58.0.5
+- expo-linking@~58.0.17
 - expo-symbols@~58.0.5
 - @expo/ui@~58.0.29
-- expo-updates
-- expo-web-browser@~58.1.0
-- react-dom@19.3.0
+- expo-sharing
+- expo-splash-screen
+- expo-status-bar
 - react-native-gesture-handler@~3.3.0
 - react-native-screens@~4.30.1
-- react-native-worklets@0.13.0
-- @aws-sdk/s3-request-presigner
+- expo-system-ui@~58.0.7
+- react@19.3.0
+- react-native-svg@15.16.0
+- react-native-web@~0.21.4
+- @neon/config
+- jsonwebtoken
 
 ## God Nodes (most connected - your core abstractions)
 1. `next` - 46 edges
 2. `getAuthenticatedUser()` - 44 edges
 3. `Button` - 32 edges
-4. `MemberDashboard()` - 29 edges
-5. `PaymentsScreen()` - 27 edges
-6. `AcsText()` - 27 edges
+4. `AcsText()` - 30 edges
+5. `MemberDashboard()` - 29 edges
+6. `PaymentsScreen()` - 27 edges
 7. `toBengaliNumerals()` - 26 edges
 8. `toBengaliNumerals()` - 23 edges
 9. `AcsAlert()` - 22 edges
 10. `passbookMoney()` - 22 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `submitNid()` --calls--> `apiRequest()`  [EXTRACTED]
+  mobile/src/app/profile.tsx → mobile/src/lib/api.ts
+- `changePassword()` --calls--> `apiRequest()`  [EXTRACTED]
+  mobile/src/app/profile.tsx → mobile/src/lib/api.ts
 - `MemberDashboard()` --calls--> `update()`  [EXTRACTED]
   src/app/member/member-dashboard.tsx → src/app/member/qard-application.tsx
-- `ApplyScreen()` --calls--> `FundIcon()`  [EXTRACTED]
-  mobile/src/app/(auth)/apply.tsx → mobile/src/components/fund-icon.tsx
-- `ApplyScreen()` --calls--> `useAuth()`  [EXTRACTED]
-  mobile/src/app/(auth)/apply.tsx → mobile/src/context/AuthContext.tsx
-- `ApplyScreen()` --calls--> `formatBDT()`  [EXTRACTED]
-  mobile/src/app/(auth)/apply.tsx → mobile/src/lib/format.ts
-- `ApplyScreen()` --calls--> `toBengaliNumerals()`  [EXTRACTED]
-  mobile/src/app/(auth)/apply.tsx → mobile/src/lib/format.ts
+- `ProfileScreen()` --calls--> `FundIcon()`  [EXTRACTED]
+  mobile/src/app/profile.tsx → mobile/src/components/fund-icon.tsx
+- `ProfileScreen()` --calls--> `AcsAlert()`  [EXTRACTED]
+  mobile/src/app/profile.tsx → mobile/src/components/ui.tsx
 
 ## Import Cycles
 - None detected.
 
-## Communities (60 total, 17 thin omitted)
+## Communities (64 total, 23 thin omitted)
 
 ### Community 0 - "next"
 Cohesion: 0.07
-Nodes (52): nextConfig, prisma, { PrismaClient }, next, @prisma/client, GET(), POST(), POST() (+44 more)
+Nodes (53): nextConfig, prisma, { PrismaClient }, next, @prisma/client, GET(), POST(), POST() (+45 more)
 
 ### Community 1 - "member-dashboard.tsx"
-Cohesion: 0.06
-Nodes (50): html-to-image@1.11.13, html-to-image, MemberLoading(), MemberLoadingForView(), MemberLoadingShell(), EmptyPanel(), ErrorPanel(), formatInstallmentMonth() (+42 more)
+Cohesion: 0.07
+Nodes (46): MemberLoading(), MemberLoadingForView(), MemberLoadingShell(), EmptyPanel(), ErrorPanel(), formatInstallmentMonth(), formatMemberAmount(), formatMemberDate() (+38 more)
 
-### Community 2 - "qard.tsx"
-Cohesion: 0.10
-Nodes (36): Index(), styles, styles, ProfileScreen(), styles, homeIcon, passbookIcon, paymentIcon (+28 more)
+### Community 2 - "returns.tsx"
+Cohesion: 0.12
+Nodes (33): styles, Figure(), ReturnsScreen(), styles, authColors, AuthInputProps, authStyles, styles (+25 more)
 
 ### Community 3 - "admin/page.tsx"
-Cohesion: 0.10
-Nodes (33): AdminPayment, AdminPayments(), decide(), rejectPayment(), amountFormat, emptyFilters, fullDate, monthFormat (+25 more)
+Cohesion: 0.07
+Nodes (51): AdminPayment, AdminPayments(), decide(), rejectPayment(), amountFormat, emptyFilters, fullDate, monthFormat (+43 more)
 
 ### Community 4 - "mobile-updates.ts"
 Cohesion: 0.07
@@ -127,87 +131,83 @@ Nodes (31): appJson, configRaw, __dirname, __filename, mobileDir, outDir, repoRo
 
 ### Community 5 - "apply.tsx"
 Cohesion: 0.13
-Nodes (33): ApplyScreen(), advance(), personalError(), showError(), submit(), backward, forward, funds (+25 more)
+Nodes (28): ApplyScreen(), advance(), personalError(), showError(), submit(), backward, forward, funds (+20 more)
 
 ### Community 6 - "payments.tsx"
-Cohesion: 0.10
-Nodes (31): Figure(), Filter, filters, newDraft(), PaymentsScreen(), attachSlip(), changeDraft(), exportQueuedReceipt() (+23 more)
+Cohesion: 0.12
+Nodes (29): Figure(), Filter, filters, newDraft(), PaymentsScreen(), attachSlip(), changeDraft(), exportQueuedReceipt() (+21 more)
 
 ### Community 7 - "passbook.tsx"
-Cohesion: 0.16
-Nodes (30): DetailRow(), EntryDetails(), EntryIcon(), entryPresentation(), ExportButton(), Filter, filters, LedgerRow() (+22 more)
+Cohesion: 0.11
+Nodes (39): DetailRow(), EntryDetails(), EntryIcon(), entryPresentation(), ExportButton(), Filter, filters, LedgerRow() (+31 more)
 
 ### Community 8 - "expo"
 Cohesion: 0.06
 Nodes (31): backgroundColor, foregroundImage, adaptiveIcon, blockedPermissions, package, permissions, predictiveBackGestureEnabled, projectId (+23 more)
 
-### Community 9 - "returns.tsx"
-Cohesion: 0.13
-Nodes (23): creditAmount(), DistributionDetails(), DistributionRow(), Figure(), ReturnsScreen(), styles, FundIcon(), fundNames (+15 more)
+### Community 9 - "html-to-image"
+Cohesion: 0.40
+Nodes (5): html-to-image@1.11.13, pdf-lib@1.17.1, html-to-image, pdf-lib, download()
 
 ### Community 10 - "package.json"
 Cohesion: 0.12
 Nodes (22): devDependencies, autoprefixer@^10.4.20, postcss@^8.5.2, prisma@^6.4.0, @types/bcryptjs@^2.4.6, @types/jsonwebtoken@^9.0.8, @types/node@^20.17.19, @types/react@^19.0.8 (+14 more)
 
 ### Community 11 - "dependencies"
-Cohesion: 0.09
-Nodes (21): dependencies, clsx@^2.1.1, framer-motion@^14.12.0, jsonwebtoken@^9.0.2, lucide-react@^0.475.0, @neon/config@^1.14.7, @neon/env@^2.1.10, next@^16.4.6 (+13 more)
+Cohesion: 0.11
+Nodes (19): dependencies, @aws-sdk/client-s3@^3.1177.0, @aws-sdk/s3-request-presigner@^3.1177.0, clsx@^2.1.1, framer-motion@^14.12.0, lucide-react@^0.475.0, @neon/env@^2.1.10, next@^16.4.6 (+11 more)
 
 ### Community 12 - "overview.tsx"
-Cohesion: 0.19
-Nodes (16): amount(), BalanceDetail(), HomeAction(), money, OverviewScreen(), openInstallment(), openPayments(), statuses (+8 more)
+Cohesion: 0.10
+Nodes (33): ActionRow(), ActiveSheet, CardMeta(), ProfileScreen(), changePassword(), submitNid(), styles, amount() (+25 more)
 
 ### Community 13 - "আল-ইফাদা কো-অপারেটিভ সেভিংস (ACS)"
 Cohesion: 0.10
 Nodes (19): 1. Two-Fund Segregation, 2. The 40/60 Profit Distribution Formula, 3. Cooperative Operations, Admin Command Panel, Al-Ifada Co-operative Savings (ACS) Platform & API, Authentication, Authentication Strategy, 🏛️ Brand & Institutional Identity (+11 more)
 
-### Community 14 - "Button"
-Cohesion: 0.19
-Nodes (11): AdminError(), ApplyPage(), registrationSteps, LoginPage(), MemberError(), Details, MemberProfile(), Button (+3 more)
+### Community 14 - "Input"
+Cohesion: 0.18
+Nodes (12): AdminError(), bankFields, mobileFields, LoginPage(), MemberError(), Details, MemberProfile(), VerificationNotice() (+4 more)
 
 ### Community 15 - "AuthContext.tsx"
-Cohesion: 0.20
-Nodes (16): RootLayout(), changePassword(), submitNid(), AuthContext, AuthContextValue, AuthProvider(), bootstrap(), API_BASE_URL (+8 more)
+Cohesion: 0.14
+Nodes (22): RootLayout(), AuthContext, AuthContextValue, AuthProvider(), bootstrap(), API_BASE_URL, ApiError, apiRequest() (+14 more)
 
 ### Community 16 - "compilerOptions"
 Cohesion: 0.11
 Nodes (18): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+10 more)
 
 ### Community 17 - "dependencies"
-Cohesion: 0.11
-Nodes (18): dependencies, expo-device@~58.0.5, expo-image@~58.0.18, expo-router@~58.0.32, expo-splash-screen@~58.0.14, expo-system-ui@~58.0.7, lucide-react-native@^1.80.0, react@19.3.0 (+10 more)
+Cohesion: 0.12
+Nodes (16): dependencies, expo-router@~58.0.32, expo-secure-store@~58.0.3, expo-updates@~58.0.22, expo-web-browser@~58.1.0, lucide-react-native@^1.80.0, react-dom@19.3.0, react-native@0.88.1 (+8 more)
 
 ### Community 18 - "ref_react"
-Cohesion: 0.19
-Nodes (10): AdminNavigation(), closeMenus(), logout(), sections, getAdminSession, AdminLayout(), PortalSettingsPage(), bankFields (+2 more)
+Cohesion: 0.23
+Nodes (8): AdminNavigation(), closeMenus(), logout(), sections, getAdminSession, AdminLayout(), PortalSettingsPage(), SettingsForm()
 
 ### Community 19 - "GEMINI.md - Core Project Intelligence & Execution Gate"
-Cohesion: 0.12
-Nodes (16): 1. Absolute Design Bans & All-Time Rules - STRICTLY ENFORCED, 1. Think Before Coding, 2. Simplicity First, 2. UI Slop - STRICTLY BANNED, 3. Copywriting Slop - STRICTLY BANNED, 3. Surgical Changes, 4. Code Comment Slop - STRICTLY BANNED, 4. Goal-Driven Execution (+8 more)
+Cohesion: 0.11
+Nodes (17): 1. Absolute Design Bans & All-Time Rules - STRICTLY ENFORCED, 1. Think Before Coding, 2. Simplicity First, 2. UI Slop - STRICTLY BANNED, 3. Copywriting Slop - STRICTLY BANNED, 3. Surgical Changes, 4. Code Comment Slop - STRICTLY BANNED, 4. Goal-Driven Execution (+9 more)
 
 ### Community 20 - "toBengaliNumerals"
-Cohesion: 0.19
-Nodes (12): AdminProfit(), execute(), taka, compactAmount, monthFormat, months, ProfitAnalytics(), ProfitChart() (+4 more)
+Cohesion: 0.39
+Nodes (6): AdminProfit(), execute(), ApplyPage(), registrationSteps, formatBDT(), toBengaliNumerals()
 
 ### Community 21 - "CLAUDE.md - Core Project Intelligence & Execution Gate"
-Cohesion: 0.13
-Nodes (14): 1. Think Before Coding, 1. UI Slop - STRICTLY BANNED, 2. Copywriting Slop - STRICTLY BANNED, 2. Simplicity First, 3. Code Comment Slop - STRICTLY BANNED, 3. Surgical Changes, 4. Goal-Driven Execution, CLAUDE.md - Core Project Intelligence & Execution Gate (+6 more)
+Cohesion: 0.12
+Nodes (15): 1. Think Before Coding, 1. UI Slop - STRICTLY BANNED, 2. Copywriting Slop - STRICTLY BANNED, 2. Simplicity First, 3. Code Comment Slop - STRICTLY BANNED, 3. Surgical Changes, 4. Goal-Driven Execution, CLAUDE.md - Core Project Intelligence & Execution Gate (+7 more)
 
 ### Community 22 - "mobile/package.json"
-Cohesion: 0.13
-Nodes (14): expo-clipboard@~58.0.4, expo-font@~58.0.12, expo-linking@~58.0.17, expo-status-bar@~58.0.5, react-native-svg@15.16.0, main, name, private (+6 more)
+Cohesion: 0.15
+Nodes (12): expo-constants@~58.0.16, expo-font@~58.0.12, expo-image@~58.0.18, expo-image-picker@~58.0.10, main, name, private, version (+4 more)
 
 ### Community 23 - "slip/route.ts"
-Cohesion: 0.22
-Nodes (12): @aws-sdk/client-s3@^3.1177.0, @aws-sdk/client-s3, ALLOWED_TYPES, GET(), POST(), createS3Client(), deleteObject(), getS3Client() (+4 more)
+Cohesion: 0.27
+Nodes (10): ALLOWED_TYPES, GET(), POST(), createS3Client(), deleteObject(), getS3Client(), getSignedObjectUrl(), globalForS3 (+2 more)
 
 ### Community 24 - "qard-application.tsx"
 Cohesion: 0.18
 Nodes (12): amountFormat, banglaDigitsToAscii(), dateFormat, emptyForm, headings, QardApplication(), next(), update() (+4 more)
-
-### Community 25 - "admin-profit-report.ts"
-Cohesion: 0.32
-Nodes (10): AdminPage(), GET(), getProfitReport(), startOfDhakaMonth(), zeroAmounts(), dhakaCalendar(), dhakaDate, ProfitAmounts (+2 more)
 
 ### Community 26 - "utils.ts"
 Cohesion: 0.23
@@ -226,20 +226,16 @@ Cohesion: 0.18
 Nodes (10): 1. Visual Direction & Archetype, 2. Color Palette (Extracted from Official Emblem), 3. Typography System (Authentic Bengali Heritage + Modern Latin Pairing), 4. Spacing, Borders & Radius, 5. Component Patterns, 6. Accessibility & Touch Guidelines (WCAG AA), A. The Digital Passbook (ডিজিটাল পাস-বই), B. Financial Summary Metric Cards (+2 more)
 
 ### Community 30 - "lucide-react"
-Cohesion: 0.38
-Nodes (7): framer-motion, lucide-react, HomePage(), SHARIAH_MODES, Footer(), Navbar(), formatBDT()
+Cohesion: 0.42
+Nodes (6): framer-motion, lucide-react, HomePage(), SHARIAH_MODES, Footer(), Navbar()
 
-### Community 31 - "munafa.ts"
-Cohesion: 0.28
-Nodes (8): cycleTimestamp(), distributionChartEntries(), distributionYear(), monthFormat, percentageFormat, shortDateFormat, yearFormat, ProfitCreditItem
+### Community 31 - "(tabs)/_layout.tsx"
+Cohesion: 0.16
+Nodes (13): Index(), styles, homeIcon, passbookIcon, paymentIcon, qardIcon, ReturnsIcon(), styles (+5 more)
 
 ### Community 32 - "scripts"
 Cohesion: 0.22
 Nodes (9): scripts, build, db:migrate-ids, db:push, db:seed, db:studio, dev, lint (+1 more)
-
-### Community 33 - "passbook-export.ts"
-Cohesion: 0.29
-Nodes (5): expo-print@~58.0.9, expo-sharing@~58.0.23, PassbookExportAction, expo-print, expo-sharing
 
 ### Community 34 - "scripts"
 Cohesion: 0.25
@@ -250,8 +246,8 @@ Cohesion: 0.25
 Nodes (7): compilerOptions, paths, strict, extends, include, @/assets/*, expo/tsconfig.base
 
 ### Community 36 - "AGENTS.md - Core Project Intelligence & Execution Gate"
-Cohesion: 0.29
-Nodes (6): AGENTS.md - Core Project Intelligence & Execution Gate, 🏛️ LAYER 1: ANDREJ KARPATHY GUIDELINES (Think Before Coding), 🚫 LAYER 2: ANTI-SLOP FILTER (Active: 'During' Mode), 🎨 LAYER 3: UI/UX PRO MAX INTELLIGENCE, ⚡ LAYER 4: AGENTIC SKILLS (AAS) & MODULAR ROUTING, 📱 MOBILE OTA UPDATES (Self-Hosted, Zero-Cost)
+Cohesion: 0.25
+Nodes (7): AGENTS.md - Core Project Intelligence & Execution Gate, graphify, 🏛️ LAYER 1: ANDREJ KARPATHY GUIDELINES (Think Before Coding), 🚫 LAYER 2: ANTI-SLOP FILTER (Active: 'During' Mode), 🎨 LAYER 3: UI/UX PRO MAX INTELLIGENCE, ⚡ LAYER 4: AGENTIC SKILLS (AAS) & MODULAR ROUTING, 📱 MOBILE OTA UPDATES (Self-Hosted, Zero-Cost)
 
 ### Community 37 - "mobile/AGENTS.md"
 Cohesion: 0.29
@@ -279,23 +275,23 @@ Nodes (3): tailwindcss@^3.4.17, tailwindcss, config
 
 ## Knowledge Gaps
 - **1 isolated node(s):** `expo/tsconfig.base`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 335 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **17 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 342 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **23 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `next` connect `next` to `member-dashboard.tsx`, `admin/page.tsx`, `mobile-updates.ts`, `app/layout.tsx`, `package.json`, `dependencies`, `Button`, `ref_react`, `slip/route.ts`, `admin-profit-report.ts`, `qard/page.tsx`, `lucide-react`?**
-  _High betweenness centrality (0.189) - this node is a cross-community bridge._
+- **Why does `next` connect `next` to `member-dashboard.tsx`, `admin/page.tsx`, `mobile-updates.ts`, `app/layout.tsx`, `package.json`, `dependencies`, `Input`, `ref_react`, `toBengaliNumerals`, `slip/route.ts`, `qard/page.tsx`, `lucide-react`?**
+  _High betweenness centrality (0.186) - this node is a cross-community bridge._
 - **What connects `expo/tsconfig.base` to the rest of the system?**
   _1 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `next` be split into smaller, more focused modules?**
-  _Cohesion score 0.07170143990596532 - nodes in this community are weakly interconnected._
-- **Why does `lucide-react` connect `lucide-react` to `member-dashboard.tsx`, `admin/page.tsx`, `package.json`, `dependencies`, `Button`, `ref_react`, `toBengaliNumerals`, `qard-application.tsx`, `qard/page.tsx`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
+  _Cohesion score 0.06974789915966387 - nodes in this community are weakly interconnected._
+- **Why does `lucide-react` connect `lucide-react` to `member-dashboard.tsx`, `admin/page.tsx`, `package.json`, `dependencies`, `Input`, `ref_react`, `toBengaliNumerals`, `qard-application.tsx`, `qard/page.tsx`?**
+  _High betweenness centrality (0.035) - this node is a cross-community bridge._
 - **Should `member-dashboard.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.06201923076923077 - nodes in this community are weakly interconnected._
-- **Why does `react-native` connect `qard.tsx` to `apply.tsx`, `payments.tsx`, `passbook.tsx`, `returns.tsx`, `overview.tsx`, `AuthContext.tsx`, `dependencies`, `mobile/package.json`?**
+  _Cohesion score 0.06775956284153005 - nodes in this community are weakly interconnected._
+- **Why does `react-native` connect `returns.tsx` to `apply.tsx`, `payments.tsx`, `passbook.tsx`, `overview.tsx`, `AuthContext.tsx`, `dependencies`, `mobile/package.json`, `(tabs)/_layout.tsx`?**
   _High betweenness centrality (0.032) - this node is a cross-community bridge._
-- **Should `qard.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.10204081632653061 - nodes in this community are weakly interconnected._
+- **Should `returns.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.11616161616161616 - nodes in this community are weakly interconnected._

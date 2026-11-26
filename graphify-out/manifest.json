@@ -126,9 +126,9 @@
     "semantic_hash": ""
   },
   "mobile/src/app/profile.tsx": {
-    "mtime": 1795686553.325473,
-    "seen": 1795686637.892722,
-    "ast_hash": "d32d74cd02fdf4d8722845af2fce945e",
+    "mtime": 1795686820.026202,
+    "seen": 1795686838.203378,
+    "ast_hash": "9de638b155f9a9c662c692a4e48d9809",
     "semantic_hash": ""
   },
   "mobile/src/components/auth-ui.tsx": {
@@ -780,15 +780,15 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1795616106.724866,
-    "seen": 1795686637.893048,
-    "ast_hash": "20b87c66a8cc203259821743322ae48f",
+    "mtime": 1795686664.696276,
+    "seen": 1795686695.07547,
+    "ast_hash": "0c588da1c2fe868d8fc308406b7d5066",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1794458943.95715,
-    "seen": 1795686637.893049,
-    "ast_hash": "7c37dd0807ed188ec504f470536c1635",
+    "mtime": 1795686664.518336,
+    "seen": 1795686695.0754719,
+    "ast_hash": "84255228a4586ccf26871edc7bf7c880",
     "semantic_hash": ""
   },
   "DESIGN.md": {
@@ -798,9 +798,9 @@
     "semantic_hash": ""
   },
   "GEMINI.md": {
-    "mtime": 1794465683.3940618,
-    "seen": 1795686637.89309,
-    "ast_hash": "b4d56ef9e566a3ad646cc609246a9a1c",
+    "mtime": 1795686664.889108,
+    "seen": 1795686695.075475,
+    "ast_hash": "2a0647ab4d875121c1a1ce252e0f4545",
     "semantic_hash": ""
   },
   "README.md": {
@@ -1167,6 +1167,24 @@
     "mtime": 1795458308.3134053,
     "seen": 1795686637.8935318,
     "ast_hash": "e1063b01bcddebb4ef5c7d07f2327d11",
+    "semantic_hash": ""
+  },
+  ".codex/hooks.json": {
+    "mtime": 1795686664.697289,
+    "seen": 1795686695.075008,
+    "ast_hash": "f9c92b1ec1b3df3fcc626957b1e161a0",
+    "semantic_hash": ""
+  },
+  ".gemini/settings.json": {
+    "mtime": 1795686664.890025,
+    "seen": 1795686695.075016,
+    "ast_hash": "92712fc087ffea7a069381982d04fe55",
+    "semantic_hash": ""
+  },
+  ".github/copilot-instructions.md": {
+    "mtime": 1795686665.4826996,
+    "seen": 1795686695.075469,
+    "ast_hash": "ec2dc0dc7bef63488889f34de2f5584d",
     "semantic_hash": ""
   },
   "mobile/package-lock.json": {
