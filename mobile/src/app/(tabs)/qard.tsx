@@ -15,16 +15,9 @@ import { AcsAlert, AcsBadge, AcsButton, AcsCard, AcsInput, AcsText } from "@/com
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/api";
 import { banglaDigitsToAscii, formatBDT, formatDate, toBengaliNumerals } from "@/lib/format";
+import { generateUuidV4 } from "@/lib/submission-id";
 import type { QardResponse } from "@/lib/types";
 import { colors, fonts, radius, spacing } from "@/theme/tokens";
-
-function generateUuidV4(): string {
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === "x" ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
 
 export default function QardScreen() {
   const { member, metrics } = useAuth();

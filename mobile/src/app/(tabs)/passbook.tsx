@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowDownLeft, ArrowUpRight, BookOpen, CheckCircle2, ChevronRight, Printer, Share2 } from "lucide-react-native";
 import {
   ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View,
@@ -35,6 +35,8 @@ const filters = [
 type Filter = typeof filters[number]["id"];
 
 export default function PassbookScreen() {
+  const router = useRouter();
+  const { filter: requestedFilter } = useLocalSearchParams<{ filter?: string }>();
   const { member } = useAuth();
   const memberId = member?.memberId;
   const restricted = Boolean(member && member.status !== "ACTIVE" && member.status !== "PENDING");
@@ -82,6 +84,13 @@ export default function PassbookScreen() {
     void load();
     return () => { requestId.current += 1; };
   }, [load]));
+
+  useFocusEffect(useCallback(() => {
+    if (requestedFilter === "withdrawals") {
+      setFilter("withdrawals");
+      router.setParams({ filter: undefined });
+    }
+  }, [requestedFilter, router]));
 
   async function runPendingExport() {
     const action = pendingExport.current;

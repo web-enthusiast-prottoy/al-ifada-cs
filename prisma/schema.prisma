@@ -28,6 +28,7 @@ model User {
   joinedDate          DateTime      @default(now())
   status              String        @default("ACTIVE") // "PENDING" | "ACTIVE" | "SUSPENDED" | "WITHDRAWN"
 
+  withdrawalRequests  WithdrawalRequest[]
   notificationReads   MemberNotificationRead[]
   payments            Payment[]     @relation("MemberPayments")
   passbookEntries     PassbookEntry[]
@@ -181,4 +182,20 @@ model MemberNotificationRead {
   notificationId String
 
   @@id([memberId, notificationId])
+}
+
+model WithdrawalRequest {
+  id           String   @id @default(uuid())
+  memberId     String
+  member       User     @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  submissionId String
+  amountPoisha Int
+  status       String   @default("PENDING")
+  reviewNote   String?
+  submittedAt  DateTime @default(now())
+  reviewedAt   DateTime?
+
+  @@unique([memberId, submissionId])
+  @@index([memberId, submittedAt])
+  @@index([status, submittedAt])
 }
