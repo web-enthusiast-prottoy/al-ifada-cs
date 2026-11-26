@@ -6,6 +6,7 @@ import {
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "@/components/app-text";
 import { FundIcon, fundNames } from "@/components/fund-icon";
+import { HomeServices } from "@/components/home-services";
 import { MemberHeader } from "@/components/member-header";
 import { AcsAlert, AcsText } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
@@ -164,6 +165,8 @@ export default function OverviewScreen() {
                 value={`${toBengaliNumerals(metrics?.activeShares ?? member.activeShares)}টি`} />
             </View>
           </Pressable>
+
+          <HomeServices onInstallment={openInstallment} />
 
           <View style={styles.group}>
             <AppText accessibilityRole="header" style={styles.sectionTitle}>চলতি মাসের কিস্তি</AppText>

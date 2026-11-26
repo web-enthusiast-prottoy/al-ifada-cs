@@ -4,7 +4,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ChartNoAxesCombined, ChevronDown, HandCoins, LayoutDashboard, LogOut, Megaphone, Menu, ReceiptText, SlidersHorizontal, UserRound } from "lucide-react";
+import { ArrowUpRight, ChartNoAxesCombined, ChevronDown, HandCoins, LayoutDashboard, LogOut, Megaphone, Menu, ReceiptText, SlidersHorizontal, UserRound } from "lucide-react";
 
 const sections = [
   { href: "/admin", label: "ড্যাশবোর্ড", Icon: LayoutDashboard },
@@ -12,6 +12,7 @@ const sections = [
   { href: "/admin?view=profit", label: "লভ্যাংশ", Icon: ChartNoAxesCombined, adminOnly: true },
   { href: "/admin/qard", label: "কর্জ আবেদন", Icon: HandCoins, adminOnly: true },
   { href: "/admin/notices", label: "নোটিশ", Icon: Megaphone, adminOnly: true },
+  { href: "/admin/withdrawals", label: "উত্তোলন", Icon: ArrowUpRight, adminOnly: true },
   { href: "/admin/settings", label: "সেটিংস", Icon: SlidersHorizontal, adminOnly: true },
 ];
 
