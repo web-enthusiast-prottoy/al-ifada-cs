@@ -1,7 +1,8 @@
 import { Redirect, Tabs } from "expo-router";
 import { BookOpen, House, UserRound, Wallet, type LucideIcon } from "lucide-react-native";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { AppText } from "@/components/app-text";
 import { FundIcon } from "@/components/fund-icon";
 import { useAuth } from "@/context/AuthContext";
 import { colors, fonts } from "@/theme/tokens";
@@ -38,6 +39,7 @@ function ReturnsIcon({ focused }: TabIconProps) {
 }
 
 export default function TabsLayout() {
+  const { fontScale } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   const { bootstrapping, token, member } = useAuth();
 
@@ -55,6 +57,8 @@ export default function TabsLayout() {
 
   const investment = member.fundType === "INVESTMENT";
   const bottomPadding = bottom + TAB_BOTTOM_GAP;
+  const labelHeight = Math.ceil(20 * fontScale);
+  const tabHeight = Math.max(TAB_ROW_HEIGHT, 32 + (fontScale > 1.25 ? 2 : 1) * labelHeight);
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
@@ -65,9 +69,11 @@ export default function TabsLayout() {
           tabBarActiveTintColor: activeTint,
           tabBarInactiveTintColor: inactiveTint,
           tabBarLabelPosition: "below-icon",
-          tabBarStyle: [styles.tabBar, { height: TAB_ROW_HEIGHT + bottomPadding, paddingBottom: bottomPadding }],
+          tabBarStyle: [styles.tabBar, { height: tabHeight + bottomPadding, paddingBottom: bottomPadding }],
           tabBarIconStyle: styles.iconSlot,
-          tabBarLabelStyle: styles.tabLabel,
+          tabBarLabel: ({ children, color }) => (
+            <AppText style={[styles.tabLabel, { color }]}>{children}</AppText>
+          ),
         }}
       >
         <Tabs.Screen name="overview" options={{ title: "মূল পাতা", tabBarIcon: homeIcon }} />
@@ -97,7 +103,7 @@ const styles = StyleSheet.create({
     borderTopColor: "#DBE2DB",
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  tabLabel: { fontFamily: fonts.body, fontSize: 13, lineHeight: 20, fontWeight: "600", paddingHorizontal: 2 },
+  tabLabel: { fontFamily: fonts.body, fontSize: 13, lineHeight: 20, fontWeight: "600", textAlign: "center", alignSelf: "stretch", paddingHorizontal: 2 },
   iconSlot: { width: 44, height: 25 },
   icon: { width: 44, height: 25, alignItems: "center", justifyContent: "center" },
   selectedIcon: { backgroundColor: "#DEEEE2", borderRadius: 9 },

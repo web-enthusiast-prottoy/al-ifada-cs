@@ -3,7 +3,8 @@ import { useFocusEffect, useRouter } from "expo-router";
 import {
   ArrowLeft, Bell, ChevronRight, CircleCheck, CircleX, Clock, FileText, Megaphone, ReceiptText, TrendingUp,
 } from "lucide-react-native";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { AppText } from "@/components/app-text";
 import { authColors, authStyles } from "@/components/auth-ui";
 import { MemberSheet } from "@/components/member-sheet";
 import { AcsAlert, AcsText } from "@/components/ui";
@@ -65,7 +66,7 @@ export default function NotificationsScreen() {
           style={({ pressed }) => [styles.back, pressed && authStyles.pressed]}>
           <ArrowLeft size={20} strokeWidth={1.8} color={authColors.heading} accessible={false} />
         </Pressable>
-        <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.title}>নোটিফিকেশন</Text>
+        <AppText accessibilityRole="header" style={styles.title}>নোটিফিকেশন</AppText>
       </View>
 
       <View style={styles.filters}>
@@ -73,7 +74,7 @@ export default function NotificationsScreen() {
           <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === filter }}
             onPress={() => setFilter(key)}
             style={({ pressed }) => [styles.filter, key === filter && styles.selectedFilter, pressed && authStyles.pressed]}>
-            <Text textBreakStrategy="simple" style={key === filter ? authStyles.link : authStyles.muted}>{filters[key]}</Text>
+            <AppText style={key === filter ? authStyles.link : authStyles.muted}>{filters[key]}</AppText>
           </Pressable>
         ))}
       </View>
@@ -149,14 +150,14 @@ function NotificationFeed({ filter }: { filter: Filter }) {
   return (
     <>
       <View style={styles.feedTools}>
-        <Text numberOfLines={1} accessibilityRole="header" textBreakStrategy="simple" style={styles.sectionTitle}>
+        <AppText accessibilityRole="header" style={styles.sectionTitle}>
           {filter === "all" ? "সাম্প্রতিক" : filters[filter]}
-        </Text>
+        </AppText>
         {!!feed?.unread && (
           <Pressable accessibilityRole="button" disabled={mutating || refreshing}
             onPress={() => void markRead({ through: feed.through })}
             style={({ pressed }) => [styles.action, (pressed || mutating || refreshing) && authStyles.pressed]}>
-            <Text textBreakStrategy="simple" style={authStyles.link}>সব পঠিত করুন</Text>
+            <AppText style={authStyles.link}>সব পঠিত করুন</AppText>
           </Pressable>
         )}
       </View>
@@ -173,17 +174,17 @@ function NotificationFeed({ filter }: { filter: Filter }) {
         ) : !error ? (
           <View style={styles.empty}>
             <Bell size={24} strokeWidth={1.7} color={authColors.icon} accessible={false} />
-            <Text textBreakStrategy="simple" style={authStyles.muted}>এখনও কোনো {filter === "all" ? "নোটিফিকেশন" : filters[filter]} নেই।</Text>
+            <AppText style={authStyles.muted}>এখনও কোনো {filter === "all" ? "নোটিফিকেশন" : filters[filter]} নেই।</AppText>
           </View>
         ) : (
           <Pressable accessibilityRole="button" style={styles.action} onPress={() => void load()}>
-            <Text style={authStyles.link}>আবার চেষ্টা করুন</Text>
+            <AppText style={authStyles.link}>আবার চেষ্টা করুন</AppText>
           </Pressable>
         )}
         ListFooterComponent={feed?.next ? (
           <Pressable accessibilityRole="button" disabled={refreshing || mutating} style={[styles.action, styles.more]}
             onPress={() => { if (feed.next && !reading.current) void load(feed.next); }}>
-            <Text textBreakStrategy="simple" style={authStyles.link}>{refreshing ? "লোড হচ্ছে…" : "আরও দেখুন"}</Text>
+            <AppText style={authStyles.link}>{refreshing ? "লোড হচ্ছে…" : "আরও দেখুন"}</AppText>
           </Pressable>
         ) : undefined}
       />
@@ -191,7 +192,7 @@ function NotificationFeed({ filter }: { filter: Filter }) {
       <MemberSheet visible={!!selected} title={selected?.title ?? ""} onClose={() => setSelected(null)}>
         {!!selected && (
           <View style={styles.detail}>
-            <Text textBreakStrategy="simple" style={authStyles.muted}>{fullDate.format(new Date(selected.happenedAt))}</Text>
+            <AppText style={authStyles.muted}>{fullDate.format(new Date(selected.happenedAt))}</AppText>
             <AcsText style={authStyles.body}>{selected.body}</AcsText>
             {!!selected.detail && <AcsText style={authStyles.label}>{selected.detail}</AcsText>}
           </View>
@@ -209,12 +210,12 @@ function NotificationRow({ item, disabled, onPress }: { item: NotificationItem; 
       disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.row, notice && styles.notice, pressed && authStyles.pressed]}>
       <Icon size={20} strokeWidth={1.75} color={notice ? colors.gold800 : colors.emerald800} accessible={false} />
       <View style={styles.copy}>
-        {notice && <Text textBreakStrategy="simple" style={styles.noticeLabel}>অফিস নোটিশ</Text>}
-        <Text textBreakStrategy="simple" style={authStyles.label} numberOfLines={2}>{item.title}</Text>
-        <AcsText style={authStyles.muted} numberOfLines={1}>{item.body}</AcsText>
+        {notice && <AppText style={styles.noticeLabel}>অফিস নোটিশ</AppText>}
+        <AppText style={authStyles.label}>{item.title}</AppText>
+        <AcsText style={authStyles.muted}>{item.body}</AcsText>
       </View>
       <View style={styles.rowEnd}>
-        <Text textBreakStrategy="simple" style={styles.date}>{dateLabel(item.happenedAt)}</Text>
+        <AppText style={styles.date}>{dateLabel(item.happenedAt)}</AppText>
         {item.unread && <View style={styles.dot} />}
         <ChevronRight size={15} strokeWidth={1.7} color={authColors.icon} accessible={false} />
       </View>
@@ -233,12 +234,12 @@ const styles = StyleSheet.create({
   },
   filter: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: 3, borderRadius: 9 },
   selectedFilter: { backgroundColor: authColors.selected },
-  feedTools: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.xl, marginTop: spacing.sm, minHeight: 48 },
+  feedTools: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.xl, marginTop: spacing.sm, minHeight: 48 },
   sectionTitle: { flex: 1, color: authColors.heading, fontFamily: fonts.heading, ...typography.lg },
   action: { minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.xs },
   list: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl },
   row: {
-    flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 76, paddingVertical: spacing.md,
+    flexDirection: "row", alignItems: "flex-start", gap: spacing.md, minHeight: 76, paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: authColors.border,
   },
   notice: {
@@ -247,7 +248,7 @@ const styles = StyleSheet.create({
   },
   noticeLabel: { color: colors.gold800, fontFamily: fonts.body, ...typography.xs },
   copy: { flex: 1, minWidth: 0 },
-  rowEnd: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  rowEnd: { maxWidth: "35%", flexDirection: "row", alignItems: "center", gap: spacing.xs },
   date: { color: authColors.muted, fontFamily: fonts.body, ...typography.xs },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.emerald800 },
   empty: { alignItems: "center", paddingVertical: 44, gap: spacing.sm },

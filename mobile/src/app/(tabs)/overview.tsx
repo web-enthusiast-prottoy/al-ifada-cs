@@ -3,7 +3,8 @@ import { useRouter } from "expo-router";
 import {
   ArrowRight, ArrowUpRight, Check, Clock, IdCard, Lock, X,
 } from "lucide-react-native";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { AppText } from "@/components/app-text";
 import { FundIcon, fundNames } from "@/components/fund-icon";
 import { MemberHeader } from "@/components/member-header";
 import { AcsAlert, AcsText } from "@/components/ui";
@@ -110,7 +111,7 @@ export default function OverviewScreen() {
       ) : (
         <>
           <View style={styles.greeting}>
-            <Text textBreakStrategy="simple" style={styles.body}>আসসালামু আলাইকুম,</Text>
+            <AppText style={styles.body}>আসসালামু আলাইকুম,</AppText>
             <AcsText style={styles.name} accessibilityRole="header" englishWeight="bold">
               {member.fullName}
             </AcsText>
@@ -123,10 +124,10 @@ export default function OverviewScreen() {
                   <IdCard size={19} color={colors.gold800} />
                 </View>
                 <View style={styles.copy}>
-                  <Text textBreakStrategy="simple" style={styles.itemTitle}>পরিচয় যাচাই বাকি</Text>
-                  <Text textBreakStrategy="simple" style={styles.body}>
+                  <AppText style={styles.itemTitle}>পরিচয় যাচাই বাকি</AppText>
+                  <AppText style={styles.body}>
                     কিস্তি জমা দিতে এনআইডি যাচাই প্রয়োজন।
-                  </Text>
+                  </AppText>
                 </View>
               </View>
               <HomeAction title="যাচাই করুন" onPress={() => router.navigate("/(tabs)/profile")} />
@@ -144,15 +145,15 @@ export default function OverviewScreen() {
                 <View style={styles.fundIcon}>
                   <FundIcon fund={member.fundType} color="#D6EBDA" size={17} />
                 </View>
-                <Text textBreakStrategy="simple" style={[styles.fundName, styles.copy]}>{fundNames[member.fundType]}</Text>
+                <AppText style={[styles.fundName, styles.copy]}>{fundNames[member.fundType]}</AppText>
               </View>
               <ArrowUpRight size={21} color="#E1F0E5" accessible={false} />
             </View>
             <View>
-              <Text textBreakStrategy="simple" style={[styles.body, styles.onForest]}>{investment ? "মোট অর্জিত মুনাফা" : "মোট সঞ্চয়"}</Text>
-              <Text textBreakStrategy="simple" style={styles.balanceValue}>
+              <AppText style={[styles.body, styles.onForest]}>{investment ? "মোট অর্জিত মুনাফা" : "মোট সঞ্চয়"}</AppText>
+              <AppText style={styles.balanceValue}>
                 {amount(investment ? metrics?.totalProfitEarned : metrics?.totalAccumulatedSavings)}
-              </Text>
+              </AppText>
             </View>
             <View style={styles.balanceDetails}>
               <BalanceDetail
@@ -165,34 +166,34 @@ export default function OverviewScreen() {
           </Pressable>
 
           <View style={styles.group}>
-            <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.sectionTitle}>চলতি মাসের কিস্তি</Text>
+            <AppText accessibilityRole="header" style={styles.sectionTitle}>চলতি মাসের কিস্তি</AppText>
             <View style={styles.card}>
               <View style={styles.row}>
-                <Text textBreakStrategy="simple" style={[styles.body, styles.copy]}>
+                <AppText style={[styles.body, styles.copy]}>
                   {metrics ? formatMonthLabel(metrics.currentYearMonth) : "কিস্তির তথ্য"}
-                </Text>
+                </AppText>
                 {pending ? (
                   <View style={styles.infoRow}>
                     <Lock size={15} color={colors.gold800} />
-                    <Text textBreakStrategy="simple" style={[styles.badgeText, styles.locked]}>জমা বন্ধ</Text>
+                    <AppText style={[styles.badgeText, styles.locked]}>জমা বন্ধ</AppText>
                   </View>
                 ) : status ? (
                   <View style={[styles.status, { backgroundColor: status.background }]}>
                     {paid ? <Check size={13} color={status.foreground} /> : null}
-                    <Text textBreakStrategy="simple" style={[styles.badgeText, { color: status.foreground }]}>{status.label}</Text>
+                    <AppText style={[styles.badgeText, { color: status.foreground }]}>{status.label}</AppText>
                   </View>
                 ) : null}
               </View>
               {metrics && !pending ? (
                 <View>
-                  <Text textBreakStrategy="simple" style={styles.body}>{paid ? "জমা হয়েছে" : reviewing ? "যাচাইয়ের অপেক্ষায়" : "বকেয়া"}</Text>
+                  <AppText style={styles.body}>{paid ? "জমা হয়েছে" : reviewing ? "যাচাইয়ের অপেক্ষায়" : "বকেয়া"}</AppText>
                   <View style={[styles.row, styles.amountRow]}>
-                    <Text textBreakStrategy="simple" style={styles.installmentValue}>
+                    <AppText style={styles.installmentValue}>
                       {amount(paid ? metrics.currentMonthPaidAmount : reviewing ?
                         metrics.currentMonthPendingAmount : metrics.currentMonthDueAmount)}
-                    </Text>
+                    </AppText>
                     {!paid && metrics.currentMonthPaidAmount > 0 ? (
-                      <Text textBreakStrategy="simple" style={styles.body}>পরিশোধিত {amount(metrics.currentMonthPaidAmount)}</Text>
+                      <AppText style={styles.body}>পরিশোধিত {amount(metrics.currentMonthPaidAmount)}</AppText>
                     ) : null}
                   </View>
                 </View>
@@ -210,22 +211,22 @@ export default function OverviewScreen() {
           {!pending && investment && payment ? (
             <View style={styles.group}>
               <View style={styles.row}>
-                <Text accessibilityRole="header" textBreakStrategy="simple" style={[styles.sectionTitle, styles.copy]}>সাম্প্রতিক কিস্তি</Text>
+                <AppText accessibilityRole="header" style={[styles.sectionTitle, styles.copy]}>সাম্প্রতিক কিস্তি</AppText>
                 <Pressable accessibilityRole="button" onPress={() => openPayments()}
                   style={({ pressed }) => [styles.textButton, pressed && styles.pressed]}>
-                  <Text textBreakStrategy="simple" style={styles.link}>সব দেখুন</Text>
+                  <AppText style={styles.link}>সব দেখুন</AppText>
                 </Pressable>
               </View>
               <Pressable accessibilityRole="button" onPress={() => openPayments(payment.id)}
                 style={({ pressed }) => [styles.card, styles.infoRow, pressed && styles.pressed]}>
                 <View style={styles.square}><ActivityIcon size={18} color={activityColor} /></View>
                 <View style={styles.copy}>
-                  <Text textBreakStrategy="simple" style={styles.itemTitle}>{formatMonthLabel(metrics.currentYearMonth)}</Text>
+                  <AppText style={styles.itemTitle}>{formatMonthLabel(metrics.currentYearMonth)}</AppText>
                   <AcsText style={styles.body}>{formatDate(payment.submittedAt)}</AcsText>
                 </View>
                 <View style={styles.paymentAmount}>
-                  <Text textBreakStrategy="simple" style={[styles.itemTitle, styles.alignEnd]}>{amount(payment.amount)}</Text>
-                  <Text textBreakStrategy="simple" style={[styles.body, styles.alignEnd, { color: activityColor }]}>{paymentActivity}</Text>
+                  <AppText style={[styles.itemTitle, styles.alignEnd]}>{amount(payment.amount)}</AppText>
+                  <AppText style={[styles.body, styles.alignEnd, { color: activityColor }]}>{paymentActivity}</AppText>
                 </View>
               </Pressable>
             </View>
@@ -240,8 +241,8 @@ export default function OverviewScreen() {
 function BalanceDetail({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.detail}>
-      <Text textBreakStrategy="simple" style={[styles.fundName, styles.detailLabel]}>{label}</Text>
-      <Text textBreakStrategy="simple" style={styles.detailValue}>{value}</Text>
+      <AppText style={[styles.fundName, styles.detailLabel]}>{label}</AppText>
+      <AppText style={styles.detailValue}>{value}</AppText>
     </View>
   );
 }
@@ -250,7 +251,7 @@ function HomeAction({ title, onPress, primary }: { title: string; onPress: () =>
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
       style={({ pressed }) => [styles.action, primary && styles.primary, pressed && styles.pressed]}>
-      <Text textBreakStrategy="simple" style={[styles.actionTitle, primary && styles.onForest]}>{title}</Text>
+      <AppText style={[styles.actionTitle, primary && styles.onForest]}>{title}</AppText>
       <View pointerEvents="none" style={styles.actionIcon}>
         <ArrowRight size={18} color={primary ? colors.card : green} accessible={false} />
       </View>

@@ -1,5 +1,6 @@
 import { Redirect } from "expo-router";
-import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, StyleSheet, View } from "react-native";
+import { AppText } from "@/components/app-text";
 import { useAuth } from "@/context/AuthContext";
 import { colors, fonts } from "@/theme/tokens";
 
@@ -14,7 +15,7 @@ export default function Index() {
           style={styles.logo}
           resizeMode="contain"
         />
-        <Text textBreakStrategy="simple" style={styles.title}>আল - ইফাদা কো-অপারেটিভ সেভিংস</Text>
+        <AppText style={styles.title}>আল - ইফাদা কো-অপারেটিভ সেভিংস</AppText>
         <ActivityIndicator size="large" color={colors.emerald800} style={styles.spinner} />
       </View>
     );

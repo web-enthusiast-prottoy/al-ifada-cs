@@ -7,7 +7,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
   type LayoutChangeEvent,
@@ -22,6 +21,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AppText } from "@/components/app-text";
 import { authColors, authStyles } from "@/components/auth-ui";
 import { colors, fonts } from "@/theme/tokens";
 
@@ -183,9 +183,9 @@ export function MemberSheet({
           <SafeAreaView edges={["bottom"]} style={[styles.safe, expanded && styles.grow]}>
             <View style={styles.grab} accessible={false} />
             <View style={styles.sheetHeader}>
-              <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.sheetTitle}>
+              <AppText accessibilityRole="header" style={styles.sheetTitle}>
                 {title}
-              </Text>
+              </AppText>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="বন্ধ করুন"

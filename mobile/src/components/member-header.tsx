@@ -1,7 +1,8 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Bell } from "lucide-react-native";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { AppText } from "@/components/app-text";
 import { AuthMark } from "@/components/auth-ui";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/api";
@@ -27,8 +28,8 @@ export function MemberHeader() {
       <View style={styles.brand}>
         <AuthMark />
         <View style={styles.brandCopy}>
-          <Text textBreakStrategy="simple" style={styles.brandName}>আল-ইফাদা</Text>
-          <Text textBreakStrategy="simple" style={styles.brandSub}>কো-অপারেটিভ সেভিংস</Text>
+          <AppText style={styles.brandName}>আল-ইফাদা</AppText>
+          <AppText style={styles.brandSub}>কো-অপারেটিভ সেভিংস</AppText>
         </View>
       </View>
       <Pressable
@@ -39,7 +40,7 @@ export function MemberHeader() {
       >
         <Bell size={20} strokeWidth={1.8} color={colors.emerald800} accessible={false} />
         {unread > 0 && (
-          <Text accessible={false} style={styles.badge}>{unread > 99 ? "৯৯+" : toBengaliNumerals(unread)}</Text>
+          <AppText accessible={false} style={styles.badge}>{unread > 99 ? "৯৯+" : toBengaliNumerals(unread)}</AppText>
         )}
       </Pressable>
     </View>

@@ -1,7 +1,8 @@
 import { ArrowRight, Check, ChevronRight, Clock, Landmark, X } from "lucide-react-native";
 import {
-  ActivityIndicator, Image, Pressable, StyleSheet, Text, View,
+  ActivityIndicator, Image, Pressable, StyleSheet, View,
 } from "react-native";
+import { AppText } from "@/components/app-text";
 import { AcsText } from "@/components/ui";
 import { formatMonthLabel } from "@/lib/format";
 import { passbookDate, passbookMoney } from "@/lib/passbook-document";
@@ -78,7 +79,7 @@ export function PaymentStatusPill({ status }: { status: PaymentStatus }) {
   return (
     <View style={[styles.statusPill, { backgroundColor: surface }]}>
       <Icon size={14} color={color} accessible={false} />
-      <Text textBreakStrategy="simple" style={[styles.statusText, { color }]}>{label}</Text>
+      <AppText style={[styles.statusText, { color }]}>{label}</AppText>
     </View>
   );
 }
@@ -93,12 +94,12 @@ export function PaymentHistoryRow({ payment, first, last, onPress }: {
       {!first ? <View style={styles.rule} /> : null}
       <View style={[styles.statusSquare, { backgroundColor: surface }]}><Icon size={18} color={color} accessible={false} /></View>
       <View style={styles.flex}>
-        <Text textBreakStrategy="simple" style={styles.historyTitle}>{paymentTitle(payment)}</Text>
+        <AppText style={styles.historyTitle}>{paymentTitle(payment)}</AppText>
         <AcsText style={styles.historyDate}>{passbookDate(payment.submittedAt)}</AcsText>
       </View>
       <View style={styles.historyAmounts}>
-        <Text textBreakStrategy="simple" style={styles.historyTitle}>{passbookMoney(payment.amount)}</Text>
-        <Text textBreakStrategy="simple" style={[styles.statusText, { color }]}>{label}</Text>
+        <AppText style={styles.historyTitle}>{passbookMoney(payment.amount)}</AppText>
+        <AppText style={[styles.statusText, { color }]}>{label}</AppText>
       </View>
       <ChevronRight size={15} color={kistiColors.muted} accessible={false} />
     </Pressable>

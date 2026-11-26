@@ -9,7 +9,8 @@ import {
   ShieldCheck,
   UserRoundPen,
 } from "lucide-react-native";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { AppText } from "@/components/app-text";
 import { FundIcon } from "@/components/fund-icon";
 import { MemberSheet } from "@/components/member-sheet";
 import { AcsAlert, AcsButton, AcsInput, AcsText } from "@/components/ui";
@@ -139,9 +140,9 @@ export default function ProfileScreen() {
     <View style={styles.safe}>
       <View style={styles.headerWrap}>
         <View style={styles.header}>
-          <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.headerTitle}>
+          <AppText accessibilityRole="header" style={styles.headerTitle}>
             আমার প্রোফাইল
-          </Text>
+          </AppText>
         </View>
       </View>
 
@@ -154,9 +155,9 @@ export default function ProfileScreen() {
               <View style={styles.fundIconChip}>
                 <FundIcon fund={member.fundType} color="#D6EBDA" size={16} />
               </View>
-              <Text textBreakStrategy="simple" style={styles.fundLabel}>
+              <AppText style={styles.fundLabel}>
                 {fundTypeLabel(member.fundType)}
-              </Text>
+              </AppText>
             </View>
             <View style={[styles.statusPill, isActive ? styles.statusActive : styles.statusPending]}>
               <AcsText
@@ -193,8 +194,8 @@ export default function ProfileScreen() {
                 <IdCard size={19} color={colors.gold800} accessible={false} />
               </View>
               <View style={styles.verificationCopy}>
-                <Text textBreakStrategy="simple" style={styles.itemTitle}>পরিচয় যাচাই বাকি</Text>
-                <Text textBreakStrategy="simple" style={styles.itemSub}>সদস্যপদ সক্রিয় করতে এনআইডি তথ্য জমা দিন।</Text>
+                <AppText style={styles.itemTitle}>পরিচয় যাচাই বাকি</AppText>
+                <AppText style={styles.itemSub}>সদস্যপদ সক্রিয় করতে এনআইডি তথ্য জমা দিন।</AppText>
               </View>
             </View>
             <Pressable
@@ -242,7 +243,7 @@ export default function ProfileScreen() {
           style={({ pressed }) => [styles.logoutRow, pressed && styles.pressed]}
         >
           <LogOut size={18} color={colors.dangerText} accessible={false} />
-          <Text textBreakStrategy="simple" style={styles.logoutText}>লগআউট করুন</Text>
+          <AppText style={styles.logoutText}>লগআউট করুন</AppText>
         </Pressable>
       </ScrollView>
 
@@ -334,9 +335,9 @@ export default function ProfileScreen() {
         onClose={() => setActiveSheet(null)}
         busy={loggingOut}
       >
-        <Text textBreakStrategy="simple" style={styles.confirmCopy}>
+        <AppText style={styles.confirmCopy}>
           অ্যাকাউন্ট থেকে বের হয়ে গেলে পুনরায় প্রবেশ করতে মোবাইল নম্বর ও পাসওয়ার্ড প্রয়োজন হবে।
-        </Text>
+        </AppText>
         <View style={styles.confirmActions}>
           <AcsButton
             title="হ্যাঁ, লগআউট করুন"
@@ -360,7 +361,7 @@ export default function ProfileScreen() {
 function CardMeta({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.metaCell}>
-      <Text textBreakStrategy="simple" style={styles.metaLabel}>{label}</Text>
+      <AppText style={styles.metaLabel}>{label}</AppText>
       <AcsText style={styles.metaValue} englishWeight="semibold">
         {value}
       </AcsText>
