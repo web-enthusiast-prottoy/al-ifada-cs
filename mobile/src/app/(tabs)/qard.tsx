@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { FundIcon, fundNames } from "@/components/fund-icon";
 import { AcsAlert, AcsBadge, AcsButton, AcsCard, AcsInput } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/api";
@@ -194,7 +195,8 @@ export default function QardScreen() {
         {!canApplyFund ? (
           <AcsAlert
             tone="warning"
-            message="সুদমুক্ত কর্জে হাসানা শুধুমাত্র সক্রিয় সেভিংস ফান্ড সদস্যদের জন্য প্রযোজ্য।"
+            icon={<FundIcon fund="SAVINGS" color={colors.warningText} />}
+            message={`সুদমুক্ত কর্জে হাসানা শুধুমাত্র সক্রিয় ${fundNames.SAVINGS} সদস্যদের জন্য প্রযোজ্য।`}
           />
         ) : (
           <>
