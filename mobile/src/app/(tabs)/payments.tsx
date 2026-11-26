@@ -6,8 +6,9 @@ import { Calendar, Download, Receipt } from "lucide-react-native";
 import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { AuthMark, authStyles } from "@/components/auth-ui";
 import { KistiForm, MethodPicker, MonthPicker, validInstallmentMonth, type KistiDraft } from "@/components/kisti-form";
-import { KistiAction, KistiSheet, PaymentHistoryRow, PaymentStatusPill, kistiColors, paymentStatuses } from "@/components/kisti-ui";
+import { KistiAction, PaymentHistoryRow, PaymentStatusPill, kistiColors, paymentStatuses } from "@/components/kisti-ui";
 import { MemberHeader } from "@/components/member-header";
+import { MemberSheet } from "@/components/member-sheet";
 import { AcsAlert, AcsText } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError, apiRequest } from "@/lib/api";
@@ -322,7 +323,7 @@ export default function PaymentsScreen() {
           </View>
         )}
       />
-      <KistiSheet visible={canView && (Boolean(receipt) || (active && Boolean(stage)))}
+      <MemberSheet visible={canView && (Boolean(receipt) || (active && Boolean(stage)))}
         title={sheetTitle} footer={sheetFooter} expanded={stage === "form"} busy={Boolean(busy)} onClose={closeSheet}
         onDismiss={() => { void exportQueuedReceipt(); }}>
         {stage === "methods" ? (
@@ -335,7 +336,7 @@ export default function PaymentsScreen() {
         ) : stage === "month" ? (
           <MonthPicker initialMonth={draft.month} onSelect={(month) => { changeDraft({ month }); setStage("form"); }} />
         ) : receipt ? <ReceiptDetails payment={receipt} /> : null}
-      </KistiSheet>
+      </MemberSheet>
     </View>
   );
 }
