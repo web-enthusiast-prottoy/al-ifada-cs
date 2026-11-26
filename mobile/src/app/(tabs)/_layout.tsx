@@ -1,6 +1,6 @@
 import { Redirect, Tabs, useRouter } from "expo-router";
 import { BookOpen, House, ShieldCheck, Wallet, type LucideIcon } from "lucide-react-native";
-import { StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { FundIcon } from "@/components/fund-icon";
 import { AcsTopBar } from "@/components/ui";
@@ -43,18 +43,26 @@ export default function TabsLayout() {
   const { bottom } = useSafeAreaInsets();
   const { bootstrapping, token, member } = useAuth();
 
-  if (!bootstrapping && (!token || !member)) {
+  if (bootstrapping) {
+    return (
+      <View style={[styles.screen, styles.loading]}>
+        <ActivityIndicator color={activeTint} accessibilityLabel="সদস্যের তথ্য লোড হচ্ছে" />
+      </View>
+    );
+  }
+
+  if (!token || !member) {
     return <Redirect href="/(auth)/login" />;
   }
 
-  const investment = member?.fundType === "INVESTMENT";
+  const investment = member.fundType === "INVESTMENT";
   const bottomPadding = bottom + TAB_BOTTOM_GAP;
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
       <Tabs
         screenOptions={{
-          header: () => <AcsTopBar memberId={member?.memberId} onOpenProfile={() => router.push("/profile")} />,
+          header: () => <AcsTopBar memberId={member.memberId} onOpenProfile={() => router.push("/profile")} />,
           tabBarActiveTintColor: activeTint,
           tabBarInactiveTintColor: inactiveTint,
           tabBarLabelPosition: "below-icon",
@@ -74,7 +82,7 @@ export default function TabsLayout() {
         }} />
         <Tabs.Screen name="qard" options={{
           title: "কর্জ",
-          href: member?.fundType === "SAVINGS" ? "/(tabs)/qard" : null,
+          href: member.fundType === "SAVINGS" ? "/(tabs)/qard" : null,
           tabBarIcon: qardIcon,
         }} />
       </Tabs>
@@ -84,6 +92,7 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
+  loading: { alignItems: "center", justifyContent: "center" },
   tabBar: {
     paddingTop: 1,
     backgroundColor: colors.card,
