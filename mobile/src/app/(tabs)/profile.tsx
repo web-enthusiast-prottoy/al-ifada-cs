@@ -7,31 +7,28 @@ import {
   LogOut,
   Save,
   ShieldCheck,
-  UserRoundPen,
+  UserRound,
 } from "lucide-react-native";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { AppText } from "@/components/app-text";
-import { FundIcon } from "@/components/fund-icon";
+import { authColors } from "@/components/auth-ui";
 import { MemberSheet } from "@/components/member-sheet";
 import { AcsAlert, AcsButton, AcsInput, AcsText } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/api";
-import { formatDate, fundTypeLabel, memberStatusLabel, toBengaliNumerals } from "@/lib/format";
+import { banglaDigitsToAscii, fundTypeLabel, memberStatusLabel, toBengaliNumerals } from "@/lib/format";
+import { passbookDate } from "@/lib/passbook-document";
 import { colors, fonts } from "@/theme/tokens";
 
 type ActiveSheet = "nid" | "details" | "password" | "logout" | null;
 
-const forest = "#0E402A";
 const ink = "#11291E";
 const muted = "#53635A";
-const mutedOnForest = "#C6DFCE";
-const border = "#DBE2DB";
-const mint = "#EDF5EF";
-const amber = "#FCF6E6";
-const amberBorder = "#EBDFBF";
+const border = authColors.border;
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { width, fontScale } = useWindowDimensions();
   const { member, logout, updateLocalMember } = useAuth();
 
   const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null);
@@ -57,16 +54,28 @@ export default function ProfileScreen() {
   if (!member) return null;
 
   const isPending = member.status === "PENDING";
-  const isActive = member.status === "ACTIVE";
+  const locked = !isPending;
+  const compact = width < 360 || fontScale > 1.2;
 
   function openSheet(sheet: Exclude<ActiveSheet, null>) {
     setDetailsMsg(null);
     setNidMsg(null);
     setPassMsg(null);
+    if (sheet === "details") {
+      setFullName(member?.fullName ?? "");
+      setDateOfBirth(member?.dateOfBirth ?? "");
+    } else if (sheet === "nid") {
+      setNidDob((previous) => previous || member?.dateOfBirth || "");
+    } else if (sheet === "password") {
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    }
     setActiveSheet(sheet);
   }
 
   async function saveDetails() {
+    if (locked || savingDetails) return;
     setDetailsMsg(null);
     setSavingDetails(true);
     try {
@@ -74,7 +83,7 @@ export default function ProfileScreen() {
         "/api/v1/member/profile",
         {
           method: "PATCH",
-          body: { fullName: fullName.trim(), dateOfBirth: dateOfBirth.trim() || null },
+          body: { fullName: fullName.trim(), dateOfBirth: banglaDigitsToAscii(dateOfBirth.trim()) || null },
         },
       );
       updateLocalMember(res.member);
@@ -96,8 +105,9 @@ export default function ProfileScreen() {
     try {
       await apiRequest("/api/v1/member/nid", {
         method: "POST",
-        body: { nidNumber: nidNumber.trim(), dateOfBirth: nidDob.trim() },
+        body: { nidNumber: banglaDigitsToAscii(nidNumber.trim()), dateOfBirth: banglaDigitsToAscii(nidDob.trim()) },
       });
+      setNidNumber("");
       setBannerMsg({ text: "NID যাচাইয়ের জন্য জমা হয়েছে।", tone: "success" });
       setActiveSheet(null);
     } catch (err) {
@@ -138,111 +148,57 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.safe}>
-      <View style={styles.headerWrap}>
-        <View style={styles.header}>
-          <AppText accessibilityRole="header" style={styles.headerTitle}>
-            আমার প্রোফাইল
-          </AppText>
-        </View>
-      </View>
-
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <AppText accessibilityRole="header" style={styles.headerTitle}>আমার প্রোফাইল</AppText>
         {bannerMsg ? <AcsAlert message={bannerMsg.text} tone={bannerMsg.tone} /> : null}
 
         <View style={styles.memberCard}>
-          <View style={styles.cardTopRow}>
-            <View style={styles.fundGroup}>
-              <View style={styles.fundIconChip}>
-                <FundIcon fund={member.fundType} color="#D6EBDA" size={16} />
-              </View>
-              <AppText style={styles.fundLabel}>
-                {fundTypeLabel(member.fundType)}
-              </AppText>
-            </View>
-            <View style={[styles.statusPill, isActive ? styles.statusActive : styles.statusPending]}>
-              <AcsText
-                style={[styles.statusText, isActive ? styles.statusTextActive : styles.statusTextPending]}
-                englishWeight="semibold"
-              >
-                {memberStatusLabel(member.status)}
-              </AcsText>
+          <View style={styles.identityRow}>
+            <UserRound size={34} strokeWidth={1.65} color={colors.emerald800} accessible={false} />
+            <View style={styles.identityBlock}>
+              <AcsText style={styles.memberName} englishWeight="bold">{member.fullName}</AcsText>
+              <AcsText style={styles.memberSub} englishWeight="medium">সদস্য আইডি  {member.memberId}</AcsText>
             </View>
           </View>
-
-          <View style={styles.identityBlock}>
-            <AcsText style={styles.memberName} englishWeight="bold">
-              {member.fullName}
-            </AcsText>
-            <AcsText style={styles.memberSub} englishWeight="medium">
-              {member.memberId} • {member.phone}
-            </AcsText>
-          </View>
-
-          <View style={styles.cardDivider} />
 
           <View style={styles.metaGrid}>
-            <CardMeta label="পাসবই নম্বর" value={member.passbookNumber || "অপেক্ষমাণ"} />
-            <CardMeta label="সক্রিয় শেয়ার" value={`${toBengaliNumerals(member.activeShares)} টি`} />
-            <CardMeta label="যোগদান" value={formatDate(member.joinedDate)} />
+            <CardMeta label="পাসবই নম্বর" value={member.passbookNumber ? toBengaliNumerals(member.passbookNumber) : "অপেক্ষমাণ"} />
+            <CardMeta label="সক্রিয় শেয়ার" value={`${toBengaliNumerals(member.activeShares)}টি`} divided />
+            <CardMeta label="যোগদান" value={passbookDate(member.joinedDate)} divided />
           </View>
         </View>
 
-        {isPending ? (
-          <View style={styles.verificationCard}>
+        {isPending && (
+          <View style={[styles.verificationCard, compact && styles.verificationStacked]}>
             <View style={styles.verificationRow}>
-              <View style={styles.verificationIcon}>
-                <IdCard size={19} color={colors.gold800} accessible={false} />
-              </View>
+              <IdCard size={22} strokeWidth={1.75} color={colors.gold800} accessible={false} />
               <View style={styles.verificationCopy}>
                 <AppText style={styles.itemTitle}>পরিচয় যাচাই বাকি</AppText>
-                <AppText style={styles.itemSub}>সদস্যপদ সক্রিয় করতে এনআইডি তথ্য জমা দিন।</AppText>
+                <AppText style={styles.itemSub}>সদস্যপদ সক্রিয় করতে এনআইডি জমা দিন।</AppText>
               </View>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => openSheet("nid")}
-              style={({ pressed }) => [styles.verifyAction, pressed && styles.pressed]}
-            >
-              <AcsText style={styles.verifyActionText} englishWeight="semibold">NID যাচাই করুন</AcsText>
-              <ChevronRight size={17} color={colors.emerald800} accessible={false} />
+            <Pressable accessibilityRole="button" onPress={() => openSheet("nid")}
+              style={({ pressed }) => [styles.verifyAction, compact && styles.verifyActionStacked, pressed && styles.pressed]}>
+              <AppText style={styles.verifyActionText}>যাচাই করুন</AppText>
             </Pressable>
           </View>
-        ) : null}
+        )}
+
+        {locked && member.status !== "ACTIVE" && (
+          <AcsAlert message={memberStatusLabel(member.status)} tone="warning" />
+        )}
 
         <View style={styles.menuCard}>
-          {isPending ? (
-            <>
-              <ActionRow
-                icon={<IdCard size={18} color={colors.emerald800} accessible={false} />}
-                title="জাতীয় পরিচয়পত্র (NID) যাচাই"
-                subtitle="১০ বা ১৭ ডিজিটের NID জমা দিন"
-                onPress={() => openSheet("nid")}
-              />
-              <View style={styles.rowDivider} />
-              <ActionRow
-                icon={<UserRoundPen size={18} color={colors.emerald800} accessible={false} />}
-                title="ব্যক্তিগত তথ্য সংশোধন"
-                subtitle="নাম ও জন্মতারিখ হালনাগাদ করুন"
-                onPress={() => openSheet("details")}
-              />
-              <View style={styles.rowDivider} />
-            </>
-          ) : null}
-
-          <ActionRow
-            icon={<KeyRound size={18} color={colors.emerald800} accessible={false} />}
-            title="পাসওয়ার্ড পরিবর্তন"
-            subtitle="অ্যাকাউন্টের নিরাপত্তা হালনাগাদ করুন"
-            onPress={() => openSheet("password")}
-          />
+          <ActionRow icon={<UserRound size={20} strokeWidth={1.8} color={colors.emerald800} accessible={false} />}
+            title="ব্যক্তিগত তথ্য" onPress={() => openSheet("details")} />
+          <View style={styles.rowDivider} />
+          <ActionRow icon={<KeyRound size={20} strokeWidth={1.8} color={colors.emerald800} accessible={false} />}
+            title="পাসওয়ার্ড পরিবর্তন" onPress={() => openSheet("password")} />
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => openSheet("logout")}
-          style={({ pressed }) => [styles.logoutRow, pressed && styles.pressed]}
-        >
-          <LogOut size={18} color={colors.dangerText} accessible={false} />
+        <Pressable accessibilityRole="button" onPress={() => openSheet("logout")}
+          style={({ pressed }) => [styles.logoutRow, pressed && styles.pressed]}>
+          <LogOut size={20} strokeWidth={1.8} color={colors.dangerText} accessible={false} />
           <AppText style={styles.logoutText}>লগআউট করুন</AppText>
         </Pressable>
       </ScrollView>
@@ -256,6 +212,7 @@ export default function ProfileScreen() {
         {nidMsg ? <AcsAlert message={nidMsg.text} tone={nidMsg.tone} /> : null}
         <AcsInput
           label="NID নম্বর"
+          accessibilityLabel="NID নম্বর"
           value={nidNumber}
           onChangeText={setNidNumber}
           keyboardType="numeric"
@@ -263,6 +220,7 @@ export default function ProfileScreen() {
         />
         <AcsInput
           label="জন্মতারিখ (YYYY-MM-DD)"
+          accessibilityLabel="জন্মতারিখ (YYYY-MM-DD)"
           value={nidDob}
           onChangeText={setNidDob}
           placeholder="1995-08-15"
@@ -277,24 +235,33 @@ export default function ProfileScreen() {
 
       <MemberSheet
         visible={activeSheet === "details"}
-        title="ব্যক্তিগত তথ্য সংশোধন"
+        title="ব্যক্তিগত তথ্য"
         onClose={() => setActiveSheet(null)}
         busy={savingDetails}
       >
         {detailsMsg ? <AcsAlert message={detailsMsg.text} tone={detailsMsg.tone} /> : null}
-        <AcsInput label="পূর্ণ নাম" value={fullName} onChangeText={setFullName} />
-        <AcsInput
-          label="জন্মতারিখ (YYYY-MM-DD)"
-          value={dateOfBirth}
-          onChangeText={setDateOfBirth}
-          placeholder="1995-08-15"
-        />
-        <AcsButton
-          title="তথ্য সংরক্ষণ করুন"
-          onPress={() => void saveDetails()}
-          loading={savingDetails}
-          icon={<Save size={17} color="#FFFFFF" accessible={false} />}
-        />
+        {locked ? (
+          <View style={styles.details}>
+            <Detail label="পূর্ণ নাম" value={member.fullName} />
+            <Detail label="জন্মতারিখ" value={member.dateOfBirth ? passbookDate(member.dateOfBirth) : "—"} />
+          </View>
+        ) : (
+          <>
+            <AcsInput label="পূর্ণ নাম" accessibilityLabel="পূর্ণ নাম" value={fullName} onChangeText={setFullName} editable={!savingDetails} />
+            <AcsInput label="জন্মতারিখ (YYYY-MM-DD)" accessibilityLabel="জন্মতারিখ (YYYY-MM-DD)"
+              value={dateOfBirth} onChangeText={setDateOfBirth} placeholder="1995-08-15" editable={!savingDetails} />
+          </>
+        )}
+        <View style={styles.details}>
+          <Detail label="মোবাইল নম্বর" value={member.phone} />
+          {member.email ? <Detail label="ইমেইল" value={member.email} /> : null}
+          <Detail label="তহবিল" value={fundTypeLabel(member.fundType)} />
+          <Detail label="সদস্যপদের অবস্থা" value={memberStatusLabel(member.status)} />
+        </View>
+        {!locked && (
+          <AcsButton title="তথ্য সংরক্ষণ করুন" onPress={() => void saveDetails()}
+            loading={savingDetails} icon={<Save size={17} color="#FFFFFF" accessible={false} />} />
+        )}
       </MemberSheet>
 
       <MemberSheet
@@ -358,193 +325,78 @@ export default function ProfileScreen() {
   );
 }
 
-function CardMeta({ label, value }: { label: string; value: string }) {
+function CardMeta({ label, value, divided }: { label: string; value: string; divided?: boolean }) {
   return (
-    <View style={styles.metaCell}>
+    <View style={[styles.metaCell, divided && styles.metaDivider]}>
       <AppText style={styles.metaLabel}>{label}</AppText>
-      <AcsText style={styles.metaValue} englishWeight="semibold">
-        {value}
-      </AcsText>
+      <AcsText style={styles.metaValue} englishWeight="semibold">{value}</AcsText>
     </View>
   );
 }
 
-function ActionRow({
-  icon,
-  title,
-  subtitle,
-  onPress,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  onPress: () => void;
-}) {
+function Detail({ label, value }: { label: string; value: string }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.actionRow, pressed && styles.pressed]}
-    >
-      <View style={styles.actionIconBox}>{icon}</View>
-      <View style={styles.actionCopy}>
-        <AcsText style={styles.itemTitle} englishWeight="semibold">{title}</AcsText>
-        <AcsText style={styles.itemSub}>{subtitle}</AcsText>
-      </View>
-      <ChevronRight size={18} color={muted} accessible={false} />
+    <View style={styles.detailRow}>
+      <AppText style={styles.itemSub}>{label}</AppText>
+      <AcsText style={styles.metaValue} englishWeight="medium">{value}</AcsText>
+    </View>
+  );
+}
+
+function ActionRow({ icon, title, onPress }: { icon: React.ReactNode; title: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress}
+      style={({ pressed }) => [styles.actionRow, pressed && styles.pressed]}>
+      {icon}
+      <AppText style={[styles.itemTitle, styles.actionTitle]}>{title}</AppText>
+      <ChevronRight size={17} strokeWidth={1.8} color={colors.emerald800} accessible={false} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
-  headerWrap: {
-    borderBottomWidth: 1,
-    borderBottomColor: border,
-    backgroundColor: colors.paper,
-  },
-  header: {
-    width: "100%",
-    maxWidth: 520,
-    alignSelf: "center",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-  },
-  headerTitle: {
-    flex: 1,
-    minWidth: 0,
-    fontFamily: fonts.heading,
-    fontSize: 25,
-    lineHeight: 36,
-    color: ink,
-    paddingRight: 4,
-  },
   scroll: {
-    width: "100%",
-    maxWidth: 520,
-    alignSelf: "center",
-    paddingHorizontal: 24,
-    paddingTop: 18,
-    paddingBottom: 40,
-    gap: 16,
+    width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 22,
+    paddingTop: 18, paddingBottom: 28, gap: 14,
   },
-  memberCard: {
-    backgroundColor: forest,
-    borderRadius: 15,
-    borderWidth: 1,
-    borderColor: "#1D563B",
-    padding: 18,
-    gap: 14,
-  },
-  cardTopRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 10,
-  },
-  fundGroup: { flex: 1, flexDirection: "row", alignItems: "center", gap: 9, minWidth: 0 },
-  fundIconChip: {
-    width: 28,
-    height: 28,
-    flexShrink: 0,
-    borderRadius: 8,
-    backgroundColor: "#23543B",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  fundLabel: { fontFamily: fonts.body, fontSize: 14, lineHeight: 22, color: mutedOnForest, flex: 1, minWidth: 0 },
-  statusPill: { flexShrink: 0, borderRadius: 7, paddingVertical: 5, paddingHorizontal: 10 },
-  statusActive: { backgroundColor: "#23543B" },
-  statusPending: { backgroundColor: amber },
-  statusText: { fontFamily: fonts.body, fontSize: 13, lineHeight: 21, fontWeight: "700", paddingHorizontal: 2 },
-  statusTextActive: { color: "#E1F0E5" },
-  statusTextPending: { color: colors.warningText },
-  identityBlock: { gap: 4 },
-  memberName: { fontFamily: fonts.heading, fontSize: 27, lineHeight: 39, color: colors.card },
-  memberSub: { fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: mutedOnForest },
-  cardDivider: { height: 1, backgroundColor: "rgba(198, 223, 206, 0.22)" },
-  metaGrid: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 10 },
-  metaCell: { flexGrow: 1, flexBasis: 104, minWidth: 0, gap: 2 },
-  metaLabel: { fontFamily: fonts.body, fontSize: 13, lineHeight: 21, color: mutedOnForest },
-  metaValue: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, fontWeight: "700", color: colors.card },
+  headerTitle: { fontFamily: fonts.heading, fontSize: 29, lineHeight: 42, color: ink },
+  memberCard: { backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: border, padding: 14 },
+  identityRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 13 },
+  identityBlock: { flex: 1, minWidth: 0, gap: 2, paddingLeft: 12, borderLeftWidth: StyleSheet.hairlineWidth, borderColor: border },
+  memberName: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 34, color: ink },
+  memberSub: { fontFamily: fonts.body, fontSize: 14, lineHeight: 22, color: muted },
+  metaGrid: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth, borderColor: border, paddingTop: 12 },
+  metaCell: { flex: 1, minWidth: 0, gap: 2, paddingRight: 6 },
+  metaDivider: { paddingLeft: 8, borderLeftWidth: StyleSheet.hairlineWidth, borderColor: border },
+  metaLabel: { fontFamily: fonts.body, fontSize: 13, lineHeight: 21, color: muted },
+  metaValue: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, fontWeight: "700", color: ink },
   verificationCard: {
-    borderWidth: 1,
-    borderColor: amberBorder,
-    borderRadius: 13,
-    backgroundColor: amber,
-    padding: 14,
-    gap: 12,
+    flexDirection: "row", alignItems: "center", gap: 10, padding: 13,
+    borderWidth: 1, borderColor: colors.borderGold, borderRadius: 13, backgroundColor: colors.gold50,
   },
-  verificationRow: { flexDirection: "row", alignItems: "center", gap: 11 },
-  verificationIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: amberBorder,
-    backgroundColor: colors.card,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  verificationStacked: { flexDirection: "column", alignItems: "stretch" },
+  verificationRow: { flexGrow: 1, flexShrink: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 9 },
   verificationCopy: { flex: 1, minWidth: 0, gap: 2 },
   verifyAction: {
-    minHeight: 44,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: amberBorder,
-    backgroundColor: colors.card,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
+    minHeight: 44, borderRadius: 10, alignItems: "center", justifyContent: "center",
+    backgroundColor: colors.emerald800, paddingHorizontal: 10, paddingVertical: 6,
   },
-  verifyActionText: { flex: 1, minWidth: 0, fontFamily: fonts.body, fontSize: 16, lineHeight: 25, fontWeight: "700", color: colors.emerald800 },
-  menuCard: {
-    backgroundColor: colors.card,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: border,
-    overflow: "hidden",
-  },
-  actionRow: {
-    minHeight: 62,
-    paddingHorizontal: 15,
-    paddingVertical: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  actionIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: mint,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  actionCopy: { flex: 1, minWidth: 0, gap: 2 },
+  verifyActionStacked: { alignSelf: "flex-end" },
+  verifyActionText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 23, fontWeight: "700", color: colors.card, textAlign: "center" },
+  menuCard: { backgroundColor: colors.card, borderRadius: 13, borderWidth: 1, borderColor: border },
+  actionRow: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 9 },
+  actionTitle: { flex: 1, minWidth: 0 },
   itemTitle: { fontFamily: fonts.body, fontSize: 17, lineHeight: 26, fontWeight: "700", color: ink },
   itemSub: { fontFamily: fonts.body, fontSize: 14, lineHeight: 22, color: muted },
-  rowDivider: { height: 1, backgroundColor: colors.border, marginLeft: 65 },
+  rowDivider: { height: StyleSheet.hairlineWidth, backgroundColor: border, marginHorizontal: 14 },
   logoutRow: {
-    minHeight: 50,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: "#F3C6C6",
-    backgroundColor: "#FEF6F6",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingHorizontal: 16,
+    minHeight: 50, paddingHorizontal: 14, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12,
+    borderRadius: 13, borderWidth: 1, borderColor: border, backgroundColor: colors.card,
   },
-  logoutText: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, fontWeight: "700", color: colors.dangerText, paddingHorizontal: 4 },
+  logoutText: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, fontWeight: "700", color: colors.dangerText },
+  details: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: border, marginBottom: 12 },
+  detailRow: { paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: border },
   confirmCopy: { fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: muted },
   confirmActions: { gap: 10, marginTop: 4 },
   pressed: { opacity: 0.76 },
