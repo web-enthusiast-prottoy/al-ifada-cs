@@ -1,10 +1,10 @@
 # Graph Report - ACS  (2026-11-26)
 
 ## Corpus Check
-- 142 files · ~72,417 words
+- 142 files · ~72,443 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 62 file(s) not represented in the graph (top: (none) 46, .ttf 10, .hbc 2)
-- WARNING: 62 of 260 files seen (24%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 65 file(s) not represented in the graph (top: (none) 49, .ttf 10, .hbc 2)
+- WARNING: 65 of 263 files seen (25%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
 - 925 nodes · 2201 edges · 64 communities (41 shown, 23 thin omitted)
@@ -12,7 +12,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `17d51bde`
+- Built from commit: `2445d467`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -93,16 +93,16 @@
 10. `passbookMoney()` - 22 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `submitNid()` --calls--> `apiRequest()`  [EXTRACTED]
-  mobile/src/app/profile.tsx → mobile/src/lib/api.ts
-- `changePassword()` --calls--> `apiRequest()`  [EXTRACTED]
-  mobile/src/app/profile.tsx → mobile/src/lib/api.ts
 - `MemberDashboard()` --calls--> `update()`  [EXTRACTED]
   src/app/member/member-dashboard.tsx → src/app/member/qard-application.tsx
-- `ProfileScreen()` --calls--> `FundIcon()`  [EXTRACTED]
-  mobile/src/app/profile.tsx → mobile/src/components/fund-icon.tsx
-- `ProfileScreen()` --calls--> `AcsAlert()`  [EXTRACTED]
-  mobile/src/app/profile.tsx → mobile/src/components/ui.tsx
+- `changePassword()` --calls--> `apiRequest()`  [EXTRACTED]
+  mobile/src/app/profile.tsx → mobile/src/lib/api.ts
+- `submitNid()` --calls--> `apiRequest()`  [EXTRACTED]
+  mobile/src/app/profile.tsx → mobile/src/lib/api.ts
+- `LoginScreen()` --calls--> `AuthMark()`  [EXTRACTED]
+  mobile/src/app/(auth)/login.tsx → mobile/src/components/auth-ui.tsx
+- `LoginScreen()` --calls--> `AcsAlert()`  [EXTRACTED]
+  mobile/src/app/(auth)/login.tsx → mobile/src/components/ui.tsx
 
 ## Import Cycles
 - None detected.
