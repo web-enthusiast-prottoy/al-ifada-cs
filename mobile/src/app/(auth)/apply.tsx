@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, type ComponentRef } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
-import { ArrowLeft, Check, Coins, Minus, Plus, TrendingUp } from "lucide-react-native";
+import { ArrowLeft, Check, Minus, Plus } from "lucide-react-native";
 import {
   BackHandler,
   Keyboard,
@@ -24,6 +24,7 @@ import {
   authExit,
   authStyles,
 } from "@/components/auth-ui";
+import { FundIcon, fundNames } from "@/components/fund-icon";
 import { AcsAlert, AcsText } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { banglaDigitsToAscii, formatBDT, toBengaliNumerals } from "@/lib/format";
@@ -43,15 +44,11 @@ const consentError = "আবেদন জমা দিতে নীতিমা�
 const funds = [
   {
     id: "INVESTMENT",
-    title: "ইনভেস্টমেন্ট ফান্ড",
     description: "ব্যবসায়িক অংশীদারত্ব\nবিনিয়োগ সদস্যদের জন্য মুনাফার ৬০%",
-    Icon: TrendingUp,
   },
   {
     id: "SAVINGS",
-    title: "সেভিংস ফান্ড",
     description: "মূলধন সংরক্ষণ, ০% মুনাফা\n১২ মাস পর শর্তসাপেক্ষে সুদমুক্ত কর্জ",
-    Icon: Coins,
   },
 ] as const;
 
@@ -89,7 +86,6 @@ export default function ApplyScreen() {
   const monthlyAmount = activeShares * 1000;
   const passbookFee = activeShares * 100;
   const firstMonth = monthlyAmount + passbookFee;
-  const selectedFund = funds.find((fund) => fund.id === fundType) ?? funds[0];
 
   const goToStep = useCallback((next: Step, editing = false) => {
     Keyboard.dismiss();
@@ -296,7 +292,7 @@ export default function ApplyScreen() {
               <View style={styles.fundGroups}>
                 <View accessibilityRole="radiogroup" style={styles.controlGroup}>
                   <Text style={authStyles.label}>তহবিলের ধরন</Text>
-                  {funds.map(({ id, title, description, Icon }) => {
+                  {funds.map(({ id, description }) => {
                     const checked = fundType === id;
                     return (
                       <Pressable
@@ -309,10 +305,10 @@ export default function ApplyScreen() {
                         ]}
                       >
                         <View style={styles.fundIcon}>
-                          <Icon size={19} color={authColors.icon} />
+                          <FundIcon fund={id} size={19} color={authColors.icon} />
                         </View>
                         <View style={styles.fundCopy}>
-                          <Text style={authStyles.label}>{title}</Text>
+                          <Text style={authStyles.label}>{fundNames[id]}</Text>
                           <Text style={[authStyles.muted, styles.fundDescription]}>{description}</Text>
                         </View>
                         <RadioDot selected={checked} />
@@ -371,7 +367,7 @@ export default function ApplyScreen() {
                 </View>
                 <View style={styles.summary}>
                   <ReviewHeader title="তহবিল ও শেয়ার" onEdit={() => goToStep(2, true)} disabled={loading} />
-                  <SummaryRow label="তহবিলের ধরন" value={selectedFund.title} />
+                  <SummaryRow label="তহবিলের ধরন" value={fundNames[fundType]} fund={fundType} />
                   <SummaryRow label="শেয়ার সংখ্যা" value={`${toBengaliNumerals(activeShares)}টি`} />
                   <SummaryRow label="মাসিক কিস্তি" value={formatBDT(monthlyAmount)} />
                   <SummaryRow label="প্রথম মাসে মোট জমা" value={formatBDT(firstMonth)} highlighted />
@@ -419,16 +415,21 @@ function RadioDot({ selected }: { selected: boolean }) {
   );
 }
 
-function SummaryRow({ label, value, highlighted }: { label: string; value: string; highlighted?: boolean }) {
+function SummaryRow({ label, value, highlighted, fund }: {
+  label: string;
+  value: string;
+  highlighted?: boolean;
+  fund?: FundType;
+}) {
   return (
     <View style={styles.summaryRow}>
       <Text style={[authStyles.muted, styles.summaryLabel]}>{label}</Text>
-      <AcsText
-        style={[authStyles.label, styles.summaryValue, highlighted && styles.amount]}
-        englishWeight="semibold"
-      >
-        {value}
-      </AcsText>
+      <View style={styles.summaryValue}>
+        {fund ? <FundIcon fund={fund} color={authColors.icon} size={16} /> : null}
+        <AcsText style={[authStyles.label, styles.summaryText, highlighted && styles.amount]} englishWeight="semibold">
+          {value}
+        </AcsText>
+      </View>
     </View>
   );
 }
@@ -513,7 +514,8 @@ const styles = StyleSheet.create({
   },
   summaryRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12 },
   summaryLabel: { flex: 1 },
-  summaryValue: { flexShrink: 1, textAlign: "right", maxWidth: "56%" },
+  summaryValue: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, maxWidth: "56%" },
+  summaryText: { textAlign: "right", flexShrink: 1 },
   amount: { color: authColors.primary },
   rule: { height: StyleSheet.hairlineWidth, backgroundColor: authColors.border },
   review: { gap: 13 },

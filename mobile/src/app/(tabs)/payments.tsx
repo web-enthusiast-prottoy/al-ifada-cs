@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import * as ImagePicker from "expo-image-picker";
 import * as Print from "expo-print";
@@ -46,7 +47,10 @@ const PAYMENT_METHODS = [
 ] as const;
 
 export default function PaymentsScreen() {
-  const { member, refreshDashboard } = useAuth();
+  const router = useRouter();
+  const { installmentMonth, receiptId } = useLocalSearchParams<{ installmentMonth?: string; receiptId?: string }>();
+  const { member, metrics, refreshDashboard } = useAuth();
+  const commitment = member?.monthlyCommitment ?? 1000;
   const [data, setData] = useState<PaymentsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -55,7 +59,7 @@ export default function PaymentsScreen() {
 
   const [submitOpen, setSubmitOpen] = useState(false);
   const [month, setMonth] = useState(currentDhakaYearMonth());
-  const [amount, setAmount] = useState(String(member?.monthlyCommitment ?? 1000));
+  const [amount, setAmount] = useState(String(commitment));
   const [method, setMethod] = useState<(typeof PAYMENT_METHODS)[number]["id"]>("BKASH");
   const [trxId, setTrxId] = useState("");
   const [sender, setSender] = useState("");
@@ -100,6 +104,27 @@ export default function PaymentsScreen() {
     };
   }, []);
 
+  useFocusEffect(useCallback(() => {
+    if (loading) return;
+
+    if (typeof installmentMonth === "string" && installmentMonth) {
+      router.setParams({ installmentMonth: undefined });
+      if (member?.status === "ACTIVE" && /^\d{4}-(0[1-9]|1[0-2])$/.test(installmentMonth)) {
+        const due = installmentMonth === metrics?.currentYearMonth ? metrics.currentMonthDueAmount : 0;
+        setFormError(null);
+        setMonth(installmentMonth);
+        setAmount(String(due > 0 ? due : commitment));
+        setSubmitOpen(true);
+      }
+    }
+
+    if (typeof receiptId === "string" && receiptId) {
+      router.setParams({ receiptId: undefined });
+      const receipt = data?.payments.find((payment) => payment.id === receiptId);
+      if (receipt) setSelectedReceipt(receipt);
+    }
+  }, [commitment, data, installmentMonth, loading, member?.status, metrics, receiptId, router]));
+
   async function copyAccount(val: string) {
     await Clipboard.setStringAsync(val);
     setCopiedValue(val);
@@ -138,6 +163,7 @@ export default function PaymentsScreen() {
   }
 
   async function submitPayment() {
+    if (member?.status !== "ACTIVE") return;
     setFormError(null);
     const cleanAmount = Number(banglaDigitsToAscii(amount.trim()));
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month.trim())) {
@@ -257,7 +283,8 @@ export default function PaymentsScreen() {
         title="নতুন কিস্তি জমা দিন"
         onPress={() => {
           setFormError(null);
-          setAmount(String(member?.monthlyCommitment ?? 1000));
+          setMonth(currentDhakaYearMonth());
+          setAmount(String(commitment));
           setSubmitOpen(true);
         }}
         disabled={member?.status !== "ACTIVE"}
@@ -440,7 +467,9 @@ export default function PaymentsScreen() {
         <View style={styles.modalBackdrop}>
           <AcsCard style={styles.modalCard}>
             <View style={styles.rowBetween}>
-              <Text style={styles.modalTitle}>লেনদেনের রসিদ</Text>
+              <Text style={styles.modalTitle}>
+                {selectedReceipt?.status === "VERIFIED" ? "লেনদেনের রসিদ" : "জমার তথ্য"}
+              </Text>
               <Pressable onPress={() => setSelectedReceipt(null)} style={styles.closeBtn}>
                 <X size={20} color={colors.body} />
               </Pressable>
