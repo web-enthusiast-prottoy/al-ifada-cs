@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import {
-  ArrowRight, ArrowUpRight, Check, ChevronRight, Clock, IdCard, Lock, ShieldCheck, UserRound, X,
+  ArrowRight, ArrowUpRight, Check, ChevronRight, Clock, IdCard, Lock, ShieldCheck, X,
 } from "lucide-react-native";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import { AuthMark } from "@/components/auth-ui";
 import { FundIcon, fundNames } from "@/components/fund-icon";
+import { MemberHeader } from "@/components/member-header";
 import { AcsAlert, AcsText } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { formatBDT, formatDate, formatMonthLabel, memberStatusLabel, toBengaliNumerals } from "@/lib/format";
@@ -99,23 +99,7 @@ export default function OverviewScreen() {
       contentContainerStyle={styles.scroll}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={green} />}
     >
-      <View style={styles.header}>
-        <View style={styles.brand}>
-          <AuthMark />
-          <View style={styles.copy}>
-            <Text style={styles.brandName}>আল-ইফাদা</Text>
-            <Text style={styles.brandSub}>কো-অপারেটিভ সেভিংস</Text>
-          </View>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="প্রোফাইল খুলুন"
-          onPress={() => router.push("/profile")}
-          style={({ pressed }) => [styles.profile, pressed && styles.pressed]}
-        >
-          <UserRound size={20} color={green} />
-        </Pressable>
-      </View>
+      <MemberHeader onOpenProfile={() => router.push("/profile")} />
       {refreshError ? <AcsAlert message="তথ্য হালনাগাদ হয়নি। আবার চেষ্টা করুন।" /> : null}
       {restricted ? (
         <View style={styles.group}>
@@ -291,14 +275,6 @@ function HomeAction({ title, onPress, primary }: { title: string; onPress: () =>
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   scroll: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 24, paddingTop: 10, paddingBottom: 22, gap: 16 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  brand: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
-  brandName: { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, color: ink },
-  brandSub: { fontFamily: fonts.body, fontSize: 13, lineHeight: 17, color: muted },
-  profile: {
-    width: 46, height: 44, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: border,
-    alignItems: "center", justifyContent: "center",
-  },
   greeting: { gap: 1, marginTop: 2 },
   name: { fontFamily: fonts.heading, fontSize: 33, lineHeight: 43, color: ink },
   body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: muted },

@@ -58,6 +58,7 @@ export interface DashboardResponse {
 export interface PassbookEntryItem {
   id: string;
   entryDate: string;
+  createdAt?: string;
   particulars: string;
   depositAmount: number;
   withdrawalAmount: number;
