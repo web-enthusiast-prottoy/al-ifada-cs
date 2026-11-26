@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import {
-  ArrowRight, ArrowUpRight, Check, ChevronRight, Clock, IdCard, Lock, ShieldCheck, X,
+  ArrowRight, ArrowUpRight, Check, Clock, IdCard, Lock, X,
 } from "lucide-react-native";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { FundIcon, fundNames } from "@/components/fund-icon";
@@ -71,7 +71,6 @@ export default function OverviewScreen() {
   const activityColor = reviewing ? colors.gold800 :
     installment === "REJECTED" ? colors.dangerText : green;
   const ActivityIcon = reviewing ? Clock : installment === "REJECTED" ? X : Check;
-  const qard = metrics?.qardStatus;
 
   function openPayments(receiptId?: string) {
     router.navigate({
@@ -99,14 +98,14 @@ export default function OverviewScreen() {
       contentContainerStyle={styles.scroll}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={green} />}
     >
-      <MemberHeader onOpenProfile={() => router.push("/profile")} />
+      <MemberHeader />
       {refreshError ? <AcsAlert message="তথ্য হালনাগাদ হয়নি। আবার চেষ্টা করুন।" /> : null}
       {restricted ? (
         <View style={styles.group}>
           <AcsAlert
             message={`আপনার অ্যাকাউন্টের বর্তমান অবস্থা: ${memberStatusLabel(accessRestricted)}। বিস্তারিত জানতে সমবায় কার্যালয়ে যোগাযোগ করুন।`}
           />
-          <HomeAction title="প্রোফাইল দেখুন" onPress={() => router.push("/profile")} />
+          <HomeAction title="প্রোফাইল দেখুন" onPress={() => router.navigate("/(tabs)/profile")} />
         </View>
       ) : (
         <>
@@ -126,11 +125,11 @@ export default function OverviewScreen() {
                 <View style={styles.copy}>
                   <Text textBreakStrategy="simple" style={styles.itemTitle}>পরিচয় যাচাই বাকি</Text>
                   <Text textBreakStrategy="simple" style={styles.body}>
-                    {investment ? "কিস্তি জমা দিতে এনআইডি যাচাই প্রয়োজন।" : "কিস্তি ও কর্জের জন্য এনআইডি যাচাই প্রয়োজন।"}
+                    কিস্তি জমা দিতে এনআইডি যাচাই প্রয়োজন।
                   </Text>
                 </View>
               </View>
-              <HomeAction title="যাচাই করুন" onPress={() => router.push("/profile")} />
+              <HomeAction title="যাচাই করুন" onPress={() => router.navigate("/(tabs)/profile")} />
             </View>
           ) : null}
 
@@ -232,19 +231,6 @@ export default function OverviewScreen() {
             </View>
           ) : null}
 
-          {!pending && !investment && qard ? (
-            <Pressable accessibilityRole="button" onPress={() => router.navigate("/(tabs)/qard")}
-              style={({ pressed }) => [styles.card, styles.infoRow, pressed && styles.pressed]}>
-              <View style={styles.square}><ShieldCheck size={20} color={green} /></View>
-              <View style={styles.copy}>
-                <Text textBreakStrategy="simple" style={styles.itemTitle}>সুদমুক্ত কর্জ</Text>
-                <Text textBreakStrategy="simple" style={styles.body}>
-                  সদস্যপদের মেয়াদ {toBengaliNumerals(qard.monthsActive)} / {toBengaliNumerals(qard.monthsRequired)} মাস
-                </Text>
-              </View>
-              <ChevronRight size={18} color={green} />
-            </Pressable>
-          ) : null}
         </>
       )}
     </ScrollView>

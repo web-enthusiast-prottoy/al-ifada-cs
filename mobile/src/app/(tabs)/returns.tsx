@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { Check, CheckCircle2, ChevronDown, ChevronRight } from "lucide-react-native";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { authColors, authStyles } from "@/components/auth-ui";
@@ -24,7 +24,6 @@ function creditAmount(amount: number) {
 }
 
 export default function ReturnsScreen() {
-  const router = useRouter();
   const { member } = useAuth();
   const owner = member?.id;
   const investment = member?.fundType === "INVESTMENT";
@@ -95,7 +94,7 @@ export default function ReturnsScreen() {
         onRefresh={canView ? () => { void load(); } : undefined}
         ListHeaderComponent={
           <View style={styles.header}>
-            <MemberHeader onOpenProfile={() => router.push("/profile")} />
+            <MemberHeader />
             <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.pageTitle}>মুনাফা</Text>
             {canView ? (
               <View style={styles.summary}>

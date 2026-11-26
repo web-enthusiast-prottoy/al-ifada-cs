@@ -8,10 +8,8 @@ import {
   Save,
   ShieldCheck,
   UserRoundPen,
-  X,
 } from "lucide-react-native";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { FundIcon } from "@/components/fund-icon";
 import { MemberSheet } from "@/components/member-sheet";
 import { AcsAlert, AcsButton, AcsInput, AcsText } from "@/components/ui";
@@ -138,20 +136,12 @@ export default function ProfileScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+    <View style={styles.safe}>
       <View style={styles.headerWrap}>
         <View style={styles.header}>
           <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.headerTitle}>
             আমার প্রোফাইল
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="বন্ধ করুন"
-            onPress={() => router.back()}
-            style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
-          >
-            <X size={20} color={muted} accessible={false} />
-          </Pressable>
         </View>
       </View>
 
@@ -363,7 +353,7 @@ export default function ProfileScreen() {
           />
         </View>
       </MemberSheet>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -431,17 +421,6 @@ const styles = StyleSheet.create({
     lineHeight: 36,
     color: ink,
     paddingRight: 4,
-  },
-  closeBtn: {
-    width: 44,
-    height: 44,
-    flexShrink: 0,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: border,
-    backgroundColor: colors.card,
-    alignItems: "center",
-    justifyContent: "center",
   },
   scroll: {
     width: "100%",

@@ -1,0 +1,114 @@
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+
+export type NotificationFilter = "all" | "notices" | "activity";
+
+type NotificationKind = "notice" | "payment_submitted" | "payment_verified" | "payment_rejected"
+  | "profit" | "qard_submitted" | "qard_approved" | "qard_rejected";
+
+interface FeedRow {
+  id: string;
+  kind: NotificationKind;
+  happenedAt: Date;
+  title: string;
+  body: string;
+  amount: number | null;
+  month: string | null;
+  unread: boolean;
+}
+
+const pageSize = 30;
+const taka = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 });
+const monthName = new Intl.DateTimeFormat("bn-BD", { month: "long", year: "numeric", timeZone: "Asia/Dhaka" });
+
+function memberFeed(memberId: string) {
+  return Prisma.sql`
+    WITH decisions AS (
+      SELECT id, status, "submittedAt", "verifiedAt", "updatedAt", "rejectionReason", amount, "installmentMonth"
+      FROM "Payment" WHERE "memberId" = ${memberId}
+    ), applications AS (
+      SELECT id, status, "submittedAt", "decidedAt", "decisionReason", "amountPoisha"
+      FROM "QardApplication" WHERE "applicantId" = ${memberId}
+    ), feed AS (
+      SELECT 'notice:' || id AS id, 'notice' AS kind, "publishedAt" AS "happenedAt",
+        title, body, NULL::float AS amount, NULL::text AS month
+      FROM "MemberNotice"
+      UNION ALL
+      SELECT 'payment:submitted:' || id, 'payment_submitted', "submittedAt",
+        'কিস্তির তথ্য জমা হয়েছে', 'কিস্তির তথ্য পাওয়া গেছে।', amount, "installmentMonth"
+      FROM decisions
+      UNION ALL
+      SELECT 'payment:decision:' || id,
+        CASE WHEN status = 'VERIFIED' THEN 'payment_verified' ELSE 'payment_rejected' END,
+        COALESCE("verifiedAt", "updatedAt"),
+        CASE WHEN status = 'VERIFIED' THEN 'কিস্তি যাচাই সম্পন্ন' ELSE 'কিস্তি গ্রহণ করা হয়নি' END,
+        COALESCE("rejectionReason", 'কিস্তি জমা হয়েছে।'), amount, "installmentMonth"
+      FROM decisions WHERE status IN ('VERIFIED', 'REJECTED')
+      UNION ALL
+      SELECT 'profit:' || id, 'profit', "creditedAt",
+        'মুনাফা যোগ হয়েছে', 'আপনার হিসাবে যোগ হয়েছে।', "profitAmount", NULL
+      FROM "MemberProfitCredit" WHERE "memberId" = ${memberId}
+      UNION ALL
+      SELECT 'qard:submitted:' || id, 'qard_submitted', "submittedAt",
+        'কর্জ আবেদন জমা হয়েছে', 'আপনার আবেদনটি পাওয়া গেছে।', "amountPoisha" / 100.0, NULL
+      FROM applications
+      UNION ALL
+      SELECT 'qard:decision:' || id,
+        CASE WHEN status = 'APPROVED' THEN 'qard_approved' ELSE 'qard_rejected' END,
+        "decidedAt",
+        CASE WHEN status = 'APPROVED' THEN 'কর্জ আবেদন অনুমোদিত' ELSE 'কর্জ আবেদন অনুমোদিত হয়নি' END,
+        COALESCE("decisionReason", 'আপনার কর্জ আবেদন অনুমোদিত হয়েছে।'),
+        "amountPoisha" / 100.0, NULL
+      FROM applications WHERE status IN ('APPROVED', 'REJECTED') AND "decidedAt" IS NOT NULL
+    )`;
+}
+
+function readJoin(memberId: string) {
+  return Prisma.sql`LEFT JOIN "MemberNotificationRead" r ON r."memberId" = ${memberId} AND r."notificationId" = f.id`;
+}
+
+export async function countUnread(memberId: string) {
+  const [row] = await prisma.$queryRaw<{ count: number }[]>`
+    ${memberFeed(memberId)}
+    SELECT COUNT(*)::int AS count FROM feed f ${readJoin(memberId)} WHERE r."memberId" IS NULL
+  `;
+  return row.count;
+}
+
+export async function listNotifications(memberId: string, filter: NotificationFilter, before?: { date: Date; id: string }) {
+  const category = filter === "notices" ? Prisma.sql`AND kind = 'notice'`
+    : filter === "activity" ? Prisma.sql`AND kind <> 'notice'` : Prisma.empty;
+  const cursor = before ? Prisma.sql`AND ("happenedAt", f.id) < ((${before.date.toISOString()}::timestamptz AT TIME ZONE 'UTC'), ${before.id})` : Prisma.empty;
+
+  const rows = await prisma.$queryRaw<FeedRow[]>`
+    ${memberFeed(memberId)}
+    SELECT f.*, r."memberId" IS NULL AS unread
+    FROM feed f ${readJoin(memberId)}
+    WHERE TRUE ${category} ${cursor}
+    ORDER BY "happenedAt" DESC, f.id DESC LIMIT ${pageSize + 1}
+  `;
+
+  const last = rows[pageSize - 1];
+  return {
+    next: rows.length > pageSize ? { date: last.happenedAt, id: last.id } : null,
+    items: rows.slice(0, pageSize).map(({ amount, month, body, ...row }) => {
+      const date = month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? monthName.format(new Date(month + "-15")) : null;
+      const value = amount === null ? null : `৳${taka.format(amount)}`;
+      return {
+        ...row,
+        body: row.kind === "profit" ? `${value} ${body}` : body,
+        detail: [date, row.kind === "profit" ? null : value].filter(Boolean).join(" · "),
+      };
+    }),
+  };
+}
+
+export async function markNotificationsRead(memberId: string, target: { id: string } | { through: Date }) {
+  const scope = "id" in target ? Prisma.sql`id = ${target.id}` : Prisma.sql`"happenedAt" <= (${target.through.toISOString()}::timestamptz AT TIME ZONE 'UTC')`;
+  await prisma.$executeRaw`
+    ${memberFeed(memberId)}
+    INSERT INTO "MemberNotificationRead" ("memberId", "notificationId")
+    SELECT ${memberId}, id FROM feed WHERE ${scope}
+    ON CONFLICT ("memberId", "notificationId") DO NOTHING
+  `;
+}

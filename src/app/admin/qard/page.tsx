@@ -55,7 +55,7 @@ export default async function AdminQardPage({ searchParams }: { searchParams: Pr
         take: pageSize,
         select: {
           id: true, submittedAt: true, amountPoisha: true, repaymentMonths: true, reason: true,
-          note: true, guarantorName: true, guarantorPhone: true,
+          status: true, decisionReason: true, note: true, guarantorName: true, guarantorPhone: true,
           applicant: { select: { fullName: true, memberId: true } },
         },
       });

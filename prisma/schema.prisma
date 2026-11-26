@@ -28,6 +28,7 @@ model User {
   joinedDate          DateTime      @default(now())
   status              String        @default("ACTIVE") // "PENDING" | "ACTIVE" | "SUSPENDED" | "WITHDRAWN"
 
+  notificationReads   MemberNotificationRead[]
   payments            Payment[]     @relation("MemberPayments")
   passbookEntries     PassbookEntry[]
   profitCredits       MemberProfitCredit[]
@@ -62,6 +63,7 @@ model Payment {
   updatedAt           DateTime      @updatedAt
 
   @@unique([memberId, paymentMethod, transactionId])
+  @@index([memberId, submittedAt])
 }
 
 model PassbookEntry {
@@ -118,6 +120,8 @@ model MemberProfitCredit {
   shareCount          Int
   profitAmount        Float
   creditedAt          DateTime      @default(now())
+
+  @@index([memberId, creditedAt])
 }
 
 
@@ -134,8 +138,13 @@ model QardApplication {
   guarantorPhone      String
   submittedAt         DateTime @default(now())
 
+  status              String   @default("PENDING")
+  decidedAt           DateTime?
+  decisionReason      String?
+
   @@unique([applicantId, submissionId])
   @@index([submittedAt])
+  @@index([applicantId, submittedAt])
 }
 
 model PortalSettings {
@@ -155,4 +164,21 @@ model PortalSettings {
   qardRepaymentMonths String
   qardReasons         String
   qardOfficeDocuments String
+}
+
+model MemberNotice {
+  id          String   @id @default(uuid())
+  title       String
+  body        String
+  publishedAt DateTime @default(now())
+
+  @@index([publishedAt])
+}
+
+model MemberNotificationRead {
+  memberId       String
+  member         User   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  notificationId String
+
+  @@id([memberId, notificationId])
 }

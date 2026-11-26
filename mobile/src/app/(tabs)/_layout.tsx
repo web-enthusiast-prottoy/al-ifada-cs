@@ -1,5 +1,5 @@
 import { Redirect, Tabs } from "expo-router";
-import { BookOpen, House, ShieldCheck, Wallet, type LucideIcon } from "lucide-react-native";
+import { BookOpen, House, UserRound, Wallet, type LucideIcon } from "lucide-react-native";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { FundIcon } from "@/components/fund-icon";
@@ -27,7 +27,7 @@ function tabIcon(Icon: LucideIcon) {
 const homeIcon = tabIcon(House);
 const passbookIcon = tabIcon(BookOpen);
 const paymentIcon = tabIcon(Wallet);
-const qardIcon = tabIcon(ShieldCheck);
+const profileIcon = tabIcon(UserRound);
 
 function ReturnsIcon({ focused }: TabIconProps) {
   return (
@@ -59,6 +59,7 @@ export default function TabsLayout() {
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
       <Tabs
+        backBehavior="history"
         screenOptions={{
           headerShown: false,
           tabBarActiveTintColor: activeTint,
@@ -77,11 +78,11 @@ export default function TabsLayout() {
           href: investment ? "/(tabs)/returns" : null,
           tabBarIcon: ReturnsIcon,
         }} />
-        <Tabs.Screen name="qard" options={{
-          title: "কর্জ",
-          href: member.fundType === "SAVINGS" ? "/(tabs)/qard" : null,
-          tabBarIcon: qardIcon,
-        }} />
+        <Tabs.Screen name="profile" options={{ title: "প্রোফাইল", tabBarIcon: profileIcon }} />
+        <Tabs.Screen name="notifications" options={{ tabBarButton: () => null, tabBarItemStyle: { display: "none" } }} />
+        <Tabs.Protected guard={false}>
+          <Tabs.Screen name="qard" />
+        </Tabs.Protected>
       </Tabs>
     </SafeAreaView>
   );

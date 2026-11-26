@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { ArrowDownLeft, ArrowUpRight, BookOpen, CheckCircle2, ChevronRight, Printer, Share2 } from "lucide-react-native";
 import {
   ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, View,
@@ -34,7 +34,6 @@ const filters = [
 type Filter = typeof filters[number]["id"];
 
 export default function PassbookScreen() {
-  const router = useRouter();
   const { member } = useAuth();
   const memberId = member?.memberId;
   const restricted = Boolean(member && member.status !== "ACTIVE" && member.status !== "PENDING");
@@ -126,7 +125,7 @@ export default function PassbookScreen() {
         onRefresh={restricted ? undefined : () => { void load(); }}
         ListHeaderComponent={
           <View style={styles.pageHeader}>
-            <MemberHeader onOpenProfile={() => router.push("/profile")} />
+            <MemberHeader />
             <View style={styles.titleRow}>
               <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.pageTitle}>পাসবই</Text>
               <Pressable

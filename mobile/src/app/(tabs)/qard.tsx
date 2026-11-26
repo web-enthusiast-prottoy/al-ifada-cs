@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "expo-router";
 import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react-native";
 import {
   ActivityIndicator,
@@ -28,7 +27,6 @@ function generateUuidV4(): string {
 }
 
 export default function QardScreen() {
-  const router = useRouter();
   const { member, metrics } = useAuth();
   const [qardData, setQardData] = useState<QardResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -163,7 +161,7 @@ export default function QardScreen() {
     return (
       <View style={styles.screen}>
         <View style={styles.scroll}>
-          <MemberHeader onOpenProfile={() => router.push("/profile")} />
+          <MemberHeader />
           <View style={styles.centered}>
             <ActivityIndicator size="large" color={colors.emerald800} />
           </View>
@@ -187,7 +185,7 @@ export default function QardScreen() {
         />
       }
     >
-      <MemberHeader onOpenProfile={() => router.push("/profile")} />
+      <MemberHeader />
       {error ? <AcsAlert message={error} tone="danger" /> : null}
 
       <AcsCard style={styles.card}>

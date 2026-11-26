@@ -257,7 +257,7 @@ export default function PaymentsScreen() {
         onRefresh={canView ? () => { void Promise.allSettled([load(), refreshDashboard()]); } : undefined}
         ListHeaderComponent={
           <View style={styles.pageHeader}>
-            <MemberHeader onOpenProfile={() => router.push("/profile")} />
+            <MemberHeader />
             <Text accessibilityRole="header" textBreakStrategy="simple" style={styles.pageTitle}>কিস্তি</Text>
             {canView ? (
               <View style={styles.summary}>
@@ -276,7 +276,7 @@ export default function PaymentsScreen() {
                 </View>
                 {active ? <KistiAction label="কিস্তি জমা দিন" variant="inverse" disabled={!data}
                   onPress={() => startPayment(currentMonth)} /> :
-                  <KistiAction label="যাচাই করুন" variant="inverse" onPress={() => router.push("/profile")} />}
+                  <KistiAction label="যাচাই করুন" variant="inverse" onPress={() => router.navigate("/(tabs)/profile")} />}
               </View>
             ) : <AcsAlert message="কিস্তির তথ্য দেখতে সক্রিয় সদস্য অ্যাক্সেস প্রয়োজন।" />}
             {member.status === "PENDING" ? <AcsAlert tone="warning" message="কিস্তি জমা দিতে এনআইডি যাচাই প্রয়োজন।" /> : null}
