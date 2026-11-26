@@ -1,17 +1,8 @@
-import { useEffect, useState } from "react";
-import { Link, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useFocusEffect, useRouter } from "expo-router";
+import { Check, Lock, Smartphone, X } from "lucide-react-native";
 import {
-  Check,
-  Eye,
-  EyeOff,
-  HelpCircle,
-  Lock,
-  Phone,
-  ShieldCheck,
-  X,
-} from "lucide-react-native";
-import {
-  Image,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -20,41 +11,58 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
+import Animated, { useReducedMotion } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AcsAlert, AcsButton, AcsCard, AcsInput, AcsText } from "@/components/ui";
+import {
+  AuthButton,
+  AuthInput,
+  AuthMark,
+  AuthPasswordInput,
+  authColors,
+  authEnter,
+  authStyles,
+} from "@/components/auth-ui";
+import { AcsAlert } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { getSavedPhone, setSavedPhone } from "@/lib/api";
 import { banglaDigitsToAscii } from "@/lib/format";
-import { colors, fonts, radius, spacing, typography } from "@/theme/tokens";
+import { colors, fonts } from "@/theme/tokens";
 
 export default function LoginScreen() {
   const router = useRouter();
   const { login, token, member } = useAuth();
+  const { height } = useWindowDimensions();
+  const reducedMotion = useReducedMotion();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [rememberPhone, setRememberPhone] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const phoneEdited = useRef(false);
+  const rememberEdited = useRef(false);
+  const submitting = useRef(false);
 
-  useEffect(() => {
-    if (token && member) {
+  useFocusEffect(useCallback(() => {
+    if (!loading && token && member) {
       router.replace("/(tabs)/overview");
     }
-  }, [member, router, token]);
+  }, [loading, member, router, token]));
 
   useEffect(() => {
+    let active = true;
     void getSavedPhone().then((saved) => {
-      if (saved) {
-        setPhone(saved);
-        setRememberPhone(true);
-      }
-    });
+      if (!active || !saved) return;
+      if (!phoneEdited.current) setPhone(saved);
+      if (!rememberEdited.current) setRememberPhone(true);
+    }).catch(() => undefined);
+    return () => { active = false; };
   }, []);
 
   async function handleLogin() {
+    if (submitting.current) return;
     setError(null);
     const cleanPhone = banglaDigitsToAscii(phone.trim());
     if (!cleanPhone) {
@@ -66,11 +74,12 @@ export default function LoginScreen() {
       return;
     }
 
+    submitting.current = true;
     setLoading(true);
+    Keyboard.dismiss();
     try {
       await login(cleanPhone, password);
-      await setSavedPhone(rememberPhone ? cleanPhone : null);
-      router.replace("/(tabs)/overview");
+      await setSavedPhone(rememberPhone ? cleanPhone : null).catch(() => undefined);
     } catch (err) {
       setError(
         err instanceof Error
@@ -78,293 +87,186 @@ export default function LoginScreen() {
           : "সার্ভারের সাথে সংযোগ করা যাচ্ছে না। একটু পর আবার চেষ্টা করুন।",
       );
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={authStyles.mask}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.flex}
+        style={authStyles.mask}
       >
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <View style={styles.headerBanner}>
-            <Image
-              source={require("@/assets/brand/acs_emblem.png")}
-              style={styles.logo}
-              resizeMode="contain"
-            />
-            <Text style={styles.orgTitle}>আল - ইফাদা কো-অপারেটিভ সেভিংস</Text>
-            <Text style={styles.motto}>সঞ্চয় • সহযোগিতা • সমৃদ্ধি</Text>
-          </View>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={[
+            authStyles.content,
+            styles.scroll,
+            height < 740 && styles.shortScreen,
+          ]}
+        >
+          <Animated.View entering={authEnter}>
+            <View style={styles.brand}>
+              <AuthMark large />
+              <View style={styles.brandCopy}>
+                <Text style={styles.brandName}>আল-ইফাদা</Text>
+                <Text style={authStyles.muted}>কো-অপারেটিভ সেভিংস</Text>
+              </View>
+            </View>
 
-          <AcsCard style={styles.card}>
-            <Text style={styles.formTitle}>সদস্য পোর্টালে লগইন</Text>
-            <Text style={styles.formSubtitle}>
-              আপনার নিবন্ধিত মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে প্রবেশ করুন
-            </Text>
+            <View style={styles.intro}>
+              <Text accessibilityRole="header" style={[authStyles.heading, styles.title]}>
+                সদস্য লগইন
+              </Text>
+              <Text style={authStyles.muted}>নিবন্ধিত মোবাইল নম্বর ও পাসওয়ার্ড দিন।</Text>
+            </View>
 
-            {error ? <AcsAlert message={error} tone="danger" /> : null}
+            <View style={styles.form}>
+              {error ? (
+                <View accessibilityRole="alert" accessibilityLiveRegion="polite">
+                  <AcsAlert message={error} />
+                </View>
+              ) : null}
+              <AuthInput
+                label="মোবাইল নম্বর"
+                value={phone}
+                onChangeText={(value) => {
+                  phoneEdited.current = true;
+                  setPhone(value);
+                }}
+                placeholder="১১ সংখ্যার নম্বর লিখুন"
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                leading={<Smartphone size={18} color={authColors.icon} />}
+              />
+              <AuthPasswordInput
+                label="পাসওয়ার্ড"
+                value={password}
+                onChangeText={setPassword}
+                placeholder="পাসওয়ার্ড লিখুন"
+                autoComplete="current-password"
+                returnKeyType="go"
+                onSubmitEditing={() => void handleLogin()}
+                leading={<Lock size={18} color={authColors.icon} />}
+              />
+            </View>
 
-            <AcsInput
-              label="মোবাইল নম্বর"
-              value={phone}
-              onChangeText={setPhone}
-              placeholder="01811111111"
-              keyboardType="phone-pad"
-              autoComplete="tel"
-              rightElement={<Phone size={18} color={colors.muted} />}
-            />
-
-            <AcsInput
-              label="পাসওয়ার্ড"
-              value={password}
-              onChangeText={setPassword}
-              placeholder="••••••••"
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
-              rightElement={
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
-                  onPress={() => setShowPassword((prev) => !prev)}
-                  style={styles.iconTouch}
-                >
-                  {showPassword ? (
-                    <EyeOff size={18} color={colors.muted} />
-                  ) : (
-                    <Eye size={18} color={colors.muted} />
-                  )}
-                </Pressable>
-              }
-            />
-
-            <View style={styles.rowBetween}>
+            <View style={styles.options}>
               <Pressable
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: rememberPhone }}
-                onPress={() => setRememberPhone((prev) => !prev)}
-                style={styles.rememberRow}
+                onPress={() => {
+                  rememberEdited.current = true;
+                  setRememberPhone((current) => !current);
+                }}
+                style={({ pressed }) => [styles.option, pressed && authStyles.pressed]}
               >
-                <View style={[styles.checkbox, rememberPhone && styles.checkboxChecked]}>
-                  {rememberPhone ? <Check size={14} color="#FFFFFF" strokeWidth={3} /> : null}
+                <View style={[styles.checkbox, rememberPhone && styles.checked]}>
+                  {rememberPhone ? <Check size={13} color={colors.card} /> : null}
                 </View>
-                <Text style={styles.rememberText}>নম্বর মনে রাখুন</Text>
+                <Text style={[authStyles.muted, styles.optionText]}>নম্বর মনে রাখুন</Text>
               </Pressable>
-
               <Pressable
                 accessibilityRole="button"
-                onPress={() => setHelpOpen(true)}
-                style={styles.helpBtn}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setHelpOpen(true);
+                }}
+                style={({ pressed }) => [styles.linkTouch, pressed && authStyles.pressed]}
               >
-                <HelpCircle size={17} color={colors.emerald800} />
-                <Text style={styles.helpBtnText}>লগইন সহায়তা</Text>
+                <Text style={authStyles.link}>লগইন সহায়তা</Text>
               </Pressable>
             </View>
 
-            <AcsButton
-              title="লগইন করুন"
-              onPress={() => void handleLogin()}
-              loading={loading}
-              icon={<Lock size={17} color="#FFFFFF" />}
-            />
+            <AuthButton title="লগইন করুন" loading={loading} onPress={() => void handleLogin()} />
 
-            <View style={styles.divider} />
-
-            <Text style={styles.applyPrompt}>এখনও সদস্য হননি?</Text>
-            <Link href="/(auth)/apply" asChild>
-              <AcsButton title="নতুন সদস্যপদের আবেদন করুন" onPress={() => {}} variant="outline" />
-            </Link>
-          </AcsCard>
-
-          <View style={styles.trustNote}>
-            <ShieldCheck size={16} color={colors.emerald800} />
-            <Text style={styles.trustText}>
-              ১০০% শরীয়াহসম্মত • সুদমুক্ত কো-অপারেটিভ সেভিংস
-            </Text>
-          </View>
+            <View style={styles.apply}>
+              <Text style={authStyles.muted}>এখনও সদস্য হননি?</Text>
+              <Link href="/(auth)/apply" asChild>
+                <Pressable
+                  accessibilityRole="link"
+                  style={({ pressed }) => [styles.linkTouch, pressed && authStyles.pressed]}
+                >
+                  <Text style={authStyles.link}>সদস্যপদের আবেদন</Text>
+                </Pressable>
+              </Link>
+            </View>
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <Modal visible={helpOpen} transparent animationType="fade" onRequestClose={() => setHelpOpen(false)}>
-        <View style={styles.modalBackdrop}>
-          <AcsCard style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>লগইন সহায়তা</Text>
+      <Modal
+        transparent
+        visible={helpOpen}
+        animationType={reducedMotion ? "none" : "fade"}
+        onRequestClose={() => setHelpOpen(false)}
+      >
+        <SafeAreaView style={styles.backdrop}>
+          <View accessibilityViewIsModal style={styles.helpCard}>
+            <View style={styles.helpHeader}>
+              <Text accessibilityRole="header" style={[authStyles.heading, styles.helpTitle]}>
+                লগইন সহায়তা
+              </Text>
               <Pressable
-                accessibilityRole="button"
                 accessibilityLabel="বন্ধ করুন"
+                accessibilityRole="button"
                 onPress={() => setHelpOpen(false)}
-                style={styles.closeBtn}
+                style={({ pressed }) => [styles.close, pressed && authStyles.pressed]}
               >
-                <X size={20} color={colors.body} />
+                <X size={20} color={authColors.ink} />
               </Pressable>
             </View>
-            <AcsText style={styles.modalBody}>
-              ১. সদস্যপদের আবেদনের সময় ব্যবহৃত ১১ ডিজিটের মোবাইল নম্বর ও পাসওয়ার্ড ব্যবহার করুন।{"\n\n"}
-              ২. পাসওয়ার্ড ভুলে গেলে বা অ্যাকাউন্ট সংক্রান্ত সহায়তার জন্য আল-ইফাদা সমবায় কার্যালয়ের সাথে যোগাযোগ করুন।
-            </AcsText>
-            <AcsButton title="বুঝেছি" onPress={() => setHelpOpen(false)} />
-          </AcsCard>
-        </View>
+            <Text style={authStyles.body}>
+              সদস্যপদের আবেদনের সময় ব্যবহৃত ১১ সংখ্যার মোবাইল নম্বর ও পাসওয়ার্ড ব্যবহার করুন।
+            </Text>
+            <Text style={authStyles.body}>
+              পাসওয়ার্ড ভুলে গেলে বা অ্যাকাউন্টের সহায়তার জন্য আল-ইফাদা সমবায় কার্যালয়ে যোগাযোগ করুন।
+            </Text>
+            <AuthButton title="বুঝেছি" onPress={() => setHelpOpen(false)}
+              icon={<Check size={19} color={colors.card} />} />
+          </View>
+        </SafeAreaView>
       </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.paper },
-  flex: { flex: 1 },
-  scroll: { padding: spacing.lg, paddingBottom: 36 },
-  headerBanner: {
-    backgroundColor: colors.emerald950,
-    borderRadius: radius.lg,
-    padding: spacing.xl,
-    alignItems: "center",
-    marginBottom: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.emerald900,
+  scroll: { paddingTop: 62, paddingBottom: 28 },
+  shortScreen: { paddingTop: 30 },
+  brand: { flexDirection: "row", alignItems: "center", gap: 11 },
+  brandCopy: { flex: 1 },
+  brandName: { color: authColors.ink, fontFamily: fonts.heading, fontSize: 20, lineHeight: 25 },
+  intro: { marginTop: 46, marginBottom: 27, gap: 4 },
+  title: { fontSize: 44, lineHeight: 55 },
+  form: { gap: 16 },
+  options: {
+    minHeight: 50, flexDirection: "row", flexWrap: "wrap", columnGap: 12,
+    alignItems: "center", justifyContent: "space-between", marginTop: 4, marginBottom: 4,
   },
-  logo: {
-    width: 84,
-    height: 84,
-    marginBottom: 12,
-  },
-  orgTitle: {
-    fontFamily: fonts.heading,
-    ...typography.xxl,
-    color: "#FFFFFF",
-    textAlign: "center",
-  },
-  motto: {
-    fontFamily: fonts.body,
-    ...typography.sm,
-    color: colors.gold400,
-    marginTop: 4,
-  },
-  card: { marginBottom: spacing.lg },
-  formTitle: {
-    fontFamily: fonts.heading,
-    ...typography.xl,
-    color: colors.emerald950,
-    marginBottom: 4,
-  },
-  formSubtitle: {
-    fontFamily: fonts.body,
-    ...typography.base,
-    color: colors.muted,
-    marginBottom: spacing.lg,
-  },
-  iconTouch: {
-    minWidth: 38,
-    minHeight: 38,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  rowBetween: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: spacing.lg,
-    columnGap: 12,
-    rowGap: 4,
-  },
-  rememberRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: 44,
-    gap: 8,
-    flexShrink: 1,
-    paddingRight: 4,
-  },
+  option: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, maxWidth: "100%" },
+  optionText: { flexShrink: 1 },
+  linkTouch: { minHeight: 44, justifyContent: "center" },
   checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    borderColor: colors.emerald800,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.card,
+    width: 18, height: 18, borderRadius: 4, borderWidth: 1, borderColor: authColors.icon,
+    backgroundColor: colors.card, alignItems: "center", justifyContent: "center",
   },
-  checkboxChecked: {
-    backgroundColor: colors.emerald800,
+  checked: { backgroundColor: authColors.primary, borderColor: authColors.primary },
+  apply: {
+    marginTop: 24, paddingTop: 6, borderTopWidth: 1, borderTopColor: authColors.border,
+    alignItems: "center", justifyContent: "center", flexDirection: "row", flexWrap: "wrap", columnGap: 8,
   },
-  rememberText: {
-    fontFamily: fonts.body,
-    ...typography.base,
-    color: colors.body,
-    paddingRight: 2,
+  backdrop: {
+    flex: 1, justifyContent: "center", alignItems: "center", padding: 24,
+    backgroundColor: "rgba(17, 41, 30, 0.35)",
   },
-  helpBtn: {
-    minHeight: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 6,
-    flexShrink: 0,
+  helpCard: {
+    width: "100%", maxWidth: 420, borderRadius: 16, borderWidth: 1,
+    borderColor: authColors.border, backgroundColor: colors.paper, padding: 20, gap: 10,
   },
-  helpBtnText: {
-    fontFamily: fonts.body,
-    ...typography.base,
-    color: colors.emerald800,
-    fontWeight: "600",
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginVertical: spacing.lg,
-  },
-  applyPrompt: {
-    fontFamily: fonts.body,
-    ...typography.base,
-    color: colors.muted,
-    textAlign: "center",
-    marginBottom: spacing.sm,
-  },
-  trustNote: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-  },
-  trustText: {
-    fontFamily: fonts.body,
-    ...typography.sm,
-    color: colors.emerald800,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(9, 30, 19, 0.55)",
-    justifyContent: "center",
-    padding: spacing.lg,
-  },
-  modalCard: {
-    padding: spacing.xl,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: spacing.md,
-  },
-  modalTitle: {
-    fontFamily: fonts.heading,
-    ...typography.xl,
-    color: colors.emerald950,
-  },
-  closeBtn: {
-    minWidth: 44,
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalBody: {
-    fontFamily: fonts.body,
-    ...typography.base,
-    color: colors.body,
-    marginBottom: spacing.lg,
-  },
+  helpHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  helpTitle: { fontSize: 25, lineHeight: 34, flex: 1 },
+  close: { width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
 });
