@@ -1,40 +1,56 @@
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import {
-  AlertCircle,
-  ArrowRight,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Coins,
-  IdCard,
-  Layers,
-  ShieldCheck,
-  TrendingUp,
-  Wallet,
+  ArrowRight, ArrowUpRight, Check, ChevronRight, Clock, IdCard, Lock, ShieldCheck, X,
 } from "lucide-react-native";
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import { AcsAlert, AcsBadge, AcsButton, AcsCard } from "@/components/ui";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { FundIcon, fundNames } from "@/components/fund-icon";
+import { MemberHeader } from "@/components/member-header";
+import { AcsAlert, AcsText } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
-import {
-  currentDhakaDay,
-  formatBDT,
-  formatMonthLabel,
-  fundTypeLabel,
-  memberStatusLabel,
-  toBengaliNumerals,
-} from "@/lib/format";
-import { colors, fonts, radius, spacing } from "@/theme/tokens";
+import { formatBDT, formatDate, formatMonthLabel, memberStatusLabel, toBengaliNumerals } from "@/lib/format";
+import type { MonthStatus } from "@/lib/types";
+import { colors, fonts } from "@/theme/tokens";
+
+const forest = "#0E402A";
+const ink = "#11291E";
+const muted = "#53635A";
+const mutedOnForest = "#C6DFCE";
+const border = "#DBE2DB";
+const mint = "#EDF5EF";
+const amber = "#FCF6E6";
+const amberBorder = "#EBDFBF";
+const green = colors.emerald800;
+const money = { minimumFractionDigits: 0, maximumFractionDigits: 2 };
+
+const statuses = {
+  PAID: { label: "পরিশোধিত", foreground: green, background: mint },
+  PARTIAL: { label: "আংশিক পরিশোধিত", foreground: colors.gold800, background: amber },
+  PENDING: { label: "যাচাই চলছে", foreground: colors.gold800, background: amber },
+  REJECTED: { label: "বাতিল হয়েছে", foreground: colors.dangerText, background: colors.dangerBg },
+  DUE: { label: "বকেয়া", foreground: colors.gold800, background: amber },
+} satisfies Record<MonthStatus, { label: string; foreground: string; background: string }>;
+
+function amount(value: number | undefined) {
+  if (value === undefined) return "—";
+  const formatted = Number.isInteger(value) ? formatBDT(value) :
+    `৳${toBengaliNumerals(new Intl.NumberFormat("en-IN", money).format(value))}`;
+  return formatted;
+}
 
 export default function OverviewScreen() {
   const router = useRouter();
   const { member, metrics, accessRestricted, refreshDashboard } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState(false);
 
   async function onRefresh() {
     setRefreshing(true);
+    setRefreshError(false);
     try {
       await refreshDashboard();
+    } catch {
+      setRefreshError(true);
     } finally {
       setRefreshing(false);
     }
@@ -42,384 +58,271 @@ export default function OverviewScreen() {
 
   if (!member) return null;
 
-  if (accessRestricted && accessRestricted !== "ACTIVE" && accessRestricted !== "PENDING") {
-    return (
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
-      >
-        <AcsCard>
-          <AcsAlert
-            tone="danger"
-            message={`আপনার অ্যাকাউন্টের বর্তমান অবস্থা: ${memberStatusLabel(accessRestricted)}। বিস্তারিত জানতে সমবায় কার্যালয়ে যোগাযোগ করুন।`}
-          />
-          <AcsButton title="প্রোফাইল দেখুন" onPress={() => router.push("/profile")} variant="outline" />
-        </AcsCard>
-      </ScrollView>
-    );
+  const pending = member.status === "PENDING";
+  const investment = member.fundType === "INVESTMENT";
+  const restricted = accessRestricted && accessRestricted !== "ACTIVE" && accessRestricted !== "PENDING";
+  const installment = metrics?.currentMonthStatus;
+  const payment = metrics?.currentMonthPayment;
+  const status = installment ? statuses[installment] : null;
+  const paid = installment === "PAID";
+  const reviewing = installment === "PENDING";
+  const paymentActivity = installment === "PENDING" ? "যাচাই চলছে" :
+    installment === "REJECTED" ? "বাতিল হয়েছে" : "যাচাই সম্পন্ন";
+  const activityColor = reviewing ? colors.gold800 :
+    installment === "REJECTED" ? colors.dangerText : green;
+  const ActivityIcon = reviewing ? Clock : installment === "REJECTED" ? X : Check;
+  const qard = metrics?.qardStatus;
+
+  function openPayments(receiptId?: string) {
+    router.navigate({
+      pathname: "/(tabs)/payments",
+      params: receiptId ? { receiptId } : undefined,
+    });
   }
 
-  const dhakaDay = currentDhakaDay();
-  const inCollectionWindow = dhakaDay >= 1 && dhakaDay <= 10;
-  const monthStatus = metrics?.currentMonthStatus ?? "DUE";
-  const statusMap = {
-    PAID: { label: "পরিশোধিত", tone: "emerald" as const, Icon: CheckCircle2 },
-    PARTIAL: { label: "আংশিক পরিশোধিত", tone: "warning" as const, Icon: Clock },
-    PENDING: { label: "যাচাই অপেক্ষমাণ", tone: "gold" as const, Icon: Clock },
-    REJECTED: { label: "বাতিলকৃত", tone: "danger" as const, Icon: AlertCircle },
-    DUE: { label: "বকেয়া", tone: "warning" as const, Icon: AlertCircle },
-  }[monthStatus];
+  function openInstallment() {
+    if (pending || !metrics || (paid && !payment)) {
+      openPayments();
+    } else if (paid || reviewing) {
+      openPayments(payment?.id);
+    } else {
+      router.navigate({
+        pathname: "/(tabs)/payments",
+        params: { installmentMonth: metrics.currentYearMonth },
+      });
+    }
+  }
 
   return (
     <ScrollView
+      style={styles.screen}
       contentContainerStyle={styles.scroll}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={() => void onRefresh()}
-          tintColor={colors.emerald800}
-        />
-      }
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={green} />}
     >
-      {member.status === "PENDING" ? (
-        <AcsCard style={styles.pendingBanner}>
-          <View style={styles.rowStart}>
-            <View style={styles.pendingIcon}>
-              <IdCard size={20} color={colors.warningText} />
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.pendingTitle}>জাতীয় পরিচয়পত্র যাচাই বাকি</Text>
-              <Text style={styles.pendingBody}>
-                আপনার অ্যাকাউন্ট তৈরি হয়েছে। কিস্তি জমা ও ঋণের আবেদন করতে NID যাচাই সম্পন্ন করতে হবে।
-              </Text>
-            </View>
-          </View>
-          <AcsButton
-            title="যাচাইয়ের তথ্য দেখুন"
-            onPress={() => router.push("/profile")}
-            variant="outline"
-            icon={<ArrowRight size={16} color={colors.emerald800} />}
-            style={styles.mtMd}
-          />
-        </AcsCard>
-      ) : null}
-
-      <AcsCard style={styles.heroCard}>
-        <View style={styles.rowBetween}>
-          <View style={styles.flex}>
-            <Text style={styles.welcomeLabel}>আসসালামু আলাইকুম,</Text>
-            <Text style={styles.memberName}>{member.fullName}</Text>
-          </View>
-          <AcsBadge
-            label={memberStatusLabel(member.status)}
-            tone={member.status === "ACTIVE" ? "emerald" : "warning"}
-          />
-        </View>
-        <Text style={styles.fundMeta}>{fundTypeLabel(member.fundType)}</Text>
-
-        <View style={styles.heroDivider} />
-
-        <Text style={styles.balanceLabel}>মোট সঞ্চিত স্থিতি</Text>
-        <Text style={styles.balanceAmount}>
-          {formatBDT(metrics?.totalAccumulatedSavings ?? 0)}
-        </Text>
-
-        <View style={styles.statGrid}>
-          <View style={styles.statPill}>
-            <Layers size={16} color={colors.gold400} />
-            <Text style={styles.statPillText}>
-              {toBengaliNumerals(metrics?.activeShares ?? member.activeShares)} টি শেয়ার
-            </Text>
-          </View>
-          <View style={styles.statPill}>
-            <Coins size={16} color={colors.gold400} />
-            <Text style={styles.statPillText}>
-              মাসিক {formatBDT(metrics?.monthlyCommitment ?? member.monthlyCommitment)}
-            </Text>
-          </View>
-        </View>
-      </AcsCard>
-
-      <AcsCard style={styles.sectionCard}>
-        <View style={styles.rowBetween}>
-          <View style={styles.rowStart}>
-            <Calendar size={18} color={colors.emerald800} />
-            <Text style={styles.cardTitle}>
-              চলতি মাসের কিস্তি ({formatMonthLabel(metrics?.currentYearMonth ?? "")})
-            </Text>
-          </View>
-          <AcsBadge label={statusMap.label} tone={statusMap.tone} />
-        </View>
-
-        <View style={styles.metricsRow}>
-          <View style={styles.metricBox}>
-            <Text style={styles.metricLabel}>পরিশোধিত</Text>
-            <Text style={styles.metricVal}>{formatBDT(metrics?.currentMonthPaidAmount ?? 0)}</Text>
-          </View>
-          <View style={styles.metricBox}>
-            <Text style={styles.metricLabel}>অপেক্ষমাণ</Text>
-            <Text style={styles.metricVal}>
-              {formatBDT(metrics?.currentMonthPendingAmount ?? 0)}
-            </Text>
-          </View>
-          <View style={styles.metricBox}>
-            <Text style={styles.metricLabel}>বকেয়া</Text>
-            <Text style={[styles.metricVal, { color: colors.warningText }]}>
-              {formatBDT(metrics?.currentMonthDueAmount ?? 0)}
-            </Text>
-          </View>
-        </View>
-
-        {metrics?.currentMonthPayment?.rejectionReason ? (
+      <MemberHeader onOpenProfile={() => router.push("/profile")} />
+      {refreshError ? <AcsAlert message="তথ্য হালনাগাদ হয়নি। আবার চেষ্টা করুন।" /> : null}
+      {restricted ? (
+        <View style={styles.group}>
           <AcsAlert
-            tone="danger"
-            message={`বাতিলের কারণ: ${metrics.currentMonthPayment.rejectionReason}`}
+            message={`আপনার অ্যাকাউন্টের বর্তমান অবস্থা: ${memberStatusLabel(accessRestricted)}। বিস্তারিত জানতে সমবায় কার্যালয়ে যোগাযোগ করুন।`}
           />
-        ) : null}
-
-        <View style={styles.windowBox}>
-          <Text style={styles.windowText}>
-            মাসিক কিস্তি সংগ্রহের সময়সীমা: প্রতি মাসের ১–১০ তারিখ{" "}
-            {inCollectionWindow ? "(বর্তমানে চলমান)" : "(সময়সীমা অতিক্রান্ত)"}
-          </Text>
-          <View style={styles.progressTrack}>
-            <View
-              style={[
-                styles.progressFill,
-                { width: `${Math.min(100, Math.round((dhakaDay / 10) * 100))}%` },
-              ]}
-            />
-          </View>
+          <HomeAction title="প্রোফাইল দেখুন" onPress={() => router.push("/profile")} />
         </View>
-
-        <AcsButton
-          title="কিস্তি জমা ও রসিদ দেখুন"
-          onPress={() => router.push("/(tabs)/payments")}
-          icon={<Wallet size={17} color="#FFFFFF" />}
-        />
-      </AcsCard>
-
-      {member.fundType === "INVESTMENT" ? (
-        <AcsCard style={styles.sectionCard}>
-          <View style={styles.rowBetween}>
-            <View style={styles.rowStart}>
-              <TrendingUp size={18} color={colors.emerald800} />
-              <Text style={styles.cardTitle}>হালাল মুনাফার সারসংক্ষেপ</Text>
-            </View>
-            <AcsBadge label="৬০% লভ্যাংশ" tone="gold" />
-          </View>
-          <View style={styles.metricsRow}>
-            <View style={styles.metricBox}>
-              <Text style={styles.metricLabel}>মোট অর্জিত মুনাফা</Text>
-              <Text style={[styles.metricVal, { color: colors.emerald800 }]}>
-                {formatBDT(metrics?.totalProfitEarned ?? 0)}
-              </Text>
-            </View>
-            <View style={styles.metricBox}>
-              <Text style={styles.metricLabel}>মুনাফার হার (ROS)</Text>
-              <Text style={styles.metricVal}>
-                {toBengaliNumerals(metrics?.returnOnSpentPercent ?? "0.0")}%
-              </Text>
-            </View>
-          </View>
-          <AcsButton
-            title="বিস্তারিত মুনাফা বিবরণী"
-            onPress={() => router.push("/(tabs)/returns")}
-            variant="outline"
-          />
-        </AcsCard>
       ) : (
-        <AcsCard style={styles.sectionCard}>
-          <View style={styles.rowBetween}>
-            <View style={styles.rowStart}>
-              <ShieldCheck size={18} color={colors.emerald800} />
-              <Text style={styles.cardTitle}>কর্জে হাসানা (সুদমুক্ত ঋণ)</Text>
-            </View>
-            <AcsBadge
-              label={metrics?.qardStatus.isEligible ? "যোগ্য" : "প্রস্তুতিমূলক"}
-              tone={metrics?.qardStatus.isEligible ? "emerald" : "gold"}
-            />
+        <>
+          <View style={styles.greeting}>
+            <Text style={styles.body}>আসসালামু আলাইকুম,</Text>
+            <AcsText style={styles.name} accessibilityRole="header" englishWeight="bold">
+              {member.fullName}
+            </AcsText>
           </View>
-          <Text style={styles.qardDesc}>
-            সদস্যপদের মেয়াদ:{" "}
-            {toBengaliNumerals(metrics?.qardStatus.monthsActive ?? 0)} /{" "}
-            {toBengaliNumerals(metrics?.qardStatus.monthsRequired ?? 12)} মাস • সম্ভাব্য সীমা:{" "}
-            {formatBDT(metrics?.qardStatus.maxBorrowingLimit ?? 0)}
-          </Text>
-          <AcsButton
-            title="কর্জ আবেদন দেখুন"
-            onPress={() => router.push("/(tabs)/qard")}
-            variant="outline"
-          />
-        </AcsCard>
+
+          {pending ? (
+            <View style={styles.verification}>
+              <View style={styles.infoRow}>
+                <View style={styles.verificationIcon}>
+                  <IdCard size={19} color={colors.gold800} />
+                </View>
+                <View style={styles.copy}>
+                  <Text style={styles.itemTitle}>পরিচয় যাচাই বাকি</Text>
+                  <Text style={styles.body}>
+                    {investment ? "কিস্তি জমা দিতে এনআইডি যাচাই প্রয়োজন।" : "কিস্তি ও কর্জের জন্য এনআইডি যাচাই প্রয়োজন।"}
+                  </Text>
+                </View>
+              </View>
+              <HomeAction title="যাচাই করুন" onPress={() => router.push("/profile")} />
+            </View>
+          ) : null}
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint={investment ? "মুনাফার বিবরণ দেখুন" : "পাসবই দেখুন"}
+            onPress={() => router.navigate(investment ? "/(tabs)/returns" : "/(tabs)/passbook")}
+            style={({ pressed }) => [styles.balance, pressed && styles.pressed]}
+          >
+            <View style={styles.row}>
+              <View style={styles.fund}>
+                <View style={styles.fundIcon}>
+                  <FundIcon fund={member.fundType} color="#D6EBDA" size={17} />
+                </View>
+                <Text style={[styles.fundName, styles.copy]}>{fundNames[member.fundType]}</Text>
+              </View>
+              <ArrowUpRight size={21} color="#E1F0E5" accessible={false} />
+            </View>
+            <View>
+              <Text style={[styles.body, styles.onForest]}>{investment ? "মোট অর্জিত মুনাফা" : "মোট সঞ্চয়"}</Text>
+              <Text style={styles.balanceValue}>
+                {amount(investment ? metrics?.totalProfitEarned : metrics?.totalAccumulatedSavings)}
+              </Text>
+            </View>
+            <View style={styles.balanceDetails}>
+              <BalanceDetail
+                label={investment ? "মোট সঞ্চয়" : "মাসিক কিস্তি"}
+                value={amount(investment ? metrics?.totalAccumulatedSavings : metrics?.monthlyCommitment ?? member.monthlyCommitment)}
+              />
+              <BalanceDetail label={pending ? "শেয়ার" : "সক্রিয় শেয়ার"}
+                value={`${toBengaliNumerals(metrics?.activeShares ?? member.activeShares)}টি`} />
+            </View>
+          </Pressable>
+
+          <View style={styles.group}>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>চলতি মাসের কিস্তি</Text>
+            <View style={styles.card}>
+              <View style={styles.row}>
+                <Text style={[styles.body, styles.copy]}>
+                  {metrics ? formatMonthLabel(metrics.currentYearMonth) : "কিস্তির তথ্য"}
+                </Text>
+                {pending ? (
+                  <View style={styles.infoRow}>
+                    <Lock size={15} color={colors.gold800} />
+                    <Text style={[styles.badgeText, styles.locked]}>জমা বন্ধ</Text>
+                  </View>
+                ) : status ? (
+                  <View style={[styles.status, { backgroundColor: status.background }]}>
+                    {paid ? <Check size={13} color={status.foreground} /> : null}
+                    <Text style={[styles.badgeText, { color: status.foreground }]}>{status.label}</Text>
+                  </View>
+                ) : null}
+              </View>
+              {metrics && !pending ? (
+                <View>
+                  <Text style={styles.body}>{paid ? "জমা হয়েছে" : reviewing ? "যাচাইয়ের অপেক্ষায়" : "বকেয়া"}</Text>
+                  <View style={[styles.row, styles.amountRow]}>
+                    <Text style={styles.installmentValue}>
+                      {amount(paid ? metrics.currentMonthPaidAmount : reviewing ?
+                        metrics.currentMonthPendingAmount : metrics.currentMonthDueAmount)}
+                    </Text>
+                    {!paid && metrics.currentMonthPaidAmount > 0 ? (
+                      <Text style={styles.body}>পরিশোধিত {amount(metrics.currentMonthPaidAmount)}</Text>
+                    ) : null}
+                  </View>
+                </View>
+              ) : null}
+              {payment?.rejectionReason ? <AcsAlert message={`বাতিলের কারণ: ${payment.rejectionReason}`} /> : null}
+              <HomeAction
+                title={pending || !metrics || (paid && !payment) ? "কিস্তির তথ্য দেখুন" :
+                  paid ? "রসিদ দেখুন" : reviewing ? "জমার তথ্য দেখুন" : "কিস্তি জমা দিন"}
+                primary={Boolean(metrics && !pending && !paid && !reviewing)}
+                onPress={openInstallment}
+              />
+            </View>
+          </View>
+
+          {!pending && investment && payment ? (
+            <View style={styles.group}>
+              <View style={styles.row}>
+                <Text accessibilityRole="header" style={[styles.sectionTitle, styles.copy]}>সাম্প্রতিক কিস্তি</Text>
+                <Pressable accessibilityRole="button" onPress={() => openPayments()}
+                  style={({ pressed }) => [styles.textButton, pressed && styles.pressed]}>
+                  <Text style={styles.link}>সব দেখুন</Text>
+                </Pressable>
+              </View>
+              <Pressable accessibilityRole="button" onPress={() => openPayments(payment.id)}
+                style={({ pressed }) => [styles.card, styles.infoRow, pressed && styles.pressed]}>
+                <View style={styles.square}><ActivityIcon size={18} color={activityColor} /></View>
+                <View style={styles.copy}>
+                  <Text style={styles.itemTitle}>{formatMonthLabel(metrics.currentYearMonth)}</Text>
+                  <Text style={styles.body}>{formatDate(payment.submittedAt)}</Text>
+                </View>
+                <View style={styles.paymentAmount}>
+                  <Text style={[styles.itemTitle, styles.alignEnd]}>{amount(payment.amount)}</Text>
+                  <Text style={[styles.body, styles.alignEnd, { color: activityColor }]}>{paymentActivity}</Text>
+                </View>
+              </Pressable>
+            </View>
+          ) : null}
+
+          {!pending && !investment && qard ? (
+            <Pressable accessibilityRole="button" onPress={() => router.navigate("/(tabs)/qard")}
+              style={({ pressed }) => [styles.card, styles.infoRow, pressed && styles.pressed]}>
+              <View style={styles.square}><ShieldCheck size={20} color={green} /></View>
+              <View style={styles.copy}>
+                <Text style={styles.itemTitle}>সুদমুক্ত কর্জ</Text>
+                <Text style={styles.body}>
+                  সদস্যপদের মেয়াদ {toBengaliNumerals(qard.monthsActive)} / {toBengaliNumerals(qard.monthsRequired)} মাস
+                </Text>
+              </View>
+              <ChevronRight size={18} color={green} />
+            </Pressable>
+          ) : null}
+        </>
       )}
     </ScrollView>
   );
 }
 
+function BalanceDetail({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.detail}>
+      <Text style={[styles.fundName, styles.detailLabel]}>{label}</Text>
+      <Text style={styles.detailValue}>{value}</Text>
+    </View>
+  );
+}
+
+function HomeAction({ title, onPress, primary }: { title: string; onPress: () => void; primary?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress}
+      style={({ pressed }) => [styles.action, primary && styles.primary, pressed && styles.pressed]}>
+      <Text style={[styles.actionTitle, primary && styles.onForest]}>{title}</Text>
+      <View pointerEvents="none" style={styles.actionIcon}>
+        <ArrowRight size={18} color={primary ? colors.card : green} accessible={false} />
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  scroll: { padding: spacing.lg, paddingBottom: 32, gap: spacing.md },
-  flex: { flex: 1 },
-  rowStart: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 },
-  rowBetween: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
+  screen: { flex: 1, backgroundColor: colors.paper },
+  scroll: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 24, paddingTop: 10, paddingBottom: 22, gap: 16 },
+  greeting: { gap: 1, marginTop: 2 },
+  name: { fontFamily: fonts.heading, fontSize: 33, lineHeight: 43, color: ink },
+  body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: muted },
+  row: {
+    flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8,
   },
-  mtMd: { marginTop: spacing.md },
-  pendingBanner: {
-    backgroundColor: colors.warningBg,
-    borderColor: "#FCD34D",
+  infoRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  copy: { flex: 1, minWidth: 0 },
+  verification: {
+    borderWidth: 1, borderColor: amberBorder, borderRadius: 13, backgroundColor: amber,
+    padding: 14, gap: 10,
   },
-  pendingIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    backgroundColor: "#FDE68A",
-    alignItems: "center",
-    justifyContent: "center",
+  verificationIcon: {
+    width: 37, height: 37, borderRadius: 10, borderWidth: 1, borderColor: amberBorder,
+    backgroundColor: colors.card, alignItems: "center", justifyContent: "center",
   },
-  pendingTitle: {
-    fontFamily: fonts.heading,
-    fontSize: 18,
-    lineHeight: 25,
-    color: colors.emerald950,
+  balance: { borderRadius: 15, backgroundColor: forest, padding: 17, gap: 8 },
+  fund: { flex: 1, flexDirection: "row", alignItems: "center", gap: 9 },
+  fundIcon: {
+    width: 28, height: 28, borderRadius: 8, backgroundColor: "#23543B", alignItems: "center", justifyContent: "center",
   },
-  pendingBody: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.warningText,
-    marginTop: 2,
+  fundName: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, fontWeight: "700", color: mutedOnForest },
+  onForest: { color: colors.card },
+  balanceValue: { fontFamily: fonts.heading, fontSize: 39, lineHeight: 50, color: colors.card },
+  balanceDetails: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 6 },
+  detail: { flexGrow: 1, flexBasis: 100 },
+  detailLabel: { fontSize: 13, fontWeight: "400" },
+  detailValue: { fontFamily: fonts.body, fontSize: 19, fontWeight: "700", lineHeight: 24, color: colors.card },
+  sectionTitle: { fontFamily: fonts.heading, fontSize: 23, lineHeight: 31, color: ink },
+  group: { gap: 7 },
+  card: { padding: 15, borderRadius: 13, borderWidth: 1, borderColor: border, backgroundColor: colors.card, gap: 9 },
+  status: { maxWidth: "66%", flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 7, paddingVertical: 3, paddingHorizontal: 8 },
+  badgeText: { fontFamily: fonts.body, fontSize: 14, flexShrink: 1, fontWeight: "700" },
+  locked: { color: colors.gold800 },
+  installmentValue: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 38, color: ink },
+  amountRow: { flexWrap: "wrap", rowGap: 0 },
+  action: {
+    minHeight: 48, borderRadius: 11, borderWidth: 1, borderColor: border, backgroundColor: colors.card,
+    paddingHorizontal: 40, paddingVertical: 7, alignItems: "center", justifyContent: "center",
   },
-  heroCard: {
-    backgroundColor: colors.emerald950,
-    borderColor: colors.emerald900,
-  },
-  welcomeLabel: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.emerald100,
-  },
-  memberName: {
-    fontFamily: fonts.heading,
-    fontSize: 24,
-    lineHeight: 34,
-    color: "#FFFFFF",
-  },
-  fundMeta: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.gold400,
-    marginTop: 4,
-  },
-  heroDivider: {
-    height: 1,
-    backgroundColor: colors.emerald800,
-    marginVertical: spacing.md,
-  },
-  balanceLabel: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.emerald100,
-  },
-  balanceAmount: {
-    fontFamily: fonts.heading,
-    fontSize: 34,
-    lineHeight: 44,
-    color: "#FFFFFF",
-    marginTop: 2,
-  },
-  statGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-    marginTop: spacing.md,
-  },
-  statPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: colors.emerald900,
-    borderWidth: 1,
-    borderColor: colors.emerald800,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: radius.md,
-  },
-  statPillText: {
-    fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#FFFFFF",
-    fontWeight: "600",
-  },
-  sectionCard: { gap: spacing.md },
-  cardTitle: {
-    fontFamily: fonts.heading,
-    fontSize: 19,
-    lineHeight: 27,
-    color: colors.emerald950,
-    flexShrink: 1,
-  },
-  metricsRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  metricBox: {
-    flex: 1,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.paper,
-    padding: spacing.sm,
-  },
-  metricLabel: {
-    fontFamily: fonts.body,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.muted,
-  },
-  metricVal: {
-    fontFamily: fonts.body,
-    fontSize: 16,
-    lineHeight: 23,
-    fontWeight: "700",
-    color: colors.heading,
-    marginTop: 2,
-  },
-  windowBox: {
-    backgroundColor: colors.emerald50,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.emerald100,
-    padding: spacing.sm,
-    gap: 6,
-  },
-  windowText: {
-    fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.emerald900,
-  },
-  progressTrack: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.emerald100,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: 6,
-    backgroundColor: colors.emerald800,
-  },
-  qardDesc: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 23,
-    color: colors.body,
-  },
+  primary: { backgroundColor: green, borderColor: green },
+  actionTitle: { fontFamily: fonts.body, fontSize: 18, lineHeight: 23, fontWeight: "700", color: green, textAlign: "center" },
+  actionIcon: { position: "absolute", right: 13 },
+  pressed: { opacity: 0.76 },
+  itemTitle: { fontFamily: fonts.body, fontSize: 17, lineHeight: 22, fontWeight: "700", color: ink },
+  square: { width: 37, height: 37, borderRadius: 10, backgroundColor: mint, alignItems: "center", justifyContent: "center" },
+  alignEnd: { textAlign: "right" },
+  paymentAmount: { maxWidth: "38%" },
+  textButton: { minHeight: 44, justifyContent: "center" },
+  link: { fontFamily: fonts.body, fontSize: 16, fontWeight: "700", color: green },
 });

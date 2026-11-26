@@ -261,9 +261,11 @@ export function AcsTopBar({
 export function AcsAlert({
   message,
   tone = "danger",
+  icon,
 }: {
   message: string;
   tone?: "danger" | "warning" | "success";
+  icon?: React.ReactNode;
 }) {
   const palette = {
     danger: { bg: colors.dangerBg, border: "#FCA5A5", text: colors.dangerText },
@@ -272,8 +274,11 @@ export function AcsAlert({
   }[tone];
 
   return (
-    <View style={[styles.alert, { backgroundColor: palette.bg, borderColor: palette.border }]}>
-      <AcsText style={[styles.alertText, { color: palette.text }]}>{message}</AcsText>
+    <View style={[styles.alert, icon ? styles.alertWithIcon : null, { backgroundColor: palette.bg, borderColor: palette.border }]}>
+      {icon}
+      <AcsText style={[styles.alertText, icon ? styles.alertWithIconText : null, { color: palette.text }]}>
+        {message}
+      </AcsText>
     </View>
   );
 }
@@ -412,6 +417,8 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     marginBottom: spacing.md,
   },
+  alertWithIcon: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
+  alertWithIconText: { flex: 1 },
   alertText: {
     fontFamily: fonts.body,
     ...typography.base,

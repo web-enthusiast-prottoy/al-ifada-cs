@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { IdCard, KeyRound, LogOut, Save, ShieldCheck, X } from "lucide-react-native";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { FundIcon } from "@/components/fund-icon";
 import { AcsAlert, AcsBadge, AcsButton, AcsCard, AcsInput } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/api";
@@ -127,7 +128,10 @@ export default function ProfileScreen() {
             <Text style={styles.metaItem}>সদস্য আইডি: {member.memberId}</Text>
             <Text style={styles.metaItem}>মোবাইল: {member.phone}</Text>
             <Text style={styles.metaItem}>পাসবই নম্বর: {member.passbookNumber || "অপেক্ষমাণ"}</Text>
-            <Text style={styles.metaItem}>তহবিল: {fundTypeLabel(member.fundType)}</Text>
+            <View style={styles.rowStart}>
+              <FundIcon fund={member.fundType} color={colors.emerald800} size={16} />
+              <Text style={[styles.metaItem, styles.fundMeta]}>{fundTypeLabel(member.fundType)}</Text>
+            </View>
             <Text style={styles.metaItem}>
               সক্রিয় শেয়ার: {toBengaliNumerals(member.activeShares)} টি • যোগদান:{" "}
               {formatDate(member.joinedDate)}
@@ -247,6 +251,7 @@ const styles = StyleSheet.create({
   rowStart: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   name: { flex: 1, fontFamily: fonts.heading, fontSize: 22, lineHeight: 30, color: colors.emerald950 },
+  fundMeta: { flexShrink: 1 },
   metaList: { gap: 4, marginTop: 4 },
   metaItem: { fontFamily: fonts.body, fontSize: 15, lineHeight: 23, color: colors.body },
   sectionTitle: { fontFamily: fonts.heading, fontSize: 19, lineHeight: 27, color: colors.emerald950 },
