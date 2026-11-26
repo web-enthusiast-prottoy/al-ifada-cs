@@ -164,9 +164,11 @@ export default function LoginScreen() {
                 style={({ pressed }) => [styles.option, pressed && authStyles.pressed]}
               >
                 <View style={[styles.checkbox, rememberPhone && styles.checked]}>
-                  {rememberPhone ? <Check size={13} color={colors.card} /> : null}
+                  <Check size={13} color={colors.card} style={!rememberPhone && styles.hiddenCheck} />
                 </View>
-                <Text style={[authStyles.muted, styles.optionText]}>নম্বর মনে রাখুন</Text>
+                <Text textBreakStrategy="simple" style={[authStyles.muted, styles.optionText]}>
+                  নম্বর মনে রাখুন
+                </Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -246,13 +248,17 @@ const styles = StyleSheet.create({
     minHeight: 50, flexDirection: "row", flexWrap: "wrap", columnGap: 12,
     alignItems: "center", justifyContent: "space-between", marginTop: 4, marginBottom: 4,
   },
-  option: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 },
-  optionText: { flexShrink: 0, paddingRight: 2 },
-  linkTouch: { minHeight: 44, justifyContent: "center" },
+  option: {
+    minHeight: 44, flexGrow: 1, flexShrink: 1, flexBasis: 170,
+    flexDirection: "row", alignItems: "center", gap: 8,
+  },
+  optionText: { flex: 1, paddingRight: 4, lineHeight: 24 },
+  linkTouch: { minHeight: 44, paddingHorizontal: 4, justifyContent: "center" },
   checkbox: {
     width: 18, height: 18, flexShrink: 0, borderRadius: 4, borderWidth: 1, borderColor: authColors.icon,
     backgroundColor: colors.card, alignItems: "center", justifyContent: "center",
   },
+  hiddenCheck: { opacity: 0 },
   checked: { backgroundColor: authColors.primary, borderColor: authColors.primary },
   apply: {
     marginTop: 24, paddingTop: 6, borderTopWidth: 1, borderTopColor: authColors.border,

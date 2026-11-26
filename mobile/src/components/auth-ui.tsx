@@ -155,7 +155,9 @@ export function AuthButton({
     >
       {loading ? <ActivityIndicator color={colors.card} /> : (
         <>
-          <Text style={styles.buttonLabel}>{title}</Text>
+          <Text textBreakStrategy="simple" style={styles.buttonLabel}>
+            {title}
+          </Text>
           <View pointerEvents="none" style={styles.buttonIcon}>
             {icon ?? <ArrowRight size={20} color={colors.card} />}
           </View>
@@ -197,7 +199,9 @@ const styles = StyleSheet.create({
   buttonPressed: { backgroundColor: colors.emerald900, borderColor: colors.emerald900 },
   buttonFocused: { borderColor: colors.gold500 },
   buttonLabel: {
-    color: colors.card, fontFamily: fonts.body, fontSize: 19, lineHeight: 25,
+    alignSelf: "stretch",
+    paddingHorizontal: 8,
+    color: colors.card, fontFamily: fonts.body, fontSize: 19, lineHeight: 28,
     fontWeight: "700", textAlign: "center",
   },
   buttonIcon: { position: "absolute", right: 15 },
