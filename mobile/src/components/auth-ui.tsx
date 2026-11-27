@@ -6,6 +6,7 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
+  useWindowDimensions,
   View,
   type TextInputProps,
 } from "react-native";
@@ -52,6 +53,22 @@ export function AuthMark({ large = false }: { large?: boolean }) {
         style={[styles.emblem, large && styles.largeEmblem]}
       />
     </View>
+  );
+}
+
+export function AuthSkyline({ subtle = false }: { subtle?: boolean }) {
+  const { width } = useWindowDimensions();
+  const imageWidth = Math.min(width, 640);
+
+  return (
+    <Image
+      accessible={false}
+      importantForAccessibility="no"
+      pointerEvents="none"
+      source={require("@/assets/brand/auth-skyline.png")}
+      resizeMode="stretch"
+      style={[styles.skyline, { width: imageWidth, height: imageWidth / 2.4 }, subtle && styles.subtleSkyline]}
+    />
   );
 }
 
@@ -176,6 +193,10 @@ const styles = StyleSheet.create({
   largeMark: { width: 55, height: 55, borderRadius: 15 },
   emblem: { width: 26, height: 29 },
   largeEmblem: { width: 42, height: 45 },
+  skyline: {
+    position: "absolute", bottom: 0, alignSelf: "center", opacity: 0.84,
+  },
+  subtleSkyline: { opacity: 0.28 },
   field: { gap: 5 },
   inputFrame: {
     minHeight: 55, borderWidth: 1, borderRadius: 13,

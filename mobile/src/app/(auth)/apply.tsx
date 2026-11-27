@@ -40,6 +40,7 @@ const steps = {
 type Step = keyof typeof steps;
 
 const consentError = "আবেদন জমা দিতে নীতিমালায় সম্মতি দিন।";
+const maxAddressLength = 500;
 
 const funds = [
   {
@@ -75,6 +76,7 @@ export default function ApplyScreen() {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [address, setAddress] = useState("");
   const [password, setPassword] = useState("");
   const [gender, setGender] = useState<"male" | "female">("male");
   const [proxyName, setProxyName] = useState("");
@@ -116,6 +118,7 @@ export default function ApplyScreen() {
   function personalError() {
     if (!fullName.trim()) return "আপনার পূর্ণ নাম লিখুন।";
     if (banglaDigitsToAscii(phone.trim()).length < 11) return "সঠিক ১১ সংখ্যার মোবাইল নম্বর লিখুন।";
+    if (!address.trim()) return "আপনার বর্তমান ঠিকানা লিখুন।";
     if (password.length < 6) return "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।";
     if (gender === "female" && !proxyName.trim()) return "পুরুষ অভিভাবক বা প্রতিনিধির নাম লিখুন।";
     return null;
@@ -162,6 +165,7 @@ export default function ApplyScreen() {
         fullName: fullName.trim(),
         phone: banglaDigitsToAscii(phone.trim()),
         email: email.trim() || null,
+        address: address.trim(),
         password,
         gender,
         proxyName:
@@ -249,6 +253,9 @@ export default function ApplyScreen() {
                 <AuthInput compact label="ইমেইল (ঐচ্ছিক)" value={email} onChangeText={setEmail}
                   keyboardType="email-address" autoComplete="email" autoCapitalize="none"
                   autoCorrect={false} placeholder="name@example.com" />
+                <AuthInput compact label="বর্তমান ঠিকানা" value={address} onChangeText={setAddress}
+                  autoComplete="street-address" multiline maxLength={maxAddressLength}
+                  placeholder="বাসা বা গ্রাম, এলাকা, উপজেলা ও জেলা" style={styles.addressInput} />
                 <AuthPasswordInput compact label="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" value={password}
                   onChangeText={setPassword} autoComplete="new-password" placeholder="পাসওয়ার্ড লিখুন" />
 
@@ -364,6 +371,10 @@ export default function ApplyScreen() {
                   <ReviewHeader title="ব্যক্তিগত তথ্য" onEdit={() => goToStep(1, true)} disabled={loading} />
                   <SummaryRow label="পূর্ণ নাম" value={fullName.trim()} />
                   <SummaryRow label="মোবাইল নম্বর" value={banglaDigitsToAscii(phone.trim())} />
+                  <View style={styles.addressReview}>
+                    <AppText style={authStyles.muted}>বর্তমান ঠিকানা</AppText>
+                    <AcsText style={authStyles.label}>{address.trim()}</AcsText>
+                  </View>
                 </View>
                 <View style={styles.summary}>
                   <ReviewHeader title="তহবিল ও শেয়ার" onEdit={() => goToStep(2, true)} disabled={loading} />
@@ -470,6 +481,8 @@ const styles = StyleSheet.create({
   intro: { marginBottom: 19, gap: 2 },
   title: { fontSize: 34, lineHeight: 48 },
   fields: { gap: 10 },
+  addressInput: { minHeight: 76, textAlignVertical: "top" },
+  addressReview: { gap: 2 },
   controlGroup: { gap: 7 },
   genderRow: { flexDirection: "row", gap: 10 },
   genderOption: {

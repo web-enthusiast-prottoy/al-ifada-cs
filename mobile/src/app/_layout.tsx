@@ -7,6 +7,7 @@ import * as Updates from "expo-updates";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppText } from "@/components/app-text";
+import { StartupScreen } from "@/components/startup-screen";
 import { AuthProvider } from "@/context/AuthContext";
 import { colors, fonts, radius, spacing, typography } from "@/theme/tokens";
 
@@ -71,48 +72,47 @@ export default function RootLayout() {
     };
   }, [canUseUpdates]);
 
-  useEffect(() => {
-    if (fontsLoaded || fontError) {
-      void SplashScreen.hideAsync();
-    }
-  }, [fontsLoaded, fontError]);
-
-  if (!fontsLoaded && !fontError) {
-    return null;
-  }
-
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <StatusBar style="dark" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.paper },
-          }}
-        >
-          <Stack.Screen name="index" />
-          <Stack.Screen name="(auth)" />
-          <Stack.Screen name="(tabs)" />
-        </Stack>
-        {updateReady ? (
-          <View style={styles.updateBanner}>
-            <AppText style={styles.updateBannerText}>নতুন আপডেট ডাউনলোড হয়েছে</AppText>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => void Updates.reloadAsync()}
-              style={({ pressed }) => [styles.updateBannerBtn, pressed && { opacity: 0.85 }]}
-            >
-              <AppText style={styles.updateBannerBtnText}>আপডেট করুন</AppText>
-            </Pressable>
-          </View>
-        ) : null}
-      </AuthProvider>
+      <StatusBar style="dark" />
+      <View style={styles.root} onLayout={() => void SplashScreen.hideAsync()}>
+        <AuthProvider>
+          {fontsLoaded || fontError ? (
+            <>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.paper },
+                }}
+              >
+                <Stack.Screen name="index" />
+                <Stack.Screen name="(auth)" />
+                <Stack.Screen name="(tabs)" />
+              </Stack>
+              {updateReady ? (
+                <View style={styles.updateBanner}>
+                  <AppText style={styles.updateBannerText}>নতুন আপডেট ডাউনলোড হয়েছে</AppText>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => void Updates.reloadAsync()}
+                    style={({ pressed }) => [styles.updateBannerBtn, pressed && { opacity: 0.85 }]}
+                  >
+                    <AppText style={styles.updateBannerBtnText}>আপডেট করুন</AppText>
+                  </Pressable>
+                </View>
+              ) : null}
+            </>
+          ) : (
+            <StartupScreen fontsReady={false} />
+          )}
+        </AuthProvider>
+      </View>
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   updateBanner: {
     position: "absolute",
     left: spacing.lg,
