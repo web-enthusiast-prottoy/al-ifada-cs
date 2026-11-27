@@ -18,14 +18,12 @@ module.exports = function withAndroidTextMeasurement(config) {
       targetApi: "35",
     });
 
-    for (const name of ["textViewStyle", "android:textViewStyle"]) {
-      Styles.assignStylesValue(xml, {
-        add: true,
-        parent: Styles.getAppThemeGroup(),
-        name,
-        value: `@style/${textViewStyle}`,
-      });
-    }
+    Styles.assignStylesValue(xml, {
+      add: true,
+      parent: Styles.getAppThemeGroup(),
+      name: "android:textViewStyle",
+      value: `@style/${textViewStyle}`,
+    });
 
     return config;
   });

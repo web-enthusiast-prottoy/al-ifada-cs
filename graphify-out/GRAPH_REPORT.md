@@ -1,10 +1,10 @@
 # Graph Report - ACS  (2026-11-27)
 
 ## Corpus Check
-- 163 files · ~79,697 words
+- 166 files · ~79,697 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 65 file(s) not represented in the graph (top: (none) 49, .ttf 10, .hbc 2)
-- WARNING: 65 of 285 files seen (23%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 113 file(s) not represented in the graph (top: (none) 95, .ttf 10, .hbc 4)
+- WARNING: 113 of 336 files seen (34%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
 - 1027 nodes · 2620 edges · 74 communities (50 shown, 24 thin omitted)
@@ -12,7 +12,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a78f12e3`
+- Built from commit: `efee11ac`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -92,25 +92,25 @@
 
 ## God Nodes (most connected - your core abstractions)
 1. `AppText()` - 68 edges
-2. `getAuthenticatedUser()` - 55 edges
-3. `next` - 55 edges
+2. `next` - 55 edges
+3. `getAuthenticatedUser()` - 55 edges
 4. `AcsText()` - 41 edges
 5. `Button` - 32 edges
-6. `MemberDashboard()` - 29 edges
-7. `AcsAlert()` - 29 edges
+6. `AcsAlert()` - 29 edges
+7. `MemberDashboard()` - 29 edges
 8. `prisma` - 29 edges
 9. `PaymentsScreen()` - 28 edges
 10. `toBengaliNumerals()` - 26 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `POST()` --calls--> `getAuthenticatedUser()`  [EXTRACTED]
-  src/app/api/v1/member/payments/route.ts → src/lib/auth.ts
-- `MemberDashboard()` --calls--> `update()`  [EXTRACTED]
-  src/app/member/member-dashboard.tsx → src/app/member/qard-application.tsx
 - `getSubmissionId()` --calls--> `generateUuidV4()`  [EXTRACTED]
   mobile/src/components/home-services.tsx → mobile/src/lib/submission-id.ts
 - `AdminError()` --calls--> `Button`  [EXTRACTED]
   src/app/admin/error.tsx → src/components/ui/Button.tsx
+- `POST()` --calls--> `getAuthenticatedUser()`  [EXTRACTED]
+  src/app/api/v1/member/payments/route.ts → src/lib/auth.ts
+- `MemberDashboard()` --calls--> `update()`  [EXTRACTED]
+  src/app/member/member-dashboard.tsx → src/app/member/qard-application.tsx
 - `ApplyScreen()` --calls--> `AppText()`  [EXTRACTED]
   mobile/src/app/(auth)/apply.tsx → mobile/src/components/app-text.tsx
 
@@ -189,7 +189,7 @@ Nodes (18): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModu
 
 ### Community 17 - "dependencies"
 Cohesion: 0.12
-Nodes (17): dependencies, expo-image-picker@~58.0.10, expo-print@~58.0.9, expo-router@~58.0.32, expo-sharing@~58.0.23, expo-splash-screen@~58.0.14, expo-status-bar@~58.0.5, lucide-react-native@^1.80.0 (+9 more)
+Nodes (17): dependencies, expo-image-picker@~58.0.10, expo-print@~58.0.9, expo-router@~58.0.33, expo-sharing@~58.0.24, expo-splash-screen@~58.0.15, expo-status-bar@~58.0.5, lucide-react-native@^1.80.0 (+9 more)
 
 ### Community 18 - "getAdminSession"
 Cohesion: 0.13
@@ -209,7 +209,7 @@ Nodes (15): 1. Think Before Coding, 1. UI Slop - STRICTLY BANNED, 2. Copywriting
 
 ### Community 22 - "mobile/package.json"
 Cohesion: 0.13
-Nodes (14): expo-clipboard@~58.0.4, expo-device@~58.0.5, expo-secure-store@~58.0.3, @expo/ui@~58.0.29, react-native-worklets@0.13.0, main, name, private (+6 more)
+Nodes (14): expo-clipboard@~58.0.4, expo-device@~58.0.5, expo-secure-store@~58.0.3, @expo/ui@~58.0.30, react-native-worklets@0.13.0, main, name, private (+6 more)
 
 ### Community 23 - "slip/route.ts"
 Cohesion: 0.24
@@ -289,7 +289,7 @@ Nodes (3): tailwindcss@^3.4.17, tailwindcss, config
 
 ### Community 44 - "expo"
 Cohesion: 0.40
-Nodes (3): expo@~58.0.26, { AndroidConfig, withAndroidStyles }, expo
+Nodes (3): expo@~58.1.0, { AndroidConfig, withAndroidStyles }, expo
 
 ### Community 46 - "member-skeleton.tsx"
 Cohesion: 0.24
@@ -328,16 +328,16 @@ Nodes (9): prisma, { PrismaClient }, @prisma/client, AdminQardPage(), monthKey, 
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `next` connect `getAdminSession` to `getAuthenticatedUser`, `member-dashboard.tsx`, `admin/page.tsx`, `mobile-updates.ts`, `payment-receipt.tsx`, `package.json`, `dependencies`, `Input`, `slip/route.ts`, `utils.ts`, `qard/route.ts`, `app/layout.tsx`, `member-skeleton.tsx`, `member-notifications.ts`, `auth.ts`, `member/page.tsx`, `prisma`, `metrics/route.ts`, `qard/page.tsx`?**
-  _High betweenness centrality (0.193) - this node is a cross-community bridge._
+  _High betweenness centrality (0.189) - this node is a cross-community bridge._
 - **What connects `expo/tsconfig.base` to the rest of the system?**
   _1 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `getAuthenticatedUser` be split into smaller, more focused modules?**
   _Cohesion score 0.13846153846153847 - nodes in this community are weakly interconnected._
 - **Why does `getAuthenticatedUser()` connect `getAuthenticatedUser` to `admin/page.tsx`, `member-notifications.ts`, `auth.ts`, `getAdminSession`, `member/page.tsx`, `prisma`, `slip/route.ts`, `metrics/route.ts`, `qard/route.ts`?**
-  _High betweenness centrality (0.041) - this node is a cross-community bridge._
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **Should `member-dashboard.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.0962566844919786 - nodes in this community are weakly interconnected._
-- **Why does `react-native` connect `profile-photo.tsx` to `notifications.tsx`, `apply.tsx`, `payments.tsx`, `home-services.tsx`, `qard.tsx`, `AuthContext.tsx`, `dependencies`, `mobile/package.json`, `AppText`, `passbook.tsx`?**
-  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+- **Why does `@prisma/client` connect `qard/page.tsx` to `getAuthenticatedUser`, `admin/page.tsx`, `seed.js`, `package.json`, `dependencies`, `Input`, `member-notifications.ts`, `prisma`, `qard/route.ts`?**
+  _High betweenness centrality (0.034) - this node is a cross-community bridge._
 - **Should `profile-photo.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.12380952380952381 - nodes in this community are weakly interconnected._
