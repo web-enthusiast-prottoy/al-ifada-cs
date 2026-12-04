@@ -34,6 +34,7 @@ import { formatBDT, toBengaliNumerals } from "@/lib/utils";
 import { PaymentReceipt } from "./payment-receipt";
 import { MemberProfile, VerificationNotice } from "./member-profile";
 import { QardApplication, type QardData } from "./qard-application";
+import { WithdrawalRequests } from "./withdrawal-requests";
 import { MemberNavigation, memberViews } from "./member-navigation";
 import { getMemberView, type MemberView } from "./member-view";
 import { MemberRowsSkeleton, MemberViewSkeleton } from "./member-skeleton";
@@ -41,7 +42,7 @@ import { useMemberResource } from "./use-member-resource";
 import { closeMemberDialog } from "./member-dialog";
 import "./member-motion.css";
 
-export type PaymentStatus = "PENDING" | "VERIFIED" | "REJECTED";
+export type PaymentStatus = "PENDING" | "VERIFIED" | "REJECTED" | "REVERSED";
 
 interface Member {
   memberId: string;
@@ -81,6 +82,7 @@ interface Payment {
   status: PaymentStatus;
   submittedAt: string;
   rejectionReason: string | null;
+  reversalReason?: string | null;
 }
 
 interface PassbookEntry {
@@ -90,6 +92,7 @@ interface PassbookEntry {
   depositAmount: number;
   withdrawalAmount: number;
   runningBalance: number;
+  reversalPaymentId?: string | null;
 }
 
 interface ProfitCredit {
@@ -97,7 +100,11 @@ interface ProfitCredit {
   creditedAt: string;
   profitAmount: number;
   shareCount: number;
-  distribution: { cycleName: string };
+  distribution: { cycleName: string; payoutTreatment?: string | null };
+}
+
+function profitStatus(profit: ProfitCredit) {
+  return profit.distribution.payoutTreatment === "PAYABLE_ON_RECONCILIATION" ? "হিসাব মিললে পরিশোধযোগ্য" : "মুনাফার হিসাবে যোগ হয়েছে";
 }
 
 type MemberTransaction = {
@@ -142,7 +149,13 @@ const paymentMethods: Record<string, string> = {
 };
 
 function paymentLabel(status: PaymentStatus) {
-  return status === "VERIFIED" ? "অনুমোদিত" : status === "PENDING" ? "যাচাই চলছে" : "অনুমোদন হয়নি";
+  const labels: Record<PaymentStatus, string> = {
+    VERIFIED: "অনুমোদিত",
+    PENDING: "যাচাই চলছে",
+    REJECTED: "অনুমোদন হয়নি",
+    REVERSED: "সংশোধিত",
+  };
+  return labels[status];
 }
 
 function formatMemberDate(value: string) {
@@ -177,8 +190,8 @@ function StatusBadge({ status }: { status: Metrics["currentMonthStatus"] | Payme
       ? "যাচাই চলছে"
       : status === "PARTIAL"
       ? "আংশিক পরিশোধিত"
-      : status === "REJECTED"
-      ? "অনুমোদন হয়নি"
+      : status === "REJECTED" || status === "REVERSED"
+      ? paymentLabel(status)
       : "বাকি আছে";
 
   const style = isPaid
@@ -426,7 +439,7 @@ function ProfitReturns({
       <h2 id="returns-heading" className="text-xl text-acs-emerald-950 sm:text-2xl">মুনাফার হিসাব</h2>
       <div className="flex items-start justify-between gap-3 rounded-xl border border-acs-emerald-100 bg-acs-emerald-50 p-4 sm:p-6">
         <div className="min-w-0">
-          <p className="font-semibold text-acs-emerald-950">এ পর্যন্ত পাওয়া মুনাফা</p>
+          <p className="font-semibold text-acs-emerald-950">মোট বরাদ্দ মুনাফা</p>
           <p className="mt-2 break-words text-3xl font-semibold tabular-nums text-acs-emerald-950 sm:text-5xl">
             {formatMemberAmount(total)}
           </p>
@@ -473,7 +486,7 @@ function ProfitReturns({
                       <dt className="text-slate-600">অবস্থা</dt>
                       <dd className="inline-flex items-center gap-1 text-right text-acs-emerald-800">
                         <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        মুনাফার হিসাবে যোগ হয়েছে
+                        {profitStatus(profit)}
                       </dd>
                     </div>
                   </dl>
@@ -498,6 +511,7 @@ type PassbookHistory = { entries: PassbookEntry[] };
 type PaymentHistory = {
   payments: Payment[];
   receivingAccounts: ReceivingAccounts;
+  receivingAccountRevision?: number;
   installmentWindow: { startDay: number; endDay: number };
 };
 
@@ -532,7 +546,7 @@ export function MemberDashboard({
   const isPaymentsView = !access && view === "payments";
   const isPassbookView = !access && view === "passbook";
 
-  const paymentHistory = useMemberResource<PaymentHistory>("/api/v1/member/payments", isPaymentsView, initialPayments);
+  const paymentHistory = useMemberResource<PaymentHistory>("/api/v1/member/payments?statusVersion=2", isPaymentsView, initialPayments);
   const passbookHistory = useMemberResource<PassbookHistory>("/api/v1/member/passbook", isPassbookView, initialPassbook);
   const withdrawals = useMemberResource<PassbookHistory>("/api/v1/member/passbook?withdrawals=1",
     isPaymentsView && !passbookHistory.data, initialWithdrawals);
@@ -570,6 +584,7 @@ export function MemberDashboard({
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [paymentSuccess, setPaymentSuccess] = useState<string | null>(null);
   const [paymentBusy, setPaymentBusy] = useState(false);
+  const attachedSlip = useRef<{ file: File; key: string } | null>(null);
 
   const showView = useCallback((next: MemberView, scrollToTop = false) => {
     const change = ++viewChange.current;
@@ -638,10 +653,25 @@ export function MemberDashboard({
   const submitPayment = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!paymentMethod || paymentBusy) return;
+    const slip = new FormData(event.currentTarget).get("slip");
     setPaymentError(null);
     setPaymentSuccess(null);
     setPaymentBusy(true);
     try {
+      let slipKey: string | undefined;
+      if (slip instanceof File && slip.size) {
+        if (slip.size > 4 * 1024 * 1024) throw new Error("স্লিপের আকার সর্বোচ্চ ৪ মেগাবাইট হতে পারবে।");
+        if (attachedSlip.current?.file === slip) slipKey = attachedSlip.current.key;
+        else {
+          const payload = new FormData();
+          payload.set("file", slip);
+          const upload = await fetch("/api/v1/member/payments/slip", { method: "POST", body: payload });
+          const result = await upload.json();
+          if (!upload.ok || typeof result.key !== "string") throw new Error(result.error || "স্লিপ আপলোড করা যায়নি।");
+          slipKey = result.key;
+          attachedSlip.current = { file: slip, key: result.key };
+        }
+      }
       const response = await fetch("/api/v1/member/payments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -651,10 +681,13 @@ export function MemberDashboard({
           paymentMethod,
           transactionId,
           senderAccount,
+          slipImageUrl: slipKey,
+          receivingAccountRevision: paymentHistory.data?.receivingAccountRevision,
         }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "কিস্তির তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
+      attachedSlip.current = null;
       setTransactionId("");
       setSenderAccount("");
       setPaymentAmount("");
@@ -697,7 +730,7 @@ export function MemberDashboard({
       date: profit.creditedAt,
       title: profit.distribution.cycleName,
       amount: profit.profitAmount,
-      status: "মুনাফার হিসাবে যোগ হয়েছে",
+      status: profitStatus(profit),
       tone: "positive",
       details: [{ label: "শেয়ার সংখ্যা", value: toBengaliNumerals(profit.shareCount) }],
     });
@@ -709,7 +742,7 @@ export function MemberDashboard({
       id: entry.id,
       kind: "withdrawal",
       date: entry.entryDate,
-      title: "উত্তোলন",
+      title: entry.reversalPaymentId ? "জমা সংশোধন" : "উত্তোলন",
       amount: entry.withdrawalAmount,
       status: "কেটে নেওয়া হয়েছে",
       tone: "negative",
@@ -781,6 +814,12 @@ export function MemberDashboard({
               ]}
               onSaveDetails={(details) => setMember((current) => ({ ...current, ...details }))}
               onPasswordChanged={() => router.replace("/login?passwordChanged=1")}
+              onActivated={() => {
+                setMember((current) => ({ ...current, status: "ACTIVE" }));
+                summary.update((current) => ({ ...current, member: { status: "ACTIVE" } }));
+                summary.reload();
+                changeView("overview");
+              }}
             />
           )}
 
@@ -916,10 +955,11 @@ export function MemberDashboard({
           )}
 
           {/* VIEW: PASSBOOK */}
+          {view === "passbook" && <WithdrawalRequests />}
           {view === "passbook" && (
             <section
               aria-labelledby="passbook-heading"
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white print:overflow-visible print:rounded-none print:border-0"
+              className="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white print:mt-0 print:overflow-visible print:rounded-none print:border-0"
             >
               <div className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-4 bg-acs-emerald-900 px-4 py-5 text-white sm:px-6 print:break-inside-avoid print:border-b print:border-slate-300 print:bg-white print:px-0 print:pt-0 print:text-slate-900">
                 <div className="flex min-w-0 items-center gap-3">
@@ -1162,6 +1202,7 @@ export function MemberDashboard({
                     ? "এই কিস্তি পাসবইয়ে যোগ হয়েছে।"
                     : receiptPayment.status === "PENDING"
                     ? "কিস্তির তথ্য পাওয়া গেছে। যাচাই চলছে।"
+                    : receiptPayment.reversalReason ? `সংশোধনের কারণ: ${receiptPayment.reversalReason}`
                     : receiptPayment.rejectionReason ? `অনুমোদন না হওয়ার কারণ: ${receiptPayment.rejectionReason}` : undefined,
                   filename: `al-ifada-payment-${receiptPayment.id}.pdf`,
                 } : null}
@@ -1290,6 +1331,13 @@ export function MemberDashboard({
                           <div className="col-span-2">
                             <Input id="payment-sender" label="প্রেরকের নম্বর বা অ্যাকাউন্ট (ঐচ্ছিক)" value={senderAccount}
                               onChange={(event) => setSenderAccount(event.target.value)} maxLength={100} />
+                          </div>
+                          <div className="col-span-2">
+                            <label htmlFor="payment-slip" className="block text-sm font-medium">পেমেন্ট স্লিপ (ঐচ্ছিক)</label>
+                            <input id="payment-slip" name="slip" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
+                              onChange={() => { attachedSlip.current = null; }} disabled={paymentBusy} aria-describedby="payment-slip-limit"
+                              className="mt-1 block min-h-11 w-full max-w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
+                            <p id="payment-slip-limit" className="mt-1 text-xs text-slate-600">JPG, PNG, WebP বা PDF · সর্বোচ্চ ৪ মেগাবাইট</p>
                           </div>
                           {paymentError && <p role="alert" className="col-span-2 text-sm text-red-800">{paymentError}</p>}
                           <Button type="submit" variant="primary" disabled={paymentBusy} className="col-span-2 min-h-11 w-full">

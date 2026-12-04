@@ -1,7 +1,32 @@
+import type { Payment } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getPortalSettings } from "@/lib/portal-settings";
 
-export async function getMemberPayments(user: { id: string; status: string }) {
+export function memberPaymentView(payment: Payment, legacyStatus = false) {
+  const reversedForLegacyClient = legacyStatus && payment.status === "REVERSED";
+  return {
+    id: payment.id,
+    memberId: payment.memberId,
+    installmentMonth: payment.installmentMonth,
+    amount: Number(payment.amount),
+    paymentType: payment.paymentType,
+    paymentMethod: payment.paymentMethod,
+    transactionId: payment.transactionId,
+    senderAccount: payment.senderAccount,
+    slipImageUrl: payment.slipImageUrl,
+    submittedAt: payment.submittedAt,
+    status: reversedForLegacyClient ? "REJECTED" : payment.status,
+    verifiedById: payment.verifiedById,
+    verifiedAt: payment.verifiedAt,
+    rejectionReason: reversedForLegacyClient ? payment.reversalReason : payment.rejectionReason,
+    reversedAt: payment.reversedAt,
+    reversalReason: payment.reversalReason,
+    createdAt: payment.createdAt,
+    updatedAt: payment.updatedAt,
+  };
+}
+
+export async function getMemberPayments(user: { id: string; status: string }, legacyStatus = false) {
   const [payments, settings] = await Promise.all([
     prisma.payment.findMany({
       where: { memberId: user.id },
@@ -35,8 +60,14 @@ export async function getMemberPayments(user: { id: string; status: string }) {
     }
   }
 
-  return { success: true, payments, receivingAccounts, installmentWindow: {
-    startDay: settings.installmentStartDay,
-    endDay: settings.installmentEndDay,
-  } };
+  return {
+    success: true,
+    payments: payments.map((payment) => memberPaymentView(payment, legacyStatus)),
+    receivingAccounts,
+    receivingAccountRevision: settings.receivingRevision,
+    installmentWindow: {
+      startDay: settings.installmentStartDay,
+      endDay: settings.installmentEndDay,
+    },
+  };
 }

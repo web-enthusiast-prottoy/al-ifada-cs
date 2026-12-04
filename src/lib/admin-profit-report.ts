@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { dhakaCalendar, type ProfitAmounts, type ProfitPeriod, type ProfitReport } from "@/lib/profit-report";
 
@@ -5,8 +6,26 @@ function startOfDhakaMonth(year: number, month: number) {
   return new Date(Date.UTC(year, month - 1, 1) - 6 * 60 * 60 * 1000);
 }
 
-function zeroAmounts(): ProfitAmounts {
-  return { grossProfit: 0, fundAmount: 0, memberAmount: 0 };
+function zeroAmounts() {
+  return { grossProfit: new Prisma.Decimal(0), fundAmount: new Prisma.Decimal(0), memberAmount: new Prisma.Decimal(0) };
+}
+
+function addDistribution(amounts: ReturnType<typeof zeroAmounts>, row: {
+  totalGrossProfit: Prisma.Decimal;
+  devFundCut40: Prisma.Decimal;
+  distributablePool60: Prisma.Decimal;
+}) {
+  amounts.grossProfit = amounts.grossProfit.plus(row.totalGrossProfit);
+  amounts.fundAmount = amounts.fundAmount.plus(row.devFundCut40);
+  amounts.memberAmount = amounts.memberAmount.plus(row.distributablePool60);
+}
+
+function reportAmounts(amounts: ReturnType<typeof zeroAmounts>): ProfitAmounts {
+  return {
+    grossProfit: amounts.grossProfit.toNumber(),
+    fundAmount: amounts.fundAmount.toNumber(),
+    memberAmount: amounts.memberAmount.toNumber(),
+  };
 }
 
 export async function getProfitReport(period: ProfitPeriod, year: number, month: number, currentYear: number): Promise<ProfitReport> {
@@ -28,15 +47,16 @@ export async function getProfitReport(period: ProfitPeriod, year: number, month:
   for (const distribution of distributions) {
     const date = dhakaCalendar(distribution.executedAt);
     const bucket = buckets[(monthly ? date.day : date.month) - 1];
-    bucket.grossProfit += distribution.totalGrossProfit;
-    bucket.fundAmount += distribution.devFundCut40;
-    bucket.memberAmount += distribution.distributablePool60;
-    totals.grossProfit += distribution.totalGrossProfit;
-    totals.fundAmount += distribution.devFundCut40;
-    totals.memberAmount += distribution.distributablePool60;
+    addDistribution(bucket, distribution);
+    addDistribution(totals, distribution);
   }
 
   const firstYear = Math.min(year, currentYear, oldest ? dhakaCalendar(oldest.executedAt).year : currentYear);
   const years = Array.from({ length: Math.max(year, currentYear) - firstYear + 1 }, (_, index) => firstYear + index).reverse();
-  return { years, totals, buckets, distributionCount: distributions.length };
+  return {
+    years,
+    totals: reportAmounts(totals),
+    buckets: buckets.map((bucket) => ({ number: bucket.number, ...reportAmounts(bucket) })),
+    distributionCount: distributions.length,
+  };
 }

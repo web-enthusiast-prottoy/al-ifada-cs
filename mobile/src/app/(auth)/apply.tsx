@@ -119,7 +119,7 @@ export default function ApplyScreen() {
     if (!fullName.trim()) return "আপনার পূর্ণ নাম লিখুন।";
     if (banglaDigitsToAscii(phone.trim()).length < 11) return "সঠিক ১১ সংখ্যার মোবাইল নম্বর লিখুন।";
     if (!address.trim()) return "আপনার বর্তমান ঠিকানা লিখুন।";
-    if (password.length < 6) return "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।";
+    if (password.trim().length < 8) return "পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।";
     if (gender === "female" && !proxyName.trim()) return "পুরুষ অভিভাবক বা প্রতিনিধির নাম লিখুন।";
     return null;
   }
@@ -256,7 +256,7 @@ export default function ApplyScreen() {
                 <AuthInput compact label="বর্তমান ঠিকানা" value={address} onChangeText={setAddress}
                   autoComplete="street-address" multiline maxLength={maxAddressLength}
                   placeholder="বাসা বা গ্রাম, এলাকা, উপজেলা ও জেলা" style={styles.addressInput} />
-                <AuthPasswordInput compact label="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" value={password}
+                <AuthPasswordInput compact label="পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)" value={password}
                   onChangeText={setPassword} autoComplete="new-password" placeholder="পাসওয়ার্ড লিখুন" />
 
                 <View style={styles.controlGroup}>

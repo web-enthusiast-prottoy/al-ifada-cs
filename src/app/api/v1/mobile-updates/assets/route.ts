@@ -1,33 +1,43 @@
-import fs from "fs/promises";
-import path from "path";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { NextRequest } from "next/server";
-import { getBundlesRootDir, getMimeType, isValidRuntimeVersion } from "@/lib/mobile-updates";
+import {
+  getBundlesRootDir,
+  getMimeType,
+  isConfiguredMobileRuntime,
+  isUpdateAssetPath,
+  isUpdateReleaseId,
+  isValidRuntimeVersion,
+  legacyMobileRuntimes,
+} from "@/lib/mobile-updates";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   const asset = request.nextUrl.searchParams.get("asset");
   const runtimeVersion = request.nextUrl.searchParams.get("runtimeVersion");
+  const release = request.nextUrl.searchParams.get("release");
   const ext = request.nextUrl.searchParams.get("ext") ?? undefined;
 
-  if (!asset || !runtimeVersion || !isValidRuntimeVersion(runtimeVersion)) {
+  if (!asset || !isUpdateAssetPath(asset) || !runtimeVersion || !isValidRuntimeVersion(runtimeVersion)
+    || (release && !isUpdateReleaseId(release))) {
     return Response.json({ error: "Invalid asset request" }, { status: 400 });
   }
 
-  const bundleRoot = path.resolve(getBundlesRootDir(), runtimeVersion);
-  const resolvedPath = path.resolve(bundleRoot, asset);
-
-  if (!resolvedPath.startsWith(`${bundleRoot}${path.sep}`)) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
+  const legacy = !release && legacyMobileRuntimes.has(runtimeVersion) && process.env.ACS_MOBILE_OTA_PROFILE !== "preview";
+  if (!legacy && (!release || !isConfiguredMobileRuntime(runtimeVersion))) {
+    return Response.json({ error: "Asset not found" }, { status: 404 });
   }
+  const runtimeDir = path.resolve(getBundlesRootDir(), runtimeVersion);
+  const bundleDir = release ? path.join(runtimeDir, "releases", release, "bundle") : runtimeDir;
 
   try {
-    const fileBuffer = await fs.readFile(resolvedPath);
+    const fileBuffer = await fs.readFile(path.join(bundleDir, asset));
     return new Response(fileBuffer, {
-      status: 200,
       headers: {
-        "content-type": getMimeType(resolvedPath, ext),
+        "content-type": getMimeType(asset, ext),
         "cache-control": "public, max-age=31536000, immutable",
+        "x-content-type-options": "nosniff",
       },
     });
   } catch {

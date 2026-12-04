@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
+import { allowsWebOrigin, clearSessionCookie, revokeSession } from "@/lib/auth";
 
-export async function POST() {
-  const response = NextResponse.json({
-    success: true,
-    message: "লগআউট সফল হয়েছে।",
-  });
-
-  response.cookies.delete("acs_token");
-  return response;
+export async function POST(request: Request) {
+  if (!allowsWebOrigin(request)) return NextResponse.json({ error: "এই অনুরোধটি অনুমোদিত নয়।" }, { status: 403 });
+  try {
+    await revokeSession(request);
+    const response = NextResponse.json({ success: true, message: "লগআউট সফল হয়েছে।" });
+    clearSessionCookie(response);
+    return response;
+  } catch {
+    console.error("Session revocation failed");
+    return NextResponse.json({ error: "লগআউট সম্পন্ন হয়নি। আবার চেষ্টা করুন।" }, { status: 503 });
+  }
 }

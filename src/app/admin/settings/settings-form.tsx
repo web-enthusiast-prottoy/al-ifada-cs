@@ -1,43 +1,33 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import type { PortalSettings } from "@prisma/client";
 import { CalendarDays, HandCoins, Save, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
-const mobileFields = [
-  ["bkashNumber", "বিকাশ নম্বর"],
-  ["nagadNumber", "নগদ নম্বর"],
-  ["rocketNumber", "রকেট নম্বর"],
-] as const;
-
-const bankFields = [
-  ["bankName", "ব্যাংকের নাম"],
-  ["bankAccountName", "ব্যাংক অ্যাকাউন্টের নাম"],
-  ["bankAccountNumber", "ব্যাংক অ্যাকাউন্ট নম্বর"],
-  ["bankBranch", "ব্যাংকের শাখা"],
-  ["bankRoutingNumber", "রাউটিং নম্বর"],
-] as const;
+import { bankAccountFields, mobileAccountFields } from "@/lib/receiving-accounts";
 
 const card = "min-w-0 rounded-[14px] border border-slate-200 bg-white";
 const heading = "flex items-center gap-2.5 border-b border-slate-200 px-4 py-4 sm:px-6 sm:py-5";
 const title = "text-[21px] text-acs-emerald-950 sm:text-2xl";
 
 export function SettingsForm({ settings }: { settings: PortalSettings }) {
-  const [revision, setRevision] = useState(settings.revision);
+  const router = useRouter();
+  const [savedRevision, setSavedRevision] = useState(settings.revision);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     const fields = new FormData(event.currentTarget);
-    fields.set("revision", String(revision));
+    fields.set("revision", String(Math.max(settings.revision, savedRevision)));
     setBusy(true);
     setError("");
-    setSaved(false);
+    setSaved("");
     try {
       const response = await fetch("/api/v1/admin/settings", { method: "PATCH", body: fields });
       const result = await response.json();
@@ -45,8 +35,11 @@ export function SettingsForm({ settings }: { settings: PortalSettings }) {
         setError(result.error ?? "সেটিংস সংরক্ষণ করা যায়নি।");
         return;
       }
-      setRevision(result.revision);
-      setSaved(true);
+      setSavedRevision(result.revision);
+      setSaved(result.receivingApprovalPending
+        ? "পেমেন্ট গ্রহণের তথ্য পর্যালোচনার জন্য পাঠানো হয়েছে।"
+        : "সেটিংস সংরক্ষণ হয়েছে।");
+      router.refresh();
     } catch {
       setError("সেটিংস সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
     } finally {
@@ -55,18 +48,19 @@ export function SettingsForm({ settings }: { settings: PortalSettings }) {
   }
 
   return (
-    <form onSubmit={submit} onChange={() => setSaved(false)} className="space-y-5">
-      <fieldset disabled={busy} className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+    <form onSubmit={submit} onChange={() => setSaved("")} className="space-y-5">
+      <fieldset key={settings.revision} disabled={busy} className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         <section aria-labelledby="receiving-settings" className={card}>
           <header className={heading}>
             <Wallet className="h-5 w-5 shrink-0 text-acs-emerald-800" aria-hidden="true" />
             <h2 id="receiving-settings" className={title}>পেমেন্ট গ্রহণের তথ্য</h2>
           </header>
           <div className="divide-y divide-slate-100 px-4 sm:px-6">
+            <p className="py-3 text-sm text-slate-700">নতুন পেমেন্ট তথ্য চালু করতে অন্য একজন অ্যাডমিনের অনুমোদন প্রয়োজন।</p>
             <div className="space-y-3 py-4">
               <h3 className="text-lg text-acs-emerald-950">মোবাইল ব্যাংকিং</h3>
               <div className="grid gap-3 sm:grid-cols-3">
-                {mobileFields.map(([field, label]) => (
+                {mobileAccountFields.map(([field, label]) => (
                   <Input key={field} id={field} name={field} label={label} inputMode="tel" defaultValue={settings[field]} maxLength={120} />
                 ))}
               </div>
@@ -74,7 +68,7 @@ export function SettingsForm({ settings }: { settings: PortalSettings }) {
             <div className="space-y-3 py-4">
               <h3 className="text-lg text-acs-emerald-950">ব্যাংক ট্রান্সফার</h3>
               <div className="grid gap-3 sm:grid-cols-2">
-                {bankFields.map(([field, label]) => (
+                {bankAccountFields.map(([field, label]) => (
                   <Input key={field} id={field} name={field} label={label} defaultValue={settings[field]} maxLength={120} />
                 ))}
               </div>
@@ -118,7 +112,7 @@ export function SettingsForm({ settings }: { settings: PortalSettings }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
         <div className="min-w-0">
           {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
-          {saved && <p role="status" className="text-sm text-acs-emerald-800">সেটিংস সংরক্ষণ হয়েছে।</p>}
+          {saved && <p role="status" className="text-sm text-acs-emerald-800">{saved}</p>}
         </div>
         <Button type="submit" isLoading={busy} className="ml-auto w-full gap-2 sm:w-auto"><Save className="h-4 w-4" aria-hidden="true" /> সেটিংস সংরক্ষণ করুন</Button>
       </div>

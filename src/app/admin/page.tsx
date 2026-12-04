@@ -9,6 +9,7 @@ import { formatBDT, toBengaliNumerals } from "@/lib/utils";
 import { AdminPayments } from "./admin-payments";
 import { AdminProfit } from "./admin-profit";
 import { getAdminSession } from "./admin-session";
+import { LedgerReconciliation } from "./ledger-reconciliation";
 import { adminHeading, adminPage, dashboardColumns, dashboardStats, dashboardStatCard } from "./admin-skeleton";
 
 const monthFormat = new Intl.DateTimeFormat("bn-BD", {
@@ -38,7 +39,7 @@ export default async function AdminPage({
     return (
       <main className={adminPage}>
         <h1 className={adminHeading}>কিস্তি</h1>
-        <AdminPayments preview={false} initialPage={page} initialQuery={filters.toString()} />
+        <AdminPayments preview={false} initialPage={page} initialQuery={filters.toString()} canReverse={user.role === "ADMIN"} />
       </main>
     );
   }
@@ -125,6 +126,7 @@ export default async function AdminPage({
           </dl>
         </section>
       </div>
+      {user.role === "ADMIN" && <LedgerReconciliation />}
     </main>
   );
 }

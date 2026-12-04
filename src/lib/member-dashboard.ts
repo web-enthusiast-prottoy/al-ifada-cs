@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import type { getAuthenticatedUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { qardEligibility } from "@/lib/qard";
@@ -10,7 +11,7 @@ const monthFormat = new Intl.DateTimeFormat("en-CA", {
 
 export async function getMemberMetrics(user: Member) {
   const currentYearMonth = monthFormat.format(new Date());
-  const [latest, currentMonthPayments, profit] = await Promise.all([
+  const [latest, currentMonthPayments, profit, approvedWithdrawals] = await Promise.all([
     prisma.passbookEntry.findFirst({
       where: { memberId: user.id },
       orderBy: [{ entryDate: "desc" }, { createdAt: "desc" }, { id: "desc" }],
@@ -28,23 +29,27 @@ export async function getMemberMetrics(user: Member) {
       where: { memberId: user.id },
       _sum: { profitAmount: true },
     }),
+    prisma.withdrawalRequest.aggregate({
+      where: { memberId: user.id, status: "APPROVED" }, _sum: { amountPoisha: true },
+    }),
   ]);
-  const totalAccumulatedSavings = latest?.runningBalance ?? 0;
-  const totalProfitEarned = profit._sum.profitAmount ?? 0;
+  const totalAccumulatedSavings = Number(latest?.runningBalance ?? 0);
+  const totalProfitEarned = Number(profit._sum.profitAmount ?? 0);
+  const availableSavings = Prisma.Decimal.max(0, new Prisma.Decimal(latest?.runningBalance ?? 0)
+    .minus(new Prisma.Decimal(approvedWithdrawals._sum.amountPoisha ?? 0).div(100)));
 
-  const paidPoisha = currentMonthPayments
-    .filter((payment) => payment.status === "VERIFIED")
-    .reduce((sum, payment) => sum + Math.round(payment.amount * 100), 0);
-  const pendingPoisha = currentMonthPayments
-    .filter((payment) => payment.status === "PENDING")
-    .reduce((sum, payment) => sum + Math.round(payment.amount * 100), 0);
-  const duePoisha = Math.max(0, Math.round(user.monthlyCommitment * 100) - paidPoisha);
-  const currentMonthStatus = duePoisha === 0 ? "PAID" : pendingPoisha > 0 ? "PENDING"
-    : paidPoisha > 0 ? "PARTIAL" : currentMonthPayments.some((payment) => payment.status === "REJECTED") ? "REJECTED" : "DUE";
+  const paid = currentMonthPayments.filter((payment) => payment.status === "VERIFIED")
+    .reduce((sum, payment) => sum.plus(payment.amount), new Prisma.Decimal(0));
+  const pending = currentMonthPayments.filter((payment) => payment.status === "PENDING")
+    .reduce((sum, payment) => sum.plus(payment.amount), new Prisma.Decimal(0));
+  const due = Prisma.Decimal.max(0, new Prisma.Decimal(user.monthlyCommitment).minus(paid));
+  const rejected = currentMonthPayments.find((payment) => payment.status === "REJECTED" || payment.status === "REVERSED");
+  const currentMonthStatus = due.isZero() ? "PAID" : pending.gt(0) ? "PENDING"
+    : paid.gt(0) ? "PARTIAL" : rejected ? "REJECTED" : "DUE";
   const currentMonthPayment = currentMonthPayments.find((payment) => {
     if (currentMonthStatus === "PENDING") return payment.status === "PENDING";
     if (currentMonthStatus === "PAID" || currentMonthStatus === "PARTIAL") return payment.status === "VERIFIED";
-    return payment.status === "REJECTED";
+    return payment.id === rejected?.id;
   }) ?? null;
 
   const returnOnSpentPercent = totalAccumulatedSavings > 0
@@ -54,35 +59,41 @@ export async function getMemberMetrics(user: Member) {
   return {
     totalAccumulatedSavings,
     activeShares: user.activeShares,
-    monthlyCommitment: user.monthlyCommitment,
+    monthlyCommitment: Number(user.monthlyCommitment),
     currentMonthStatus,
-    currentMonthPayment,
+    currentMonthPayment: currentMonthPayment && {
+      ...currentMonthPayment,
+      amount: Number(currentMonthPayment.amount),
+      status: currentMonthPayment.status === "REVERSED" ? "REJECTED" : currentMonthPayment.status,
+      rejectionReason: currentMonthPayment.reversalReason ?? currentMonthPayment.rejectionReason,
+    },
     currentYearMonth,
-    currentMonthPaidAmount: paidPoisha / 100,
-    currentMonthPendingAmount: pendingPoisha / 100,
-    currentMonthDueAmount: duePoisha / 100,
+    currentMonthPaidAmount: Number(paid),
+    currentMonthPendingAmount: Number(pending),
+    currentMonthDueAmount: Number(due),
     totalProfitEarned,
     returnOnSpentPercent,
-    qardStatus: qardEligibility(user, totalAccumulatedSavings),
+    qardStatus: qardEligibility(user, Number(availableSavings)),
   } as const;
 }
 
-export function getMemberProfitHistory(memberId: string, take?: number) {
-  return prisma.memberProfitCredit.findMany({
+export async function getMemberProfitHistory(memberId: string, take?: number) {
+  const credits = await prisma.memberProfitCredit.findMany({
     where: { memberId },
     select: {
       id: true, creditedAt: true, profitAmount: true, shareCount: true,
-      distribution: { select: { cycleName: true } },
+      distribution: { select: { cycleName: true, period: true, payoutTreatment: true } },
     },
     orderBy: [{ creditedAt: "desc" }, { id: "desc" }],
     take,
   });
+  return credits.map((credit) => ({ ...credit, profitAmount: Number(credit.profitAmount) }));
 }
 
-export function getMemberPassbook(memberId: string, withdrawalsOnly = false) {
-  return prisma.passbookEntry.findMany({
+export async function getMemberPassbook(memberId: string, withdrawalsOnly = false) {
+  const entries = await prisma.passbookEntry.findMany({
     where: { memberId, ...(withdrawalsOnly && { withdrawalAmount: { gt: 0 } }) },
-    orderBy: { entryDate: "asc" },
+    orderBy: [{ entryDate: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     include: {
       payment: {
         select: {
@@ -93,4 +104,10 @@ export function getMemberPassbook(memberId: string, withdrawalsOnly = false) {
       },
     },
   });
+  return entries.map((entry) => ({
+    ...entry,
+    depositAmount: Number(entry.depositAmount),
+    withdrawalAmount: Number(entry.withdrawalAmount),
+    runningBalance: Number(entry.runningBalance),
+  }));
 }

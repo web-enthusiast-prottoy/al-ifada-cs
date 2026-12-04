@@ -40,8 +40,8 @@ export default async function MemberPage({ searchParams }: {
   ]);
 
   const profitHistory = credits && { history: credits.map((row) => ({ ...row, creditedAt: row.creditedAt.toISOString() })) };
-  const ledgerHistory = ledger && { entries: ledger.map(({ id, entryDate, particulars, depositAmount, withdrawalAmount, runningBalance }) => ({
-    id, entryDate: entryDate.toISOString(), particulars, depositAmount, withdrawalAmount, runningBalance,
+  const ledgerHistory = ledger && { entries: ledger.map(({ id, entryDate, particulars, depositAmount, withdrawalAmount, runningBalance, reversalPaymentId }) => ({
+    id, entryDate: entryDate.toISOString(), particulars, depositAmount, withdrawalAmount, runningBalance, reversalPaymentId,
   })) };
 
   return (
@@ -54,16 +54,18 @@ export default async function MemberPage({ searchParams }: {
       initialWithdrawals={forPayments ? ledgerHistory : undefined}
       initialPayments={payments && {
         receivingAccounts: payments.receivingAccounts,
+        receivingAccountRevision: payments.receivingAccountRevision,
         installmentWindow: payments.installmentWindow,
-        payments: payments.payments.map(({ id, installmentMonth, amount, paymentMethod, transactionId, paymentType, status, submittedAt, rejectionReason }) => ({
+        payments: payments.payments.map(({ id, installmentMonth, amount, paymentMethod, transactionId, paymentType, status, submittedAt, rejectionReason, reversalReason }) => ({
           id, installmentMonth, amount, paymentMethod, transactionId, paymentType,
-          status: status as PaymentStatus, submittedAt: submittedAt.toISOString(), rejectionReason,
+          status: status as PaymentStatus, submittedAt: submittedAt.toISOString(), rejectionReason, reversalReason,
         })),
       }}
       initialQard={qard && {
         options: qard.options,
         latestApplication: qard.latestApplication && {
           ...qard.latestApplication, submittedAt: qard.latestApplication.submittedAt.toISOString(),
+          decidedAt: qard.latestApplication.decidedAt?.toISOString() ?? null,
         },
       }}
       initialMember={{
@@ -72,7 +74,7 @@ export default async function MemberPage({ searchParams }: {
         dateOfBirth: user.dateOfBirth,
         fundType: user.fundType,
         activeShares: user.activeShares,
-        monthlyCommitment: user.monthlyCommitment,
+        monthlyCommitment: Number(user.monthlyCommitment),
         passbookNumber: user.passbookNumber,
         joinedDate: user.joinedDate.toISOString(),
         status: user.status,

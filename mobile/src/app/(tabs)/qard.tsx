@@ -215,11 +215,14 @@ export default function QardScreen() {
               <View style={styles.latestBox}>
                 <CheckCircle2 size={18} color={colors.emerald800} />
                 <View style={styles.flex}>
-                  <AppText style={styles.latestTitle}>সর্বশেষ আবেদন জমা হয়েছে</AppText>
+                  <AppText style={styles.latestTitle}>
+                    {qardData.latestApplication.status === "APPROVED" ? "আবেদন অনুমোদিত" : qardData.latestApplication.status === "REJECTED" ? "আবেদন অনুমোদিত হয়নি" : "আবেদন পর্যালোচনায় আছে"}
+                  </AppText>
                   <AcsText style={styles.latestSub} englishWeight="medium">
                     পরিমাণ: {formatBDT(qardData.latestApplication.amountPoisha / 100)} • তারিখ:{" "}
                     {formatDate(qardData.latestApplication.submittedAt)}
                   </AcsText>
+                  {qardData.latestApplication.decisionReason ? <AppText style={styles.latestSub}>{qardData.latestApplication.decisionReason}</AppText> : null}
                 </View>
               </View>
             ) : null}

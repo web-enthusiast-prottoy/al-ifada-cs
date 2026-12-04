@@ -20,7 +20,7 @@ import { exportPassbook } from "@/lib/passbook-export";
 import type { PaymentItem, PaymentsResponse } from "@/lib/types";
 import { colors, fonts } from "@/theme/tokens";
 
-const filters = ["all", "PENDING", "VERIFIED", "REJECTED"] as const;
+const filters = ["all", "PENDING", "VERIFIED", "REJECTED", "REVERSED"] as const;
 type Filter = typeof filters[number];
 type Stage = "methods" | "form" | "month";
 
@@ -70,7 +70,7 @@ export default function PaymentsScreen() {
     setLoading(true);
     setError(null);
     try {
-      const result = await apiRequest<PaymentsResponse>("/api/v1/member/payments");
+      const result = await apiRequest<PaymentsResponse>("/api/v1/member/payments?statusVersion=2");
       if (id === requestId.current) setResponse({ owner, data: result });
     } catch (err) {
       if (id === requestId.current) {
@@ -145,8 +145,8 @@ export default function PaymentsScreen() {
       const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
       if (picked.canceled || !picked.assets[0]) return;
       const asset = picked.assets[0];
-      if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
-        setFormError("স্লিপের ছবির আকার সর্বোচ্চ ৫ মেগাবাইট হতে পারবে।");
+      if (asset.fileSize && asset.fileSize > 4 * 1024 * 1024) {
+        setFormError("স্লিপের ছবির আকার সর্বোচ্চ ৪ মেগাবাইট হতে পারবে।");
         return;
       }
       const upload = new FormData();
@@ -191,6 +191,7 @@ export default function PaymentsScreen() {
         body: {
           installmentMonth: draft.month, amount, paymentMethod: draft.method,
           transactionId: reference, senderAccount: draft.sender.trim(), slipImageUrl: draft.slip?.key,
+          receivingAccountRevision: data?.receivingAccountRevision,
         },
       });
       setStage(null);
@@ -280,7 +281,7 @@ export default function PaymentsScreen() {
                   <KistiAction label="যাচাই করুন" variant="inverse" onPress={() => router.navigate("/(tabs)/profile")} />}
               </View>
             ) : <AcsAlert message="কিস্তির তথ্য দেখতে সক্রিয় সদস্য অ্যাক্সেস প্রয়োজন।" />}
-            {member.status === "PENDING" ? <AcsAlert tone="warning" message="কিস্তি জমা দিতে এনআইডি যাচাই প্রয়োজন।" /> : null}
+            {member.status === "PENDING" ? <AcsAlert tone="warning" message="কিস্তি জমা দিতে সদস্যপদ সক্রিয় হতে হবে।" /> : null}
             {error ? (
               <View>
                 <AcsAlert message={error} />
@@ -371,6 +372,7 @@ function ReceiptDetails({ payment }: { payment: PaymentItem }) {
         ))}
       </View>
       {payment.status === "REJECTED" && payment.rejectionReason ? <AcsAlert message={payment.rejectionReason} /> : null}
+      {payment.status === "REVERSED" && payment.reversalReason ? <AcsAlert message={payment.reversalReason} /> : null}
     </View>
   );
 }

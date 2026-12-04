@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 const monthFormat = new Intl.DateTimeFormat("en-CA", {
@@ -16,13 +17,13 @@ export async function getAdminMetrics() {
       _count: { _all: true },
       _sum: { activeShares: true, monthlyCommitment: true },
     }),
-    prisma.$queryRaw<{ total: number }[]>`
+    prisma.$queryRaw<{ total: Prisma.Decimal }[]>`
       SELECT COALESCE(SUM(latest."runningBalance"), 0) AS total
       FROM (
         SELECT DISTINCT ON (entry."memberId") entry."runningBalance"
         FROM "PassbookEntry" AS entry
         JOIN "User" AS member ON member."id" = entry."memberId"
-        WHERE member."role" = ${activeMember.role} AND member."status" = ${activeMember.status}
+        WHERE member."role" = ${activeMember.role}
         ORDER BY entry."memberId", entry."entryDate" DESC, entry."createdAt" DESC, entry."id" DESC
       ) AS latest
     `,
@@ -42,10 +43,10 @@ export async function getAdminMetrics() {
     }),
   ]);
 
-  const monthlyExpected = members.reduce((sum, member) => sum + (member._sum.monthlyCommitment ?? 0), 0);
-  const currentMonthCollected = collected._sum.amount ?? 0;
+  const monthlyExpected = members.reduce((sum, member) => sum + Number(member._sum.monthlyCommitment ?? 0), 0);
+  const currentMonthCollected = Number(collected._sum.amount ?? 0);
   return {
-    totalAUM: balances[0].total,
+    totalAUM: Number(balances[0].total),
     totalMembers: members.reduce((sum, member) => sum + member._count._all, 0),
     investmentMembers: members.find(({ fundType }) => fundType === "INVESTMENT")?._count._all ?? 0,
     savingsMembers: members.find(({ fundType }) => fundType === "SAVINGS")?._count._all ?? 0,
@@ -55,6 +56,6 @@ export async function getAdminMetrics() {
     currentMonth,
     currentMonthCollected,
     collectionRate: monthlyExpected > 0 ? Math.round((currentMonthCollected / monthlyExpected) * 100) : 0,
-    totalBusinessCapital: business._sum.capitalInvested ?? 0,
+    totalBusinessCapital: Number(business._sum.capitalInvested ?? 0),
   };
 }

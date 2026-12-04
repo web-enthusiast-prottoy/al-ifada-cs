@@ -2,7 +2,7 @@ import { getPortalSettings } from "@/lib/portal-settings";
 import { prisma } from "@/lib/prisma";
 import { qardOptions } from "@/lib/qard";
 
-export const qardApplicationSummary = { id: true, amountPoisha: true, submittedAt: true } as const;
+export const qardApplicationSummary = { id: true, amountPoisha: true, submittedAt: true, status: true, decidedAt: true, decisionReason: true } as const;
 
 export async function getMemberQard(memberId: string) {
   const [settings, latestApplication] = await Promise.all([

@@ -292,7 +292,7 @@ export default function HomePage() {
                 وَأَحَلَّ ٱللَّهُ ٱلْبَيْعَ وَحَرَّمَ ٱلرِّبَوٰا۟
               </p>
               <p className="mt-3 text-base text-slate-700 font-medium">
-                "আল্লাহ ব্যবসাকে হালাল এবং সুদকে হারাম করেছেন।"
+                &quot;আল্লাহ ব্যবসাকে হালাল এবং সুদকে হারাম করেছেন।&quot;
               </p>
               <p className="mt-1 text-sm text-slate-400 font-semibold tracking-wide">
                 সূরা আল-বাকারা, আয়াত ২৭৫
@@ -829,7 +829,7 @@ export default function HomePage() {
                   <Quote className="w-6 h-6 text-acs-gold-600 mb-3 mx-auto sm:mx-0 stroke-[1.75]" aria-hidden="true" />
                   
                   <blockquote className="text-base sm:text-lg text-slate-800 leading-relaxed font-normal">
-                    "সুদমুক্ত সমাজ গঠন ও হালাল উপার্জনে প্রতিটি মানুষের কষ্টার্জিত সঞ্চয়কে নিরাপদ রাখাই আল-ইফাদার মূল লক্ষ্য। আমরা বিশ্বাস করি, আমানতদারি ও সহযোগিতাই একটি আত্মনির্ভরশীল অর্থনীতির ভিত্তি।"
+                    &quot;সুদমুক্ত সমাজ গঠন ও হালাল উপার্জনে প্রতিটি মানুষের কষ্টার্জিত সঞ্চয়কে নিরাপদ রাখাই আল-ইফাদার মূল লক্ষ্য। আমরা বিশ্বাস করি, আমানতদারি ও সহযোগিতাই একটি আত্মনির্ভরশীল অর্থনীতির ভিত্তি।&quot;
                   </blockquote>
 
                   <div className="mt-6 pt-5 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

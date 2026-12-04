@@ -59,16 +59,18 @@ export async function POST(request: Request) {
 
     try {
       const application = await prisma.$transaction(async (tx) => {
-        const [member, latestEntry] = await Promise.all([
+        const [member, latestEntry, approvedWithdrawals] = await Promise.all([
           tx.user.findUnique({ where: { id: user.id }, select: { status: true, role: true, fundType: true, joinedDate: true } }),
           tx.passbookEntry.findFirst({
             where: { memberId: user.id },
-            orderBy: { entryDate: "desc" },
+            orderBy: [{ entryDate: "desc" }, { createdAt: "desc" }, { id: "desc" }],
             select: { runningBalance: true },
           }),
+          tx.withdrawalRequest.aggregate({ where: { memberId: user.id, status: "APPROVED" }, _sum: { amountPoisha: true } }),
         ]);
         if (!member || member.role !== "MEMBER") return null;
-        const eligibility = qardEligibility(member, latestEntry?.runningBalance ?? 0);
+        const available = Number(latestEntry?.runningBalance ?? 0) - (approvedWithdrawals._sum.amountPoisha ?? 0) / 100;
+        const eligibility = qardEligibility(member, Math.max(0, available));
         if (!eligibility.isEligible || amountPoisha > eligibility.limitPoisha) return null;
 
         return tx.qardApplication.create({
@@ -78,7 +80,7 @@ export async function POST(request: Request) {
           },
           select: qardApplicationSummary,
         });
-      });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
       if (!application) return failure("সদস্যতার মেয়াদ বা বর্তমান ঋণসীমা অনুযায়ী এই আবেদন করা যাবে না।", 422);
       return NextResponse.json({ application }, { status: 201, headers: privateHeaders });
     } catch (error) {

@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { isPaymentStatus, paymentStatuses, type PaymentStatus } from "@/lib/admin-payment-status";
+import { isOwnedPaymentSlip } from "@/lib/payment-reconciliation";
 import { prisma } from "@/lib/prisma";
 
 const orders: Record<string, Prisma.PaymentOrderByWithRelationInput> = {
@@ -40,7 +41,8 @@ export async function getAdminPayments(params: URLSearchParams) {
     ...(gte !== undefined || lte !== undefined ? { amount: { gte, lte } } : {}),
     ...(search && {
       AND: search.split(/\s+/u).map((term) => ({ OR: [
-        { transactionId: { contains: term } },
+        { transactionId: { contains: term, mode: "insensitive" } },
+        { reconciledReference: { contains: term, mode: "insensitive" } },
         { senderAccount: { contains: term } },
         { member: { fullName: { contains: term } } },
         { member: { memberId: { contains: term } } },
@@ -58,7 +60,9 @@ export async function getAdminPayments(params: URLSearchParams) {
         where, skip: (page - 1) * pageSize, take: pageSize,
         orderBy: [Object.hasOwn(orders, sort) ? orders[sort] : orders.oldest, { id: "asc" }],
         select: {
-          id: true, status: true, verifiedAt: true, rejectionReason: true,
+          id: true, memberId: true, status: true, verifiedAt: true, rejectionReason: true,
+          receivingAccountScope: true, reconciledReference: true, statementDate: true,
+          slipImageUrl: true, reversedAt: true, reversalReason: true,
           amount: true, installmentMonth: true, paymentMethod: true, transactionId: true, senderAccount: true, submittedAt: true,
           member: { select: { memberId: true, fullName: true, phone: true } },
         },
@@ -71,11 +75,14 @@ export async function getAdminPayments(params: URLSearchParams) {
   ]);
 
   return {
-    payments: payments.map((payment) => ({
+    payments: payments.map(({ memberId, slipImageUrl, ...payment }) => ({
       ...payment,
+      amount: Number(payment.amount),
+      hasSlip: !!slipImageUrl && isOwnedPaymentSlip(slipImageUrl, memberId),
       status: payment.status as PaymentStatus,
       submittedAt: payment.submittedAt.toISOString(),
       verifiedAt: payment.verifiedAt?.toISOString() ?? null,
+      reversedAt: payment.reversedAt?.toISOString() ?? null,
     })),
     count,
     page,

@@ -40,7 +40,7 @@ export function qardEligibility(
   const [year, month, day] = dhakaCalendar.format(now).split("-").map(Number);
   const monthsRequired = 12;
   const monthsActive = Math.max(0, (year - joinYear) * 12 + month - joinMonth - Number(day < joinDay));
-  const limitPoisha = member.fundType === "SAVINGS" ? Math.max(0, Math.floor(balance * 50)) : 0;
+  const limitPoisha = member.fundType === "SAVINGS" ? Math.max(0, Math.floor(Math.round(balance * 100) / 2)) : 0;
   return {
     isEligible: member.status === "ACTIVE" && member.fundType === "SAVINGS" && monthsActive >= monthsRequired,
     monthsActive,

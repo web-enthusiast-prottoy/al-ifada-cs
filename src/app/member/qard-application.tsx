@@ -12,6 +12,9 @@ interface SubmittedApplication {
   id: string;
   amountPoisha: number;
   submittedAt: string;
+  status?: string;
+  decidedAt?: string | null;
+  decisionReason?: string | null;
 }
 
 export type QardData = { options: QardOptions; latestApplication: SubmittedApplication | null };
@@ -153,11 +156,12 @@ export function QardApplication({
             <div className="member-motion-enter mb-4 rounded-lg bg-acs-emerald-50 p-4">
               <p ref={confirmation} tabIndex={-1} role="status" className="flex items-center gap-2 font-semibold text-acs-emerald-950">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                আবেদন পাওয়া গেছে।
+                {latest.status === "APPROVED" ? "আবেদন অনুমোদিত" : latest.status === "REJECTED" ? "আবেদন অনুমোদিত হয়নি" : "আবেদন পর্যালোচনায় আছে"}
               </p>
               <p className="mt-1 text-sm text-slate-700">
-                ৳{amountFormat.format(latest.amountPoisha / 100)} টাকার আবেদন জমা হয়েছে {dateFormat.format(new Date(latest.submittedAt))}। সমিতি আবেদনটি যাচাই করবে।
+                ৳{amountFormat.format(latest.amountPoisha / 100)} টাকার আবেদন জমা হয়েছে {dateFormat.format(new Date(latest.submittedAt))}।
               </p>
+              {latest.decisionReason && <p className="mt-1 text-sm text-slate-700">{latest.decisionReason}</p>}
             </div>
           )}
           {!options?.open ? (

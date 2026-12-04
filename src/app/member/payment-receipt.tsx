@@ -14,6 +14,8 @@ export interface PaymentReceiptData {
   fields: { label: string; value: string }[];
   note?: string;
   filename: string;
+  title?: string;
+  amountLabel?: string;
 }
 
 export function PaymentReceipt({
@@ -128,13 +130,13 @@ export function PaymentReceipt({
             <div>
               <p className="text-sm font-semibold text-acs-emerald-950">আল-ইফাদা কো-অপারেটিভ সেভিংস</p>
               <h3 className="mt-0.5 text-xl text-acs-emerald-950 sm:text-2xl">
-                {receipt.approved ? "কিস্তির রসিদ" : "কিস্তির বিবরণ"}
+                {receipt.title ?? (receipt.approved ? "কিস্তির রসিদ" : "কিস্তির বিবরণ")}
               </h3>
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 py-4">
             <div>
-              <p className="text-sm text-slate-600">{receipt.approved ? "জমার পরিমাণ" : "পাঠানো টাকার পরিমাণ"}</p>
+              <p className="text-sm text-slate-600">{receipt.amountLabel ?? (receipt.approved ? "জমার পরিমাণ" : "পাঠানো টাকার পরিমাণ")}</p>
               <p className="text-3xl font-semibold tabular-nums text-acs-emerald-950">{receipt.amount}</p>
             </div>
             {receipt.status}

@@ -4,11 +4,12 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpRight, ChartNoAxesCombined, ChevronDown, HandCoins, LayoutDashboard, LogOut, Megaphone, Menu, ReceiptText, SlidersHorizontal, UserRound } from "lucide-react";
+import { ArrowUpRight, ChartNoAxesCombined, ChevronDown, HandCoins, LayoutDashboard, LogOut, Megaphone, Menu, ReceiptText, SlidersHorizontal, UserRound, UserRoundCheck } from "lucide-react";
 
 const sections = [
   { href: "/admin", label: "ড্যাশবোর্ড", Icon: LayoutDashboard },
   { href: "/admin?view=payments", label: "কিস্তি", Icon: ReceiptText },
+  { href: "/admin/members", label: "সদস্য যাচাই", Icon: UserRoundCheck, adminOnly: true },
   { href: "/admin?view=profit", label: "লভ্যাংশ", Icon: ChartNoAxesCombined, adminOnly: true },
   { href: "/admin/qard", label: "কর্জ আবেদন", Icon: HandCoins, adminOnly: true },
   { href: "/admin/notices", label: "নোটিশ", Icon: Megaphone, adminOnly: true },
@@ -83,9 +84,9 @@ export function AdminNavigation({ isAdmin }: { isAdmin: boolean }) {
           </span>
         </Link>
 
-        <nav aria-label="অ্যাডমিন নেভিগেশন" className="hidden items-center gap-0.5 lg:flex xl:gap-1.5">{links}</nav>
+        <nav aria-label="অ্যাডমিন নেভিগেশন" className="hidden items-center gap-1.5 xl:flex">{links}</nav>
 
-        <details ref={navigation} className="relative ml-auto lg:hidden" onKeyDown={dismissMenu}>
+        <details ref={navigation} className="relative ml-auto xl:hidden" onKeyDown={dismissMenu}>
           <summary aria-label="নেভিগেশন" className={menuTrigger} onClick={() => { if (account.current) account.current.open = false; }}>
             <Menu className="h-5 w-5" aria-hidden="true" />
           </summary>

@@ -20,6 +20,8 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
+type MfaPhase = "otp" | "enrollment" | "setup";
+
 export default function LoginPage() {
   const router = useRouter();
   const [phone, setPhone] = useState("");
@@ -30,22 +32,28 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [passwordChanged, setPasswordChanged] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
+  const [mfaPhase, setMfaPhase] = useState<MfaPhase | null>(null);
+  const [enrollmentCode, setEnrollmentCode] = useState("");
+  const [totpSecret, setTotpSecret] = useState("");
+  const [otp, setOtp] = useState("");
   const helpModalRef = useRef<HTMLDivElement>(null);
 
-  // Load saved phone if rememberMe was previously set
   useEffect(() => {
-    setPasswordChanged(new URLSearchParams(window.location.search).get("passwordChanged") === "1");
-    const savedPhone = localStorage.getItem("acs_saved_phone");
-    if (savedPhone) {
-      setPhone(savedPhone);
-      setRememberMe(true);
-    }
+    const timer = window.setTimeout(() => {
+      setPasswordChanged(new URLSearchParams(window.location.search).get("passwordChanged") === "1");
+      const savedPhone = localStorage.getItem("acs_saved_phone");
+      if (savedPhone) {
+        setPhone(savedPhone);
+        setRememberMe(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
     if (!showHelpModal) return;
     const previous = document.activeElement as HTMLElement | null;
-    const buttons = Array.from(helpModalRef.current?.querySelectorAll("button") ?? []);
+    const buttons = Array.from(helpModalRef.current?.querySelectorAll<HTMLElement>("button, a[href]") ?? []);
     buttons[0]?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setShowHelpModal(false);
@@ -64,6 +72,13 @@ export default function LoginPage() {
       previous?.focus();
     };
   }, [showHelpModal]);
+
+  function resetMfa() {
+    setMfaPhase(null);
+    setEnrollmentCode("");
+    setTotpSecret("");
+    setOtp("");
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,13 +101,33 @@ export default function LoginPage() {
       const res = await fetch("/api/v1/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: cleanPhone, password }),
+        body: JSON.stringify({ phone: cleanPhone, password, enrollmentCode, otp }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (res.status === 428) {
+        if (data?.code === "MFA_REQUIRED") {
+          setMfaPhase("otp");
+          setOtp("");
+          return;
+        }
+        if (data?.code === "MFA_ENROLLMENT_REQUIRED" || data?.code === "MFA_ENROLLMENT_INVALID") {
+          setMfaPhase("enrollment");
+          setTotpSecret("");
+          setOtp("");
+          if (data.code === "MFA_ENROLLMENT_INVALID") setError(data.error);
+          return;
+        }
+        if (data?.code === "MFA_SETUP_CODE" && typeof data.secret === "string") {
+          setMfaPhase("setup");
+          setTotpSecret(data.secret);
+          setOtp("");
+          return;
+        }
+      }
 
-      if (!res.ok) {
-        throw new Error(data.error || "লগইন করা যায়নি। মোবাইল নম্বর বা পাসওয়ার্ড ভুল হয়েছে।");
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || "লগইন করা যায়নি। আবার চেষ্টা করুন।");
       }
 
       // Handle remember me
@@ -257,7 +292,7 @@ export default function LoginPage() {
               autoComplete="tel"
               placeholder="যেমন: 01811111111"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => { setPhone(e.target.value); resetMfa(); }}
               leftIcon={<Phone className="w-4 h-4" />}
               required
             />
@@ -269,7 +304,7 @@ export default function LoginPage() {
               autoComplete="current-password"
               placeholder="পাসওয়ার্ড লিখুন"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => { setPassword(e.target.value); resetMfa(); }}
               leftIcon={<Lock className="w-4 h-4" />}
               rightElement={
                 <button
@@ -284,6 +319,26 @@ export default function LoginPage() {
               className="pr-16"
               required
             />
+
+            {(mfaPhase === "enrollment" || mfaPhase === "setup") && (
+              <Input id="login-enrollment" label="অফিসের সেটআপ কোড" type="password"
+                autoComplete="off" value={enrollmentCode} maxLength={60} required
+                onChange={(event) => {
+                  setEnrollmentCode(event.target.value);
+                  setMfaPhase("enrollment");
+                  setTotpSecret("");
+                  setOtp("");
+                }} />
+            )}
+            {mfaPhase === "setup" && (
+              <Input id="login-totp-key" label="অথেন্টিকেটর অ্যাপের চাবি" value={totpSecret} readOnly
+                dir="ltr" helperText="অথেন্টিকেটর অ্যাপে সময়ভিত্তিক অ্যাকাউন্ট তৈরি করে এই চাবিটি যোগ করুন। চাবিটি অন্য কারও সঙ্গে শেয়ার করবেন না।" />
+            )}
+            {(mfaPhase === "otp" || mfaPhase === "setup") && (
+              <Input id="login-otp" label="অথেন্টিকেটরের ছয় অঙ্কের কোড" value={otp}
+                onChange={(event) => setOtp(event.target.value)} inputMode="numeric"
+                autoComplete="one-time-code" maxLength={6} required />
+            )}
 
             {/* Remember Me & Help Trigger */}
             <div className="flex items-center justify-between text-sm">
@@ -314,7 +369,7 @@ export default function LoginPage() {
               className="w-full shadow-sm mt-2"
               isLoading={isLoading}
             >
-              {isLoading ? "প্রবেশ করা হচ্ছে..." : "লগইন করুন"}
+              {mfaPhase === "enrollment" ? "সেটআপ চালু করুন" : "লগইন করুন"}
             </Button>
           </form>
         </div>
@@ -359,13 +414,13 @@ export default function LoginPage() {
             </div>
 
             <p className="text-sm leading-relaxed text-slate-700">
-              নিরাপত্তার স্বার্থে পাসওয়ার্ড পরিবর্তন বা রিসেট করতে আপনার নিবন্ধিত মোবাইল নম্বর ও পাসবই নম্বরসহ সমিতির কেন্দ্রীয় কার্যালয়ে বা অফিসিয়াল হটলাইনে যোগাযোগ করুন।
+              সদস্যের পাসওয়ার্ড পরিবর্তনের জন্য নিবন্ধিত মোবাইল নম্বর ও সদস্য নম্বর নিয়ে সমিতির কার্যালয়ে যোগাযোগ করুন। কার্যালয়ের দেওয়া একবার ব্যবহারযোগ্য কোডটি নিচের পাতায় দিন।
             </p>
 
             <div className="mt-6 pt-4 border-t border-slate-100 flex justify-end">
-              <Button variant="primary" size="sm" onClick={() => setShowHelpModal(false)}>
-                ঠিক আছে
-              </Button>
+              <Link href="/login/reset" className="inline-flex min-h-11 items-center rounded-lg bg-acs-emerald-800 px-4 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2">
+                অফিসের কোড দিন
+              </Link>
             </div>
           </div>
         </div>

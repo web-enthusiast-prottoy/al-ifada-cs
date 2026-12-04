@@ -4,6 +4,19 @@ import path from "path";
 
 export type SupportedPlatform = "android" | "ios";
 
+export const legacyMobileRuntimes = new Set(["1.0.0", "1.0.1"]);
+export const mobileUpdateSignatureAlgorithm = "rsa-v1_5-sha256";
+
+export interface MobileUpdateRelease {
+  runtimeVersion: string;
+  profile: "preview" | "production";
+  origin: string;
+  assetReleaseId: string;
+  createdAt: string;
+  keyId?: string;
+  manifests: Record<SupportedPlatform, { bodyJson: string; signature?: string }>;
+}
+
 interface ExportedAsset {
   path: string;
   ext: string;
@@ -45,7 +58,49 @@ export function getBundlesRootDir(): string {
 }
 
 export function isValidRuntimeVersion(value: string): boolean {
-  return /^[a-zA-Z0-9._-]+$/.test(value);
+  return /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(value);
+}
+
+export function isUpdateReleaseId(value: string) {
+  return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
+}
+
+export function isUpdateAssetPath(value: string) {
+  return /^(?:assets\/[a-f0-9]{32}|_expo\/static\/js\/(?:android|ios)\/[a-zA-Z0-9_-]+\.(?:js|hbc))$/.test(value);
+}
+
+export function isConfiguredMobileRuntime(runtimeVersion: string) {
+  const profile = process.env.ACS_MOBILE_OTA_PROFILE;
+  return (profile === "preview" && runtimeVersion.endsWith("-preview"))
+    || (profile === "production" && !runtimeVersion.endsWith("-preview") && !legacyMobileRuntimes.has(runtimeVersion));
+}
+
+export async function readUpdateRelease(runtimeDir: string, releaseId: string): Promise<MobileUpdateRelease> {
+  if (!isUpdateReleaseId(releaseId)) throw new Error("Invalid update release ID.");
+  return JSON.parse(await fs.readFile(path.join(runtimeDir, "releases", releaseId, "release.json"), "utf-8")) as MobileUpdateRelease;
+}
+
+export async function getPublishedUpdate(runtimeVersion: string): Promise<MobileUpdateRelease | null> {
+  if (!isValidRuntimeVersion(runtimeVersion) || !isConfiguredMobileRuntime(runtimeVersion)) return null;
+  const runtimeDir = path.join(getBundlesRootDir(), runtimeVersion);
+  let active;
+  try {
+    active = JSON.parse(await fs.readFile(path.join(runtimeDir, "active.json"), "utf8")) as { releaseId: string };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+
+  const release = await readUpdateRelease(runtimeDir, active.releaseId);
+  if (release.runtimeVersion !== runtimeVersion || release.profile !== process.env.ACS_MOBILE_OTA_PROFILE
+    || release.origin !== process.env.ACS_MOBILE_OTA_ORIGIN || !isUpdateReleaseId(release.assetReleaseId)) {
+    throw new Error("Mobile update does not match this deployment.");
+  }
+  return release;
+}
+
+export function noMobileUpdate(): Response {
+  return new Response(null, { status: 204, headers: mobileUpdateHeaders });
 }
 
 export function getMimeType(filePath: string, fallbackExt?: string): string {
@@ -70,31 +125,33 @@ async function hashFile(filePath: string): Promise<{ hash: string; key: string }
   return { hash, key };
 }
 
-export function buildMultipartResponse(
-  parts: Array<{ name: string; body: unknown }>,
-  status = 200
-): Response {
-  const boundary = `expo-updates-${crypto.randomBytes(12).toString("hex")}`;
-  const chunks = parts.map(
-    (part) =>
-      `--${boundary}\r\n` +
-      `Content-Disposition: form-data; name="${part.name}"\r\n` +
-      `Content-Type: application/json; charset=utf-8\r\n\r\n` +
-      `${JSON.stringify(part.body)}\r\n`
-  );
-  const payload = `${chunks.join("")}--${boundary}--\r\n`;
+const mobileUpdateHeaders = {
+  "expo-protocol-version": "1",
+  "expo-sfv-version": "0",
+  "cache-control": "private, no-store",
+};
 
-  return new Response(payload, {
-    status,
-    headers: {
-      "expo-protocol-version": "1",
-      "expo-sfv-version": "0",
-      "cache-control": "no-store, no-cache, must-revalidate, max-age=0",
-      "cdn-cache-control": "no-store",
-      "vercel-cdn-cache-control": "no-store",
-      "content-type": `multipart/mixed; boundary=${boundary}`,
-    },
+type MobileUpdatePart = { name: string; signature?: string } & ({ body: unknown } | { bodyJson: string });
+
+export function buildMultipartResponse(parts: MobileUpdatePart[]): Response {
+  const boundary = `expo-updates-${crypto.randomBytes(12).toString("hex")}`;
+  const chunks = parts.map((part) => {
+    const bodyJson = "bodyJson" in part ? part.bodyJson : JSON.stringify(part.body);
+    const signature = part.signature ? `expo-signature: ${part.signature}\r\n` : "";
+    return `--${boundary}\r\nContent-Disposition: form-data; name="${part.name}"\r\n`
+      + `Content-Type: application/json; charset=utf-8\r\n${signature}\r\n${bodyJson}\r\n`;
   });
+
+  return new Response(`${chunks.join("")}--${boundary}--\r\n`, {
+    headers: { ...mobileUpdateHeaders, "content-type": `multipart/mixed; boundary=${boundary}` },
+  });
+}
+
+export function acceptsUpdateSignature(header: string | null, keyId: string): boolean {
+  const values = header?.split(",").map((value) => value.trim()) ?? [];
+  return (values.includes("sig") || values.includes("sig=?1"))
+    && values.includes(`keyid="${keyId}"`)
+    && values.includes(`alg="${mobileUpdateSignatureAlgorithm}"`);
 }
 
 export async function buildUpdateManifest(params: {
@@ -102,14 +159,17 @@ export async function buildUpdateManifest(params: {
   platform: SupportedPlatform;
   origin: string;
   currentUpdateId?: string | null;
+  bundleDir?: string;
+  releaseId?: string;
+  publishedAt?: string;
 }) {
-  const { runtimeVersion, platform, origin, currentUpdateId } = params;
+  const { runtimeVersion, platform, origin, currentUpdateId, releaseId } = params;
 
   if (!isValidRuntimeVersion(runtimeVersion)) {
     return { status: "none" as const };
   }
 
-  const bundleDir = path.join(getBundlesRootDir(), runtimeVersion);
+  const bundleDir = params.bundleDir ?? path.join(getBundlesRootDir(), runtimeVersion);
   const metadataPath = path.join(bundleDir, "metadata.json");
 
   let metadataRaw: string;
@@ -147,6 +207,7 @@ export async function buildUpdateManifest(params: {
     }
   }
 
+  createdAt = params.publishedAt ?? createdAt;
   const updateId = sha256ToUuid(`${runtimeVersion}:${platform}:${metadataRaw}:${createdAt}`);
   if (currentUpdateId && currentUpdateId === updateId) {
     return { status: "up-to-date" as const, updateId };
@@ -166,17 +227,18 @@ export async function buildUpdateManifest(params: {
       runtimeVersion,
       platform,
     });
-    if (ext) {
-      query.set("ext", ext);
-    }
+    if (ext) query.set("ext", ext);
+    if (releaseId) query.set("release", releaseId);
     return `${origin}/api/v1/mobile-updates/assets?${query.toString()}`;
   };
 
+  if (!isUpdateAssetPath(platformMeta.bundle)) throw new Error("Invalid update launch asset path.");
   const launchAssetPath = path.join(bundleDir, platformMeta.bundle);
   const launchHashes = await hashFile(launchAssetPath);
 
   const assets = await Promise.all(
     (platformMeta.assets ?? []).map(async (asset) => {
+      if (!isUpdateAssetPath(asset.path)) throw new Error("Invalid update asset path.");
       const fullPath = path.join(bundleDir, asset.path);
       const { hash, key } = await hashFile(fullPath);
       const fileExt = asset.ext.startsWith(".") ? asset.ext : `.${asset.ext}`;

@@ -1,22 +1,28 @@
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
 
-const prisma = new PrismaClient();
+function checkDemoConfig() {
+  if (process.env.ACS_DEMO_SEED !== "1" || process.env.NODE_ENV === "production" || process.env.VERCEL) {
+    throw new Error("Demo seeding requires ACS_DEMO_SEED=1 on a local development machine.");
+  }
+  for (const name of ["DATABASE_URL", "DATABASE_URL_UNPOOLED"]) {
+    const url = URL.parse(process.env[name] ?? "");
+    if (!url || !["postgresql:", "postgres:"].includes(url.protocol)
+      || !["127.0.0.1", "[::1]", "localhost"].includes(url.hostname) || url.pathname !== "/acs_demo"
+      || url.search || url.hash) {
+      throw new Error("Demo seeding requires both database URLs to target the bare local PostgreSQL acs_demo database.");
+    }
+  }
 
-async function main() {
-  console.log("Seeding ACS database...");
+  const passwords = [process.env.ACS_DEMO_ADMIN_PASSWORD, process.env.ACS_DEMO_MEMBER_PASSWORD];
+  if (passwords.some((password) => !password || Buffer.byteLength(password) < 12 || Buffer.byteLength(password) > 72)
+    || passwords[0] === passwords[1]) {
+    throw new Error("Set distinct ACS_DEMO_ADMIN_PASSWORD and ACS_DEMO_MEMBER_PASSWORD values of 12 to 72 UTF-8 bytes.");
+  }
+  return passwords;
+}
 
-  // Clear existing
-  await prisma.memberProfitCredit.deleteMany();
-  await prisma.profitDistribution.deleteMany();
-  await prisma.passbookEntry.deleteMany();
-  await prisma.payment.deleteMany();
-  await prisma.businessInvestment.deleteMany();
-  await prisma.user.deleteMany();
-
-  const adminPasswordHash = await bcrypt.hash("admin123", 10);
-  const memberPasswordHash = await bcrypt.hash("member123", 10);
-
+async function seedDemo(prisma, adminPasswordHash, memberPasswordHash) {
   // 1. Create Admin / Chairman
   const admin = await prisma.user.create({
     data: {
@@ -55,7 +61,7 @@ async function main() {
   });
 
   // 3. Create Demo Member 2: Savings Fund (1 Share)
-  const member2 = await prisma.user.create({
+  await prisma.user.create({
     data: {
       memberId: "ACS20260002",
       fullName: "আব্দুর রহমান চৌধুরী",
@@ -205,10 +211,10 @@ async function main() {
   });
 
   // 7. Sample Quarter 3 Profit Distribution
-  const totalGrossProfit = 50000;
-  const devCut = totalGrossProfit * 0.4; // 20,000 (40%)
-  const pool = totalGrossProfit * 0.6; // 30,000 (60%)
-  const totalShares = 100;
+  const totalGrossProfit = 1500;
+  const devCut = totalGrossProfit * 0.4;
+  const pool = totalGrossProfit * 0.6;
+  const totalShares = member1.activeShares;
   const profitPerShare = pool / totalShares; // 300 BDT per share
 
   const dist = await prisma.profitDistribution.create({
@@ -231,21 +237,38 @@ async function main() {
       distributionId: dist.id,
       memberId: member1.id,
       shareCount: 3,
-      profitAmount: 900,
+      profitAmount: member1.activeShares * profitPerShare,
       creditedAt: new Date("2026-10-01"),
     },
   });
-
-  console.log("Seeding complete!");
-  console.log("Admin login: phone: 01700000000, pass: admin123");
-  console.log("Member login: phone: 01811111111, pass: member123");
 }
 
-main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
-  })
-  .finally(async () => {
+async function main() {
+  const passwords = checkDemoConfig();
+  const [adminPasswordHash, memberPasswordHash] = await Promise.all(passwords.map((password) => bcrypt.hash(password, 10)));
+  const prisma = new PrismaClient();
+  try {
+    await prisma.$transaction(async (tx) => {
+      const [database] = await tx.$queryRaw`SELECT current_database() AS name, host(inet_server_addr()) AS address`;
+      if (database?.name !== "acs_demo" || !["127.0.0.1", "::1"].includes(database.address)) {
+        throw new Error("Demo seeding requires a loopback PostgreSQL connection to acs_demo.");
+      }
+      const existing = await Promise.all([
+        tx.user.count(), tx.payment.count(), tx.passbookEntry.count(),
+        tx.profitDistribution.count(), tx.businessInvestment.count(), tx.memberNotice.count(),
+      ]);
+      if (existing.some(Boolean)) {
+        throw new Error("Demo seeding requires an empty database. Existing rows were left intact.");
+      }
+      await seedDemo(tx, adminPasswordHash, memberPasswordHash);
+    }, { isolationLevel: "Serializable" });
+    console.log("Local demo data loaded for admin 01700000000 and members 01811111111 and 01922222222.");
+  } finally {
     await prisma.$disconnect();
-  });
+  }
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : "Demo seeding failed.");
+  process.exitCode = 1;
+});

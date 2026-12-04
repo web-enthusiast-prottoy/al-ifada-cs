@@ -1,77 +1,59 @@
 import { NextResponse } from "next/server";
+import {
+  allowsWebOrigin, comparePassword, dummyPasswordHash, isStaffRole, normalizePhone, phoneVariants,
+  setSessionCookie, signInProfile, startSession,
+} from "@/lib/auth";
+import { authThrottle } from "@/lib/auth-throttle";
 import { prisma } from "@/lib/prisma";
-import { comparePassword, signToken } from "@/lib/auth";
+import { verifyStaffMfa } from "@/lib/staff-mfa";
+
+const messages = {
+  MFA_REQUIRED: "অথেন্টিকেটর অ্যাপের ছয় অঙ্কের কোড লিখুন।",
+  MFA_ENROLLMENT_REQUIRED: "প্রথমবার লগইনের জন্য অফিস থেকে পাওয়া সেটআপ কোড লিখুন।",
+  MFA_ENROLLMENT_INVALID: "সেটআপ কোডটি ভুল বা মেয়াদ শেষ হয়েছে। অফিসে যোগাযোগ করুন।",
+  MFA_SETUP_CODE: "অথেন্টিকেটর অ্যাপে চাবিটি যোগ করে ছয় অঙ্কের কোড লিখুন।",
+  MFA_INVALID: "অথেন্টিকেটর কোডটি ভুল বা আগে ব্যবহৃত হয়েছে। নতুন কোড দিয়ে চেষ্টা করুন।",
+};
+
+function json(body: object, status = 200) {
+  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { phone, password } = body;
-
-    if (!phone || !password) {
-      return NextResponse.json(
-        { error: "মোবাইল নম্বর ও পাসওয়ার্ড প্রদান করুন।" },
-        { status: 400 }
-      );
+    if (!allowsWebOrigin(request)) return json({ error: "এই অনুরোধটি অনুমোদিত নয়।" }, 403);
+    const body = await request.json().catch(() => null);
+    const rawPhone = typeof body?.phone === "string" ? body.phone.trim() : "";
+    const password = body?.password;
+    if (!rawPhone || rawPhone.length > 40 || typeof password !== "string" || !password || Buffer.byteLength(password) > 1024) {
+      return json({ error: "মোবাইল নম্বর ও পাসওয়ার্ড প্রদান করুন।" }, 400);
     }
 
-    const user = await prisma.user.findUnique({
-      where: { phone: phone.trim() },
-    });
-
-    if (!user || !(await comparePassword(password, user.passwordHash))) {
-      return NextResponse.json(
-        { error: "মোবাইল নম্বর বা পাসওয়ার্ড সঠিক নয়।" },
-        { status: 401 }
-      );
-    }
-    if ((user.role === "ADMIN" || user.role === "MANAGER") && user.status !== "ACTIVE") {
-      return NextResponse.json({ error: "এই প্রশাসনিক অ্যাকাউন্ট সক্রিয় নেই।" }, { status: 403 });
+    const phone = normalizePhone(rawPhone);
+    const limited = await authThrottle("login", request, phone);
+    if (limited) return limited;
+    const matching = await prisma.user.findMany({ where: { phone: { in: [...phoneVariants(phone), rawPhone] } } });
+    const user = matching.find((candidate) => candidate.phone === rawPhone) ?? (matching.length === 1 ? matching[0] : null);
+    if (!(await comparePassword(password, user?.passwordHash ?? dummyPasswordHash)) || !user) {
+      return json({ error: "মোবাইল নম্বর বা পাসওয়ার্ড সঠিক নয়।" }, 401);
     }
 
-    // Generate JWT token (compatible with both Web and Mobile App)
-    const token = signToken({
-      userId: user.id,
-      memberId: user.memberId,
-      phone: user.phone,
-      role: user.role,
-      fundType: user.fundType,
-      sessionVersion: user.sessionVersion,
-    });
+    const staff = isStaffRole(user.role);
+    if (staff) {
+      if (user.status !== "ACTIVE") return json({ error: "এই প্রশাসনিক অ্যাকাউন্ট সক্রিয় নেই।" }, 403);
+      if (body.client === "member-app") return json({ error: "প্রশাসনিক কাজের জন্য ওয়েবসাইটে লগইন করুন।" }, 403);
+      const otp = typeof body.otp === "string" && body.otp.length <= 10 ? normalizePhone(body.otp) : "";
+      const enrollmentCode = typeof body.enrollmentCode === "string" && body.enrollmentCode.length <= 60 ? body.enrollmentCode.trim() : "";
+      const verified = await verifyStaffMfa(user, otp, enrollmentCode);
+      if (verified.code !== "MFA_OK") return json({ ...verified, error: messages[verified.code] }, 428);
+    }
 
-    const response = NextResponse.json({
-      success: true,
-      message: "লগইন সফল হয়েছে।",
-      token, // Mobile App consumes this Bearer token
-      user: {
-        id: user.id,
-        memberId: user.memberId,
-        fullName: user.fullName,
-        phone: user.phone,
-        email: user.email,
-        role: user.role,
-        status: user.status,
-        fundType: user.fundType,
-        activeShares: user.activeShares,
-        monthlyCommitment: user.monthlyCommitment,
-        passbookNumber: user.passbookNumber,
-      },
-    });
-
-    // Set HTTP-only cookie for web client
-    response.cookies.set("acs_token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 30 * 24 * 60 * 60, // 30 days
-      path: "/",
-    });
-
+    const session = await startSession(prisma, user, staff);
+    const response = json({ success: true, message: "লগইন সফল হয়েছে।", token: session.token, user: signInProfile(user) });
+    setSessionCookie(response, session);
     return response;
-  } catch (error) {
-    console.error("Login API error:", error);
-    return NextResponse.json(
-      { error: "সার্ভারে সমস্যা হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।" },
-      { status: 500 }
-    );
+  } catch {
+    console.error("Login request failed");
+    return json({ error: "সার্ভারে সমস্যা হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।" }, 500);
   }
 }

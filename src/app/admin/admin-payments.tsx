@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, ChevronRight, Search, SlidersHorizontal, UserRound, X } from "lucide-react";
+import { ArrowRight, ChevronRight, Download, Search, SlidersHorizontal, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { isPaymentStatus, paymentStatuses } from "@/lib/admin-payment-status";
 import { toBengaliNumerals } from "@/lib/utils";
 import type { getAdminPayments } from "@/lib/admin-payments";
@@ -33,10 +34,13 @@ function paymentMonth(month: string) {
   return Number.isNaN(date.getTime()) ? month : monthFormat.format(date);
 }
 
-export function AdminPayments({ preview, initialPage, initialQuery }: {
+type PaymentAction = "verify" | "reject" | "reverse";
+
+export function AdminPayments({ preview, initialPage, initialQuery, canReverse = false }: {
   preview: boolean;
   initialPage?: PaymentPage | null;
   initialQuery: string;
+  canReverse?: boolean;
 }) {
   const router = useRouter();
   const statusInput = useSearchParams().get("status");
@@ -45,8 +49,8 @@ export function AdminPayments({ preview, initialPage, initialQuery }: {
   const [initialInvalidated, setInitialInvalidated] = useState(false);
   const [paging, setPaging] = useState({ key: "", page: 1 });
   const [selected, setSelected] = useState<AdminPayment | null>(null);
-  const [rejecting, setRejecting] = useState(false);
-  const [processing, setProcessing] = useState<"verify" | "reject" | null>(null);
+  const [reasonAction, setReasonAction] = useState<"reject" | "reverse" | null>(null);
+  const [processing, setProcessing] = useState<PaymentAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [resolved, setResolved] = useState(false);
@@ -95,7 +99,7 @@ export function AdminPayments({ preview, initialPage, initialQuery }: {
       if (!signal?.aborted) setLoaded({ request, initialPage, page: null });
       return null;
     }
-  }, [initialPage, invalidRange, request]);
+  }, [initialPage, invalidRange, request, setLoaded]);
 
   const searchDelay = query.trim() ? 170 : 0;
   const needsPayments = !result && !invalidRange;
@@ -114,28 +118,27 @@ export function AdminPayments({ preview, initialPage, initialQuery }: {
   }, [selected]);
 
   useEffect(() => {
-    if (rejecting) reasonInput.current?.focus();
-  }, [rejecting]);
+    if (reasonAction) reasonInput.current?.focus();
+  }, [reasonAction]);
 
   function openReview(payment: AdminPayment) {
     setActionError(null);
     setFeedback(null);
-    setRejecting(false);
+    setReasonAction(null);
     setResolved(false);
     setSelected(payment);
   }
 
-  async function decide(action: "verify" | "reject", reason?: string) {
-    if (selected?.status !== "PENDING" || processing || resolved) return;
+  async function decide(action: PaymentAction, input: Record<string, FormDataEntryValue>) {
+    const expectedStatus = action === "reverse" ? "VERIFIED" : "PENDING";
+    if (selected?.status !== expectedStatus || processing || resolved) return;
     setProcessing(action);
     setActionError(null);
     try {
       const response = await fetch(`/api/v1/admin/payments/${selected.id}/${action}`, {
         method: "POST",
-        ...(action === "reject" && {
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ reason }),
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
       });
       const data = await response.json();
       if (response.status === 404 || response.status === 409) {
@@ -143,7 +146,7 @@ export function AdminPayments({ preview, initialPage, initialQuery }: {
         if (page) {
           const current = page.payments.find(({ id }) => id === selected.id);
           if (current) setSelected(current);
-          setResolved(current?.status !== "PENDING");
+          setResolved(current?.status !== expectedStatus);
         }
         if (preview) router.refresh();
         else setInitialInvalidated(true);
@@ -153,7 +156,7 @@ export function AdminPayments({ preview, initialPage, initialQuery }: {
       setResolved(true);
       await loadPayments();
       dialog.current?.close();
-      setFeedback(action === "verify" ? "কিস্তি অনুমোদন করা হয়েছে।" : "কিস্তি বাতিল করা হয়েছে।");
+      setFeedback(data.message);
       if (preview) router.refresh();
       else setInitialInvalidated(true);
     } catch (error) {
@@ -163,15 +166,9 @@ export function AdminPayments({ preview, initialPage, initialQuery }: {
     }
   }
 
-  function rejectPayment(event: FormEvent<HTMLFormElement>) {
+  function submitDecision(event: FormEvent<HTMLFormElement>, action: PaymentAction) {
     event.preventDefault();
-    const reason = String(new FormData(event.currentTarget).get("reason") ?? "").trim();
-    if (!reason) {
-      setActionError("বাতিলের কারণ লিখুন।");
-      reasonInput.current?.focus();
-      return;
-    }
-    void decide("reject", reason);
+    void decide(action, Object.fromEntries(new FormData(event.currentTarget)));
   }
 
   function setFilter(field: keyof typeof emptyFilters, value: string) {
@@ -377,6 +374,11 @@ export function AdminPayments({ preview, initialPage, initialQuery }: {
                 ["পেমেন্ট মাধ্যম", paymentMethods[selected.paymentMethod] ?? selected.paymentMethod],
                 ["ট্রানজেকশন আইডি", selected.transactionId],
                 ["প্রেরকের নম্বর বা অ্যাকাউন্ট", selected.senderAccount],
+                ...(selected.receivingAccountScope && selected.paymentMethod !== "CASH" ? [["প্রাপক অ্যাকাউন্ট", selected.receivingAccountScope]] : []),
+                ...(selected.reconciledReference ? [["স্টেটমেন্ট বা রসিদের রেফারেন্স", selected.reconciledReference]] : []),
+                ...(selected.statementDate ? [["স্টেটমেন্ট বা রসিদের তারিখ", selected.statementDate]] : []),
+                ...(selected.reversedAt ? [["সংশোধনের সময়", fullDate.format(new Date(selected.reversedAt))]] : []),
+                ...(selected.reversalReason ? [["সংশোধনের কারণ", selected.reversalReason]] : []),
                 ...(selected.verifiedAt ? [["সিদ্ধান্তের সময়", fullDate.format(new Date(selected.verifiedAt))]] : []),
                 ...(selected.status === "REJECTED" && selected.rejectionReason ? [["বাতিলের কারণ", selected.rejectionReason]] : []),
               ].map(([label, value]) => (
@@ -386,22 +388,59 @@ export function AdminPayments({ preview, initialPage, initialQuery }: {
                 </div>
               ))}
             </dl>
+            {selected.hasSlip && (
+              <a href={`/api/v1/admin/payments/${selected.id}/slip`} target="_blank" rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-acs-emerald-100 px-3 text-sm font-semibold text-acs-emerald-800 focus-visible:outline-acs-emerald-800">
+                <Download className="h-4 w-4" aria-hidden="true" /> পেমেন্ট স্লিপ ডাউনলোড করুন
+              </a>
+            )}
             {actionError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">{actionError}</p>}
-            {!resolved && selected.status === "PENDING" && (rejecting ? (
-              <form onSubmit={rejectPayment} className="space-y-3">
-                <label className="block font-semibold" htmlFor="rejection-reason">বাতিলের কারণ</label>
-                <textarea id="rejection-reason" name="reason" ref={reasonInput} required maxLength={500} rows={3} disabled={!!processing} className="block w-full rounded-lg border border-slate-300 p-2.5 focus-visible:outline-acs-emerald-800" />
+            {!resolved && reasonAction && (
+              <form onSubmit={(event) => submitDecision(event, reasonAction)} className="space-y-3">
+                <label className="block font-semibold" htmlFor="payment-decision-reason">{reasonAction === "reverse" ? "সংশোধনের কারণ" : "বাতিলের কারণ"}</label>
+                <textarea id="payment-decision-reason" name="reason" ref={reasonInput} required maxLength={500} rows={3}
+                  disabled={!!processing} className="block w-full rounded-lg border border-slate-300 p-2.5 focus-visible:outline-acs-emerald-800" />
+                {reasonAction === "reverse" && <p className="text-sm text-slate-600">মূল এন্ট্রি থাকবে। একই পরিমাণের সংশোধন পাসবইয়ে যোগ হবে।</p>}
                 <div className="flex flex-wrap justify-end gap-2">
-                  <Button type="button" variant="ghost" disabled={!!processing} onClick={() => { setRejecting(false); setActionError(null); }}>ফিরে যান</Button>
-                  <Button type="submit" variant="danger" isLoading={processing === "reject"}>বাতিল নিশ্চিত করুন</Button>
+                  <Button type="button" variant="ghost" disabled={!!processing} onClick={() => { setReasonAction(null); setActionError(null); }}>ফিরে যান</Button>
+                  <Button type="submit" variant="danger" isLoading={processing === reasonAction}>
+                    {reasonAction === "reverse" ? "সংশোধন নিশ্চিত করুন" : "বাতিল নিশ্চিত করুন"}
+                  </Button>
                 </div>
               </form>
-            ) : (
-              <div className="flex flex-wrap justify-end gap-2">
-                <Button type="button" variant="outline" className="border-red-200 text-red-800 hover:bg-red-50" disabled={!!processing} onClick={() => { setActionError(null); setRejecting(true); }}>বাতিল</Button>
-                <Button type="button" isLoading={processing === "verify"} onClick={() => void decide("verify")}>অনুমোদন ও স্বাক্ষর</Button>
+            )}
+            {!resolved && !reasonAction && selected.status === "PENDING" && (
+              <form onSubmit={(event) => submitDecision(event, "verify")} className="space-y-3">
+                <fieldset disabled={!!processing} className="space-y-3">
+                  <legend className="font-semibold text-acs-emerald-950">{selected.paymentMethod === "CASH" ? "নগদ রসিদ যাচাই" : "স্টেটমেন্ট যাচাই"}</legend>
+                  <p className="text-sm text-slate-600">সদস্যের জমার তথ্যের সঙ্গে স্টেটমেন্ট বা নগদ রসিদ মিলিয়ে নিচের তথ্য দিন।</p>
+                  {!selected.receivingAccountScope && selected.paymentMethod !== "CASH" && (
+                    <>
+                      {selected.paymentMethod === "BANK_TRANSFER" && <Input id="statement-bank" name="bankName" label="প্রাপক ব্যাংকের নাম" maxLength={120} required />}
+                      <Input id="statement-receiver" name="receivingAccount" label="প্রাপকের অ্যাকাউন্ট বা মোবাইল নম্বর"
+                        inputMode="numeric" maxLength={80} required />
+                    </>
+                  )}
+                  <Input id="statement-reference" name="statementReference" label="স্টেটমেন্ট বা রসিদের রেফারেন্স"
+                    maxLength={100} required />
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <Input id="statement-date" name="statementDate" label="তারিখ" type="date" required />
+                    <Input id="statement-amount" name="statementAmount" label="জমার পরিমাণ (৳)" type="number"
+                      min="0.01" max="10000000" step="0.01" inputMode="decimal" required />
+                  </div>
+                </fieldset>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button type="button" variant="outline" className="border-red-200 text-red-800 hover:bg-red-50" disabled={!!processing}
+                    onClick={() => { setActionError(null); setReasonAction("reject"); }}>বাতিল</Button>
+                  <Button type="submit" isLoading={processing === "verify"}>যাচাই করে অনুমোদন করুন</Button>
+                </div>
+              </form>
+            )}
+            {!resolved && !reasonAction && selected.status === "VERIFIED" && canReverse && (
+              <div className="flex justify-end">
+                <Button type="button" variant="outline" onClick={() => { setActionError(null); setReasonAction("reverse"); }}>জমা সংশোধন করুন</Button>
               </div>
-            ))}
+            )}
           </div>
         )}
       </dialog>

@@ -1,5 +1,5 @@
 export type FundType = "SAVINGS" | "INVESTMENT";
-export type PaymentStatus = "PENDING" | "VERIFIED" | "REJECTED";
+export type PaymentStatus = "PENDING" | "VERIFIED" | "REJECTED" | "REVERSED";
 export type MonthStatus = "PAID" | "PARTIAL" | "PENDING" | "REJECTED" | "DUE";
 
 export interface MemberProfile {
@@ -96,6 +96,7 @@ export interface PaymentItem {
   status: PaymentStatus;
   verifiedAt: string | null;
   rejectionReason: string | null;
+  reversalReason?: string | null;
 }
 
 export interface ReceivingAccountField {
@@ -107,6 +108,7 @@ export interface PaymentsResponse {
   success: boolean;
   payments: PaymentItem[];
   receivingAccounts: Record<string, ReceivingAccountField[]>;
+  receivingAccountRevision?: number;
   installmentWindow: {
     startDay: number;
     endDay: number;
@@ -122,6 +124,8 @@ export interface ProfitCreditItem {
     id: string;
     cycleName: string;
     cycleEndDate: string;
+    period?: string | null;
+    payoutTreatment?: string | null;
     profitPerShare: number;
     distributablePool60: number;
   };
@@ -148,6 +152,8 @@ export interface QardApplicationItem {
   id: string;
   amountPoisha: number;
   submittedAt: string;
+  status?: string;
+  decisionReason?: string | null;
 }
 
 export interface QardResponse {

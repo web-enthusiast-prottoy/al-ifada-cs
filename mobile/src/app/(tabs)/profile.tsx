@@ -1,15 +1,14 @@
-import { useState } from "react";
-import { useRouter } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
   ChevronRight,
   IdCard,
   KeyRound,
   LogOut,
   Save,
-  ShieldCheck,
   UserRound,
 } from "lucide-react-native";
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { AppText } from "@/components/app-text";
 import { authColors } from "@/components/auth-ui";
 import { ProfilePhoto } from "@/components/profile-photo";
@@ -21,7 +20,16 @@ import { banglaDigitsToAscii, fundTypeLabel, memberStatusLabel, toBengaliNumeral
 import { passbookDate } from "@/lib/passbook-document";
 import { colors, fonts } from "@/theme/tokens";
 
-type ActiveSheet = "nid" | "details" | "password" | "logout" | null;
+type ActiveSheet = "verification" | "details" | "password" | "logout" | null;
+
+interface Verification {
+  accountStatus: string;
+  label: string;
+  nextStep: string | null;
+  reason: string | null;
+  caseReference: string | null;
+  support: { phone: string | null; email: string | null };
+}
 
 const ink = "#11291E";
 const muted = "#53635A";
@@ -30,7 +38,7 @@ const border = authColors.border;
 export default function ProfileScreen() {
   const router = useRouter();
   const { width, fontScale } = useWindowDimensions();
-  const { token, member, logout, updateLocalMember } = useAuth();
+  const { token, member, logout, refreshDashboard, updateLocalMember } = useAuth();
 
   const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null);
   const [bannerMsg, setBannerMsg] = useState<{ text: string; tone: "success" | "danger" } | null>(null);
@@ -40,10 +48,11 @@ export default function ProfileScreen() {
   const [savingDetails, setSavingDetails] = useState(false);
   const [detailsMsg, setDetailsMsg] = useState<{ text: string; tone: "success" | "danger" } | null>(null);
 
-  const [nidNumber, setNidNumber] = useState("");
-  const [nidDob, setNidDob] = useState(member?.dateOfBirth ?? "");
-  const [nidMsg, setNidMsg] = useState<{ text: string; tone: "success" | "danger" } | null>(null);
-  const [submittingNid, setSubmittingNid] = useState(false);
+  const [verification, setVerification] = useState<Verification | null>(null);
+  const [verificationError, setVerificationError] = useState(false);
+  const [contactError, setContactError] = useState(false);
+  const [loadingVerification, setLoadingVerification] = useState(false);
+  const verificationRequest = useRef(0);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -52,21 +61,44 @@ export default function ProfileScreen() {
   const [passMsg, setPassMsg] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
+  const memberStatus = member?.status;
+  const loadVerification = useCallback(async () => {
+    if (!token) return;
+    const request = ++verificationRequest.current;
+    setLoadingVerification(true);
+    setVerificationError(false);
+    try {
+      const result = await apiRequest<Verification>("/api/v1/member/verification", { token });
+      if (verificationRequest.current !== request) return;
+      setVerification(result);
+      if (result.accountStatus !== memberStatus) await refreshDashboard();
+    } catch {
+      if (verificationRequest.current === request) setVerificationError(true);
+    } finally {
+      if (verificationRequest.current === request) setLoadingVerification(false);
+    }
+  }, [memberStatus, refreshDashboard, token]);
+
+  useFocusEffect(useCallback(() => {
+    void loadVerification();
+    return () => { verificationRequest.current += 1; };
+  }, [loadVerification]));
+
   if (!member) return null;
 
   const isPending = member.status === "PENDING";
-  const locked = !isPending;
+  const locked = (verification?.accountStatus ?? member.status) !== "PENDING";
   const compact = width < 360 || fontScale > 1.2;
 
   function openSheet(sheet: Exclude<ActiveSheet, null>) {
     setDetailsMsg(null);
-    setNidMsg(null);
+    setContactError(false);
     setPassMsg(null);
     if (sheet === "details") {
       setFullName(member?.fullName ?? "");
       setDateOfBirth(member?.dateOfBirth ?? "");
-    } else if (sheet === "nid") {
-      setNidDob((previous) => previous || member?.dateOfBirth || "");
+    } else if (sheet === "verification") {
+      void loadVerification();
     } else if (sheet === "password") {
       setCurrentPassword("");
       setNewPassword("");
@@ -100,25 +132,9 @@ export default function ProfileScreen() {
     }
   }
 
-  async function submitNid() {
-    setNidMsg(null);
-    setSubmittingNid(true);
-    try {
-      await apiRequest("/api/v1/member/nid", {
-        method: "POST",
-        body: { nidNumber: banglaDigitsToAscii(nidNumber.trim()), dateOfBirth: banglaDigitsToAscii(nidDob.trim()) },
-      });
-      setNidNumber("");
-      setBannerMsg({ text: "NID যাচাইয়ের জন্য জমা হয়েছে।", tone: "success" });
-      setActiveSheet(null);
-    } catch (err) {
-      setNidMsg({
-        text: err instanceof Error ? err.message : "NID যাচাই সম্পন্ন করা যায়নি।",
-        tone: "danger",
-      });
-    } finally {
-      setSubmittingNid(false);
-    }
+  function openContact(url: string) {
+    setContactError(false);
+    void Linking.openURL(url).catch(() => setContactError(true));
   }
 
   async function changePassword() {
@@ -171,18 +187,18 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {isPending && (
-          <View style={[styles.verificationCard, compact && styles.verificationStacked]}>
+        {(isPending || verification?.caseReference) && (
+          <View style={[styles.verificationCard, locked && styles.verificationSettled, compact && styles.verificationStacked]}>
             <View style={styles.verificationRow}>
-              <IdCard size={22} strokeWidth={1.75} color={colors.gold800} accessible={false} />
+              <IdCard size={22} strokeWidth={1.75} color={locked ? colors.emerald800 : colors.gold800} accessible={false} />
               <View style={styles.verificationCopy}>
-                <AppText style={styles.itemTitle}>পরিচয় যাচাই বাকি</AppText>
-                <AppText style={styles.itemSub}>সদস্যপদ সক্রিয় করতে এনআইডি জমা দিন।</AppText>
+                <AppText style={styles.itemTitle}>{verification?.label ?? "পরিচয় যাচাই বাকি"}</AppText>
+                {verification?.nextStep && <AppText style={styles.itemSub}>{verification.nextStep}</AppText>}
               </View>
             </View>
-            <Pressable accessibilityRole="button" onPress={() => openSheet("nid")}
+            <Pressable accessibilityRole="button" onPress={() => openSheet("verification")}
               style={({ pressed }) => [styles.verifyAction, compact && styles.verifyActionStacked, pressed && styles.pressed]}>
-              <AppText style={styles.verifyActionText}>যাচাই করুন</AppText>
+              <AppText style={styles.verifyActionText}>বিস্তারিত</AppText>
             </Pressable>
           </View>
         )}
@@ -207,33 +223,25 @@ export default function ProfileScreen() {
       </ScrollView>
 
       <MemberSheet
-        visible={activeSheet === "nid"}
-        title="জাতীয় পরিচয়পত্র যাচাই"
+        visible={activeSheet === "verification"}
+        title={verification?.label ?? "সদস্যপদ যাচাই"}
         onClose={() => setActiveSheet(null)}
-        busy={submittingNid}
       >
-        {nidMsg ? <AcsAlert message={nidMsg.text} tone={nidMsg.tone} /> : null}
-        <AcsInput
-          label="NID নম্বর"
-          accessibilityLabel="NID নম্বর"
-          value={nidNumber}
-          onChangeText={setNidNumber}
-          keyboardType="numeric"
-          placeholder="১০ বা ১৭ ডিজিটের NID নম্বর"
-        />
-        <AcsInput
-          label="জন্মতারিখ (YYYY-MM-DD)"
-          accessibilityLabel="জন্মতারিখ (YYYY-MM-DD)"
-          value={nidDob}
-          onChangeText={setNidDob}
-          placeholder="1995-08-15"
-        />
-        <AcsButton
-          title="যাচাইয়ের জন্য জমা দিন"
-          onPress={() => void submitNid()}
-          loading={submittingNid}
-          icon={<ShieldCheck size={17} color="#FFFFFF" accessible={false} />}
-        />
+        {verificationError && <AcsAlert message="যাচাইয়ের সর্বশেষ তথ্য লোড করা যায়নি।" tone="warning" />}
+        {verification?.reason && <AppText style={styles.itemSub}>{verification.reason}</AppText>}
+        {(verification?.nextStep || !verification) && (
+          <AppText style={styles.itemSub}>
+            {verification?.nextStep ?? "পরিচয় যাচাইয়ের সময় ঠিক করতে সদস্য আইডিসহ আল-ইফাদা কার্যালয়ে যোগাযোগ করুন।"}
+          </AppText>
+        )}
+        {verification?.caseReference && <Detail label="যাচাই নম্বর" value={verification.caseReference} />}
+        {verification?.support.phone && <AcsButton title="কার্যালয়ে ফোন করুন" variant="outline"
+          onPress={() => openContact(`tel:${verification.support.phone}`)} />}
+        {verification?.support.email && <AcsButton title="কার্যালয়ে ইমেইল করুন" variant="outline"
+          onPress={() => openContact(`mailto:${verification.support.email}`)} />}
+        {contactError && <AcsAlert message="যোগাযোগের লিংক খোলা যায়নি।" tone="warning" />}
+        <AcsButton title="অবস্থা হালনাগাদ করুন" variant="outline" loading={loadingVerification}
+          onPress={() => void loadVerification()} />
       </MemberSheet>
 
       <MemberSheet
@@ -259,7 +267,7 @@ export default function ProfileScreen() {
           <Detail label="মোবাইল নম্বর" value={member.phone} />
           {member.email ? <Detail label="ইমেইল" value={member.email} /> : null}
           <Detail label="তহবিল" value={fundTypeLabel(member.fundType)} />
-          <Detail label="সদস্যপদের অবস্থা" value={memberStatusLabel(member.status)} />
+          <Detail label="সদস্যপদের অবস্থা" value={verification?.label ?? memberStatusLabel(member.status)} />
         </View>
         {!locked && (
           <AcsButton title="তথ্য সংরক্ষণ করুন" onPress={() => void saveDetails()}
@@ -378,6 +386,7 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 10, padding: 13,
     borderWidth: 1, borderColor: colors.borderGold, borderRadius: 13, backgroundColor: colors.gold50,
   },
+  verificationSettled: { borderColor: colors.emerald100, backgroundColor: colors.emerald50 },
   verificationStacked: { flexDirection: "column", alignItems: "stretch" },
   verificationRow: { flexGrow: 1, flexShrink: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 9 },
   verificationCopy: { flex: 1, minWidth: 0, gap: 2 },

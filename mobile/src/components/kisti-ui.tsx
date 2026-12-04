@@ -28,6 +28,7 @@ export const paymentStatuses = {
   PENDING: { label: "যাচাই চলছে", color: kistiColors.amber, surface: kistiColors.amberSurface, Icon: Clock },
   VERIFIED: { label: "অনুমোদিত", color: kistiColors.green, surface: kistiColors.mint, Icon: Check },
   REJECTED: { label: "বাতিল", color: kistiColors.red, surface: kistiColors.redSurface, Icon: X },
+  REVERSED: { label: "সংশোধিত", color: kistiColors.red, surface: kistiColors.redSurface, Icon: X },
 } satisfies Record<PaymentStatus, { label: string; color: string; surface: string; Icon: typeof Check }>;
 
 export function paymentTitle(payment: PaymentItem) {

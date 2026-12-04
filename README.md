@@ -21,60 +21,54 @@ An authentic, Shariah-compliant Islamic cooperative savings and halal investment
 
 ## 🚀 Quick Start
 
-### Prerequisites
-- Node.js 18+ (tested on Node.js 20+)
-- npm or pnpm
+Use Node.js 24, npm, and PostgreSQL. The same runtime checks the Next.js backend and the Expo client.
 
-### Setup & Run
 ```bash
-# 1. Install dependencies
-npm install
-
-# 2. Initialize a fresh local SQLite database
-npx prisma db push
-node prisma/seed.js
-
-# 3. Build production bundle (or run dev server)
-npm run build
-npm run start
-# Server runs on http://localhost:3000
+npm ci
+cp .env.example .env
+# Set DATABASE_URL, DATABASE_URL_UNPOOLED and an environment-specific JWT_SECRET.
+npm run db:migrate:deploy
+npm run dev
 ```
 
-For an existing database, skip the seed command and run `npm run db:migrate-ids` once to convert legacy member and passbook numbers without deleting records.
+The site runs at `http://localhost:3000`. For the mobile app, run `npm ci` and `npm start` in `mobile/`. Its local API configuration is in [mobile/.env.example](mobile/.env.example).
+
+Run `npm run lint`, `npm run typecheck`, and `npm run build` before a release. See the [release runbook](docs/release.md) for existing databases, demo accounts, staff MFA, and mobile updates.
 
 ---
 
-## 📱 Multi-Platform Architecture (Web + Upcoming Mobile App)
+## 📱 Web and mobile architecture
 
-The backend is built **API-first** under `/api/v1` to ensure that both the Web application and the upcoming Mobile App (React Native / Expo) communicate with the exact same database, business logic, and authentication engine.
+The Next.js web app and Expo mobile app share the PostgreSQL database and business logic through `/api/v1`.
 
 ### Authentication Strategy
 - **Web App**: Uses an `HttpOnly` session cookie (`acs_token`); the browser does not store the token in local storage.
-- **Mobile App**: Uses standard `Authorization: Bearer <JWT_TOKEN>` header (the login endpoint returns `{ success: true, token, user }`).
+- **Mobile App**: Stores its bearer session in Expo SecureStore on native devices. Staff use the web portal and an authenticator app.
 
 ### REST API Endpoints (`/api/v1`)
 
 #### Authentication
 - `POST /api/v1/auth/login`: Authenticate with phone & password.
-- `POST /api/v1/auth/logout`: Clear the web session cookie.
+- `POST /api/v1/auth/logout`: Revoke the current session and clear its web cookie.
 - `POST /api/v1/auth/register`: Create a member account and sign in immediately. New accounts can view the dashboard with unverified ID status.
 
 #### Member Services
 - `GET /api/v1/member/dashboard`: Member profile, active shares, installment status, Qard al-Hasan eligibility.
 - `PATCH /api/v1/member/profile`: Save the member's name and optional birth date while identity verification is pending.
 - `POST /api/v1/member/profile/password`: Change a member password using the current password, then sign in again.
-- `POST /api/v1/member/nid`: Accepts NID number and date of birth for an official verification check. Returns 503 without changing account status until an Election Commission-approved integration is connected.
+- `GET /api/v1/member/verification`: Office verification status and support contacts. Digital NID submission is disabled.
 - `GET /api/v1/member/passbook`: Verified digital passbook records and running balances.
 - `GET /api/v1/member/payments`: Member payment history.
 - `POST /api/v1/member/payments`: Verified members submit payment method, installment month, amount, and transaction reference for admin review. Configured receiving details appear in the payment popup for active members.
 - `GET /api/v1/member/returns`: Halal profit history and Return on Spent analytics.
+- `GET /api/v1/member/withdrawals`: Withdrawal requests and payout status. A completed withdrawal has a member receipt.
 
 #### Admin Command Panel
 - `GET /api/v1/admin/metrics`: AUM, total members, collection rate, total business capital.
 - `GET /api/v1/admin/payments/pending`: Queue of unverified member payments.
-- `POST /api/v1/admin/payments/:id/verify`: Approve payment, issue signature hash, and credit member's passbook.
+- `POST /api/v1/admin/payments/:id/verify`: Reconcile a payment against the receiving account statement and credit the member's passbook.
 - `POST /api/v1/admin/payments/:id/reject`: Reject payment with reason.
-- `POST /api/v1/admin/profits/execute`: Execute Shariah 40/60 profit distribution cycle across active investment shares.
+- Profit distribution requires approval by a second admin before credits post. The cycle and member share snapshot are kept with the distribution.
 
 ---
 
@@ -84,7 +78,7 @@ Member numbers use `ACS` + application year + four-digit sequence, for example `
 
 Registration creates the account and signs the member in immediately. New members start with `PENDING` identity verification. They can view the portal and edit their name and birth date under Profile. `ACTIVE` members have read-only name and birth date fields and can submit deposit references. Password changes remain available in both states.
 
-The member panel shows the NID notice and a disabled preview of the submission form. ACS must obtain authorized NID verification access before collecting NID submissions and activating members through that provider.
+Members can follow office verification status from their profile. Staff record the outcome of the approved office process without storing NID data in the app. Staff activation is disabled until `ACS_ASSISTED_VERIFICATION_ENABLED=true` is configured.
 
 ### 1. Two-Fund Segregation
 - **ACS Savings Fund (সেভিংস ফান্ড)**: Pure capital preservation (Amanah). 0% interest, 0% profit, maximum 7 working days withdrawal guarantee.
@@ -103,32 +97,9 @@ When net gross profit is realized from commercial trading ventures:
 
 ---
 
-## 🔑 Test Credentials
+## Portal settings
 
-| Role | Phone | Password | Portal |
-| :--- | :--- | :--- | :--- |
-| **Admin / Chairman** | `01700000000` | `admin123` | `/admin` |
-| **Investment Member (3 Shares)** | `01811111111` | `member123` | `/member` |
-| **Savings Member (1 Share)** | `01922222222` | `member123` | `/member` |
-
-These seeded credentials are for local testing only; the login screen does not display them.
-
-
-## Portal settings and database rollout
-
-Before deploying this version, apply the additive profile and portal-settings schema to the database used by the application with `npm run db:push`. Existing accounts keep their status and initialize the new session version to zero, so existing sessions continue to work until the password changes. The database must use durable storage shared by all application instances. SQLite on a persistent host and a local SQLite file on a serverless Vercel instance have different persistence characteristics.
-
-Active admins can update payment receiving accounts, the displayed installment window, and Qard options at `/admin/settings`. When no settings record exists, the app initializes it using the following deployment variables and default policy values. Subsequent changes are made through the admin page.
-
-| Method | Variables |
-| --- | --- |
-| bKash | `ACS_BKASH_NUMBER` |
-| Nagad | `ACS_NAGAD_NUMBER` |
-| Rocket | `ACS_ROCKET_NUMBER` |
-| Bank transfer | `ACS_BANK_NAME`, `ACS_BANK_ACCOUNT_NAME`, and `ACS_BANK_ACCOUNT_NUMBER` |
-| Optional bank details | `ACS_BANK_BRANCH` and `ACS_BANK_ROUTING_NUMBER` |
-
-The authenticated Payments endpoint includes account details for active members. If a method is unconfigured, the popup directs members to the cooperative and still accepts details for transfers already made.
+Active admins configure receiving accounts, the displayed installment window, and Qard options at `/admin/settings`. A second active admin approves changes to receiving accounts. Existing accounts are preserved during migration and an unconfigured method has no transfer instructions.
 
 Payment brand assets are sourced from [bKash on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:BKash_Logo_(bangla).svg), [Nagad on Logo.wine](https://www.logo.wine/logo/Nagad), and [Rocket on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Rocket_mobile_banking_logo.svg).
 

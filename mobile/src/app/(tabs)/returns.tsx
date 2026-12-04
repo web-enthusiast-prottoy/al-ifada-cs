@@ -207,11 +207,12 @@ function DistributionRow({ entry, first, last, onPress }: {
 }
 
 function DistributionDetails({ entry }: { entry: ProfitCreditItem }) {
+  const payable = entry.distribution.payoutTreatment === "PAYABLE_ON_RECONCILIATION";
   const details = [
     ["চক্র শেষের তারিখ", passbookDate(entry.distribution.cycleEndDate)],
     ["মুনাফা যোগের তারিখ", passbookDate(entry.creditedAt)],
     ["এই বণ্টনে শেয়ার", `${toBengaliNumerals(entry.shareCount)}টি`],
-    ["প্রতি শেয়ারে মুনাফা", passbookMoney(entry.distribution.profitPerShare)],
+    ["প্রতি শেয়ারে গড় মুনাফা", passbookMoney(entry.distribution.profitPerShare)],
   ];
   return (
     <>
@@ -235,7 +236,9 @@ function DistributionDetails({ entry }: { entry: ProfitCreditItem }) {
       </View>
       <View style={styles.credited}>
         <CheckCircle2 size={19} color={authColors.primary} accessible={false} />
-        <AppText style={authStyles.link}>মুনাফা যোগ হয়েছে</AppText>
+        <AppText style={[authStyles.link, styles.flex]}>
+          {payable ? "কার্যালয়ের হিসাব মিলিয়ে পরিশোধযোগ্য" : "মুনাফা যোগ হয়েছে"}
+        </AppText>
       </View>
     </>
   );

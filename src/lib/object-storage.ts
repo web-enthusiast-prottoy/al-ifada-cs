@@ -43,10 +43,17 @@ export async function uploadObject(key: string, body: Uint8Array, contentType: s
   return key;
 }
 
-export async function getSignedObjectUrl(key: string, expiresInSeconds = 300) {
+export async function getSignedObjectUrl(key: string, expiresInSeconds = 300, downloadName?: string) {
   return getSignedUrl(
     getS3Client(),
-    new GetObjectCommand({ Bucket: UPLOADS_BUCKET, Key: key }),
+    new GetObjectCommand({
+      Bucket: UPLOADS_BUCKET,
+      Key: key,
+      ...(downloadName && {
+        ResponseContentDisposition: `attachment; filename="${downloadName}"`,
+        ResponseContentType: "application/octet-stream",
+      }),
+    }),
     { expiresIn: expiresInSeconds },
   );
 }

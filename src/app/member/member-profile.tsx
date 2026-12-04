@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight, CalendarDays, Check, CircleUserRound, IdCard, KeyRound, LockKeyhole,
-  Save, Send, ShieldCheck, UserRound, type LucideIcon,
+  Save, ShieldCheck, UserRound, type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { awaitingVerification, type VerificationResponse } from "@/lib/member-verification";
+import { useMemberResource } from "./use-member-resource";
 
 type Details = { fullName: string; dateOfBirth: string | null };
 
@@ -18,8 +20,8 @@ export function VerificationNotice({ onOpen }: { onOpen: () => void }) {
           <IdCard className="h-5 w-5" aria-hidden="true" />
         </span>
         <div>
-          <h2 id="member-verification-heading" className="text-lg leading-snug text-acs-emerald-950">জাতীয় পরিচয়পত্র যাচাই বাকি</h2>
-          <p className="mt-1 text-sm leading-relaxed text-amber-950">আপনার অ্যাকাউন্ট তৈরি হয়েছে। কিস্তি জমা ও ঋণের আবেদন করতে NID যাচাই সম্পন্ন করতে হবে।</p>
+          <h2 id="member-verification-heading" className="text-lg leading-snug text-acs-emerald-950">সদস্যপদ যাচাই</h2>
+          <p className="mt-1 text-sm leading-relaxed text-amber-950">সদস্যপদ সক্রিয় করার পর কিস্তি জমা দিতে পারবেন। যাচাইয়ের অবস্থা প্রোফাইলে দেখুন।</p>
         </div>
       </div>
       <Button type="button" onClick={onOpen} variant="outline" className="w-full gap-2 bg-white sm:w-auto">
@@ -30,14 +32,18 @@ export function VerificationNotice({ onOpen }: { onOpen: () => void }) {
 }
 
 export function MemberProfile({
-  member, accountDetails, onSaveDetails, onPasswordChanged,
+  member, accountDetails, onSaveDetails, onPasswordChanged, onActivated,
 }: {
   member: Details & { memberId: string; status: string };
   accountDetails: { label: string; value: string; Icon: LucideIcon }[];
   onSaveDetails: (details: Details) => void;
   onPasswordChanged: () => void;
+  onActivated: () => void;
 }) {
-  const editable = member.status === "PENDING";
+  const verification = useMemberResource<VerificationResponse>("/api/v1/member/verification", true);
+  const verificationData = verification.data;
+  const accountStatus = verificationData?.accountStatus ?? member.status;
+  const editable = accountStatus === "PENDING";
   const heading = useRef<HTMLHeadingElement>(null);
   const [fullName, setFullName] = useState(member.fullName);
   const [dateOfBirth, setDateOfBirth] = useState(member.dateOfBirth ?? "");
@@ -110,31 +116,49 @@ export function MemberProfile({
         </p>
       </header>
 
-      <section aria-labelledby="member-nid-heading" className={`rounded-xl border p-4 sm:p-6 ${editable ? "border-amber-200 bg-amber-50" : "border-acs-emerald-100 bg-acs-emerald-50"}`}>
+      <section aria-labelledby="member-verification-status" className={`rounded-xl border p-4 sm:p-6 ${editable ? "border-amber-200 bg-amber-50" : "border-acs-emerald-100 bg-acs-emerald-50"}`}>
         <div className="flex items-start gap-3">
           <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg ${editable ? "bg-amber-100 text-amber-900" : "bg-white text-acs-emerald-800"}`}>
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </span>
-          <div>
-            <h3 id="member-nid-heading" className="text-xl text-acs-emerald-950">জাতীয় পরিচয়পত্র (NID)</h3>
-            <p className="mt-1 text-sm text-slate-700">
-              {editable
-                ? "পরিচয় যাচাইয়ের জন্য আপনার NID নম্বর ও জাতীয় পরিচয়পত্রে দেওয়া জন্মতারিখ দিন।"
-                : "আপনার অ্যাকাউন্ট সক্রিয়। নাম ও জন্মতারিখ এখানে পরিবর্তন করা যাবে না।"}
-            </p>
+          <div className="min-w-0 space-y-1">
+            <h3 id="member-verification-status" className="text-xl text-acs-emerald-950" aria-live="polite">
+              {verificationData?.label ?? (editable ? awaitingVerification.label : "সদস্যপদ সক্রিয়")}
+            </h3>
+            {verificationData?.reason && <p className="text-sm text-slate-800">{verificationData.reason}</p>}
+            {editable && <p className="text-sm text-slate-700">{verificationData?.nextStep ?? awaitingVerification.nextStep}</p>}
+            {verificationData?.caseReference && (
+              <p className="break-all text-sm text-slate-700">যাচাই নম্বর <strong>{verificationData.caseReference}</strong></p>
+            )}
           </div>
         </div>
+        {verification.failed && <p role="alert" className="mt-3 text-sm text-red-800">যাচাইয়ের সর্বশেষ তথ্য লোড করা যায়নি।</p>}
         {editable && (
-          <fieldset disabled className="mt-4 grid gap-3 sm:grid-cols-2">
-            <legend className="sr-only">NID যাচাইয়ের ফর্ম</legend>
-            <Input id="profile-nid-number" label="NID নম্বর" labelIcon={<IdCard className="h-4 w-4" />}
-              inputMode="numeric" placeholder="জাতীয় পরিচয়পত্র নম্বর" className="bg-white/70 text-slate-700" />
-            <Input id="profile-nid-birth-date" label="জন্মতারিখ (NID অনুযায়ী)" labelIcon={<CalendarDays className="h-4 w-4" />}
-              type="date" className="bg-white/70 text-slate-700" />
-            <Button type="button" disabled variant="outline" className="justify-self-start gap-2 bg-white">
-              <Send className="h-4 w-4" aria-hidden="true" /> যাচাইয়ের জন্য জমা দিন
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            {verificationData?.support.phone && (
+              <a href={`tel:${verificationData.support.phone}`} className="inline-flex min-h-11 items-center text-sm font-medium text-acs-emerald-900 underline">
+                কার্যালয়ে ফোন করুন
+              </a>
+            )}
+            {verificationData?.support.email && (
+              <a href={`mailto:${verificationData.support.email}`} className="inline-flex min-h-11 items-center text-sm font-medium text-acs-emerald-900 underline">
+                কার্যালয়ে ইমেইল করুন
+              </a>
+            )}
+            <Button type="button" onClick={verification.reload} variant="outline" className="bg-white" isLoading={verification.loading}>
+              অবস্থা হালনাগাদ করুন
             </Button>
-          </fieldset>
+          </div>
+        )}
+        {member.status === "PENDING" && accountStatus === "ACTIVE" && (
+          <Button type="button" onClick={onActivated} className="mt-3">
+            সদস্য ড্যাশবোর্ড খুলুন
+          </Button>
+        )}
+        {!editable && verification.failed && (
+          <Button type="button" onClick={verification.reload} variant="outline" className="mt-3">
+            আবার চেষ্টা করুন
+          </Button>
         )}
       </section>
 
@@ -143,7 +167,7 @@ export function MemberProfile({
           <h3 id="member-details-heading" className="flex items-center gap-2 text-xl text-acs-emerald-950">
             <UserRound className="h-5 w-5" aria-hidden="true" /> ব্যক্তিগত তথ্য
           </h3>
-          {editable && <p className="mt-2 text-sm text-slate-700">NID যাচাইয়ের আগে আপনার নাম ও জন্মতারিখ পরিবর্তন করতে পারবেন।</p>}
+          {editable && <p className="mt-2 text-sm text-slate-700">সদস্যপদ সক্রিয় হওয়ার আগে আপনার নাম ও জন্মতারিখ পরিবর্তন করতে পারবেন।</p>}
           <form onSubmit={editable ? saveDetails : (event) => event.preventDefault()} className="mt-4 space-y-3">
             <Input id="profile-name" label="পুরো নাম" labelIcon={<UserRound className="h-4 w-4" />}
               autoComplete="name" required maxLength={120} value={editable ? fullName : member.fullName}

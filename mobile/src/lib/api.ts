@@ -3,37 +3,79 @@ import { Platform } from "react-native";
 
 const TOKEN_KEY = "acs_member_token";
 const SAVED_PHONE_KEY = "acs_saved_phone";
+const LOGOUT_KEY = "acs_pending_logout";
 
 const defaultHost = Platform.OS === "android" ? "http://10.0.2.2:3000" : "http://127.0.0.1:3000";
 export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || defaultHost).replace(/\/+$/, "");
 
-let onUnauthorizedHandler: (() => void) | null = null;
+let onUnauthorizedHandler: ((token: string) => void) | null = null;
+let tokenWrites = Promise.resolve();
+let logoutRequest: Promise<void> | null = null;
 
-export function setUnauthorizedHandler(handler: (() => void) | null) {
+export function setUnauthorizedHandler(handler: ((token: string) => void) | null) {
   onUnauthorizedHandler = handler;
 }
 
-export async function getStoredToken(): Promise<string | null> {
+function readToken(key: string) {
   if (Platform.OS === "web") {
-    return typeof localStorage !== "undefined" ? localStorage.getItem(TOKEN_KEY) : null;
+    return Promise.resolve(typeof localStorage !== "undefined" ? localStorage.getItem(key) : null);
   }
-  return SecureStore.getItemAsync(TOKEN_KEY);
+  return SecureStore.getItemAsync(key);
 }
 
-export async function setStoredToken(token: string): Promise<void> {
+async function writeToken(key: string, token: string | null) {
   if (Platform.OS === "web") {
-    if (typeof localStorage !== "undefined") localStorage.setItem(TOKEN_KEY, token);
+    if (typeof localStorage === "undefined") return;
+    if (token) localStorage.setItem(key, token);
+    else localStorage.removeItem(key);
     return;
   }
-  await SecureStore.setItemAsync(TOKEN_KEY, token);
+  if (token) await SecureStore.setItemAsync(key, token);
+  else await SecureStore.deleteItemAsync(key);
 }
 
-export async function clearStoredToken(): Promise<void> {
-  if (Platform.OS === "web") {
-    if (typeof localStorage !== "undefined") localStorage.removeItem(TOKEN_KEY);
-    return;
+function queueTokenWrite(operation: () => Promise<void>) {
+  const written = tokenWrites.then(operation);
+  tokenWrites = written.catch(() => undefined);
+  return written;
+}
+
+export async function getStoredToken() {
+  await tokenWrites;
+  return readToken(TOKEN_KEY);
+}
+
+export function setStoredToken(token: string) {
+  return queueTokenWrite(() => writeToken(TOKEN_KEY, token));
+}
+
+function clearStoredToken(token: string) {
+  return queueTokenWrite(async () => {
+    if (await readToken(TOKEN_KEY) === token) await writeToken(TOKEN_KEY, null);
+  });
+}
+
+export function flushPendingLogout() {
+  if (!logoutRequest) {
+    logoutRequest = (async () => {
+      await tokenWrites;
+      const token = await readToken(LOGOUT_KEY);
+      if (!token) return;
+      await apiRequest("/api/v1/auth/logout", { method: "POST", token, skipAuthRedirect: true });
+      await queueTokenWrite(async () => {
+        if (await readToken(LOGOUT_KEY) === token) await writeToken(LOGOUT_KEY, null);
+      });
+    })().catch(() => undefined).finally(() => { logoutRequest = null; });
   }
-  await SecureStore.deleteItemAsync(TOKEN_KEY);
+  return logoutRequest;
+}
+
+export async function signOutStoredSession(token: string) {
+  await queueTokenWrite(async () => {
+    if (await readToken(TOKEN_KEY) === token) await writeToken(TOKEN_KEY, null);
+    await writeToken(LOGOUT_KEY, token);
+  });
+  void flushPendingLogout();
 }
 
 export async function getSavedPhone(): Promise<string | null> {
@@ -87,17 +129,24 @@ export async function apiRequest<T>(
     body = JSON.stringify(options.body);
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: options.method ?? "GET",
-    headers,
-    body,
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), options.formData ? 45_000 : 15_000);
+  let response: Response;
+  let data: unknown;
+  try {
+    response = await fetch(API_BASE_URL + path, {
+      method: options.method ?? "GET", headers, body, signal: controller.signal,
+    });
+    data = await response.json().catch(() => null);
+  } catch {
+    throw new ApiError("সার্ভারের সাথে সংযোগ করা যাচ্ছে না। আবার চেষ্টা করুন।", 0);
+  } finally {
+    clearTimeout(timeout);
+  }
 
-  const data = await response.json().catch(() => null);
-
-  if (response.status === 401 && !options.skipAuthRedirect) {
-    await clearStoredToken();
-    onUnauthorizedHandler?.();
+  if (response.status === 401 && token && !options.skipAuthRedirect) {
+    await clearStoredToken(token).catch(() => undefined);
+    onUnauthorizedHandler?.(token);
   }
 
   if (!response.ok) {

@@ -107,8 +107,8 @@ export default function ApplyPage() {
       return;
     }
 
-    if (!formData.password || formData.password.length < 6) {
-      setError("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
+    if (!formData.password || formData.password.trim().length < 8) {
+      setError("পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।");
       return;
     }
 
@@ -313,7 +313,7 @@ export default function ApplyPage() {
                     type={showPassword ? "text" : "password"}
                     autoComplete="new-password"
                     className="pr-14"
-                    placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
+                    placeholder="কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     leftIcon={<Lock className="w-4 h-4" />}

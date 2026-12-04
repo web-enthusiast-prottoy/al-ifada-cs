@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/lib/auth";
+import { allowsWebOrigin, getAuthenticatedUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { qardOptions } from "@/lib/qard";
+import { getPortalSettings } from "@/lib/portal-settings";
+import { changedReceivingFields, readReceivingAccounts, receivingAccountFields } from "@/lib/receiving-accounts";
 
 export async function PATCH(request: Request) {
   try {
+    if (!allowsWebOrigin(request)) return NextResponse.json({ error: "এই অনুরোধটি অনুমোদিত নয়।" }, { status: 403 });
     const user = await getAuthenticatedUser(request);
     if (user?.role !== "ADMIN" || user.status !== "ACTIVE") {
       return NextResponse.json({ error: "কেবল সক্রিয় অ্যাডমিন এই সেটিংস পরিবর্তন করতে পারবেন।" }, { status: 403 });
@@ -12,19 +15,8 @@ export async function PATCH(request: Request) {
     const form = await request.formData().catch(() => null);
     if (!form) return NextResponse.json({ error: "সেটিংসের তথ্য সঠিকভাবে দিন।" }, { status: 400 });
     const field = (name: string) => String(form.get(name) ?? "").trim();
-    const accounts = {
-      bkashNumber: field("bkashNumber"),
-      nagadNumber: field("nagadNumber"),
-      rocketNumber: field("rocketNumber"),
-      bankName: field("bankName"),
-      bankAccountName: field("bankAccountName"),
-      bankAccountNumber: field("bankAccountNumber"),
-      bankBranch: field("bankBranch"),
-      bankRoutingNumber: field("bankRoutingNumber"),
-    };
-    const bankFields = [accounts.bankName, accounts.bankAccountName, accounts.bankAccountNumber];
-    if (Object.values(accounts).some((value) => value.length > 120)
-      || (bankFields.some(Boolean) && !bankFields.every(Boolean))) {
+    const accounts = readReceivingAccounts(Object.fromEntries(receivingAccountFields.map(([name]) => [name, form.get(name)])));
+    if (!accounts) {
       return NextResponse.json({ error: "ব্যাংকের নাম, অ্যাকাউন্টের নাম এবং অ্যাকাউন্ট নম্বর একসঙ্গে দিন।" }, { status: 400 });
     }
     const installmentStartDay = Number(field("installmentStartDay"));
@@ -49,15 +41,40 @@ export async function PATCH(request: Request) {
     if (!field("revision") || !Number.isSafeInteger(revision) || revision < 0) {
       return NextResponse.json({ error: "পাতাটি রিফ্রেশ করে আবার চেষ্টা করুন।" }, { status: 400 });
     }
-    const update = await prisma.portalSettings.updateMany({
-      where: { id: 1, revision },
-      data: { ...accounts, ...qard, installmentStartDay, installmentEndDay, revision: { increment: 1 } },
+    await getPortalSettings();
+    const result = await prisma.$transaction(async (tx) => {
+      const current = await tx.portalSettings.findUniqueOrThrow({ where: { id: 1 } });
+      if (current.revision !== revision) return "stale";
+      const fields = changedReceivingFields(current, accounts);
+      if (fields.length && await tx.receivingAccountChange.findFirst({
+        where: { expectedRevision: current.receivingRevision, status: "PENDING" }, select: { id: true },
+      })) return "pending";
+
+      const update = await tx.portalSettings.updateMany({
+        where: { id: 1, revision },
+        data: { ...qard, installmentStartDay, installmentEndDay, revision: { increment: 1 } },
+      });
+      if (!update.count) return "stale";
+      if (!fields.length) return "saved";
+      const proposal = await tx.receivingAccountChange.create({
+        data: { requestedById: user.id, expectedRevision: current.receivingRevision, proposedAccounts: accounts },
+        select: { id: true },
+      });
+      await tx.auditEvent.create({
+        data: { actorId: user.id, action: "RECEIVING_ACCOUNTS_PROPOSED", targetType: "RECEIVING_ACCOUNT_CHANGE",
+          targetId: proposal.id, details: { fields } },
+      });
+      return "requested";
     });
-    return update.count
-      ? NextResponse.json({ revision: revision + 1 })
-      : NextResponse.json({ error: "সেটিংস অন্য জায়গা থেকে বদলানো হয়েছে। সর্বশেষ তথ্য দেখতে পাতাটি রিফ্রেশ করুন।" }, { status: 409 });
-  } catch (error) {
-    console.error("Portal settings update failed:", error);
+    if (result === "stale") {
+      return NextResponse.json({ error: "সেটিংস অন্য জায়গা থেকে বদলানো হয়েছে। সর্বশেষ তথ্য দেখতে পাতাটি রিফ্রেশ করুন।" }, { status: 409 });
+    }
+    if (result === "pending") {
+      return NextResponse.json({ error: "পেমেন্ট গ্রহণের তথ্যের একটি আবেদন অপেক্ষায় আছে। আগে সেটির সিদ্ধান্ত দিন।" }, { status: 409 });
+    }
+    return NextResponse.json({ revision: revision + 1, receivingApprovalPending: result === "requested" });
+  } catch {
+    console.error("Portal settings update failed");
     return NextResponse.json({ error: "সেটিংস সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।" }, { status: 500 });
   }
 }
