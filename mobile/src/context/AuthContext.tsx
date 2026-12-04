@@ -75,11 +75,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [loadDashboard]);
 
-  useEffect(() => { void restoreSession(); }, [restoreSession]);
+  useEffect(() => {
+    const timer = setTimeout(() => void restoreSession(), 0);
+    return () => clearTimeout(timer);
+  }, [restoreSession]);
 
   const retryStartup = useCallback(() => {
     if (restoring.current) return;
     setBootstrapping(true);
+    setStartupError(false);
     void restoreSession();
   }, [restoreSession]);
 
@@ -101,7 +105,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const data = await apiRequest<{ token: string; user: MemberProfile }>("/api/v1/auth/login", {
       method: "POST", body: { phone: phone.trim(), password, client: "member-app" }, token: null, skipAuthRedirect: true,
     });
-    if (data?.user.role !== "MEMBER" || !data.token) {
+    if (data?.user?.role !== "MEMBER" || !data.token) {
       throw new Error("এই মোবাইল অ্যাপ শুধুমাত্র সদস্যদের জন্য। প্রশাসনিক কাজের জন্য ওয়েবসাইট ব্যবহার করুন।");
     }
     await setSession(data.token);
@@ -117,8 +121,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     const session = activeToken.current;
-    if (session) await signOutStoredSession(session);
-    resetSession();
+    try {
+      if (session) await signOutStoredSession(session);
+    } catch {
+      if (session) {
+        void apiRequest("/api/v1/auth/logout", { method: "POST", token: session, skipAuthRedirect: true })
+          .catch(() => undefined);
+      }
+    } finally {
+      resetSession();
+    }
   }, [resetSession]);
 
   const refreshDashboard = useCallback(async () => {

@@ -4,9 +4,12 @@ import { allowsWebOrigin, clearSessionCookie, revokeSession } from "@/lib/auth";
 export async function POST(request: Request) {
   if (!allowsWebOrigin(request)) return NextResponse.json({ error: "এই অনুরোধটি অনুমোদিত নয়।" }, { status: 403 });
   try {
-    await revokeSession(request);
-    const response = NextResponse.json({ success: true, message: "লগআউট সফল হয়েছে।" });
-    clearSessionCookie(response);
+    const clearCookie = await revokeSession(request);
+    const response = NextResponse.json(
+      { success: true, message: "লগআউট সফল হয়েছে।" },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+    if (clearCookie) clearSessionCookie(response);
     return response;
   } catch {
     console.error("Session revocation failed");

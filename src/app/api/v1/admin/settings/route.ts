@@ -15,7 +15,7 @@ export async function PATCH(request: Request) {
     const form = await request.formData().catch(() => null);
     if (!form) return NextResponse.json({ error: "সেটিংসের তথ্য সঠিকভাবে দিন।" }, { status: 400 });
     const field = (name: string) => String(form.get(name) ?? "").trim();
-    const accounts = readReceivingAccounts(Object.fromEntries(receivingAccountFields.map(([name]) => [name, form.get(name)])));
+    const accounts = readReceivingAccounts(Object.fromEntries(receivingAccountFields.map(([name]) => [name, form.get(name)])), false);
     if (!accounts) {
       return NextResponse.json({ error: "ব্যাংকের নাম, অ্যাকাউন্টের নাম এবং অ্যাকাউন্ট নম্বর একসঙ্গে দিন।" }, { status: 400 });
     }
@@ -46,6 +46,7 @@ export async function PATCH(request: Request) {
       const current = await tx.portalSettings.findUniqueOrThrow({ where: { id: 1 } });
       if (current.revision !== revision) return "stale";
       const fields = changedReceivingFields(current, accounts);
+      if (fields.length && !readReceivingAccounts(accounts)) return "invalid";
       if (fields.length && await tx.receivingAccountChange.findFirst({
         where: { expectedRevision: current.receivingRevision, status: "PENDING" }, select: { id: true },
       })) return "pending";
@@ -66,6 +67,9 @@ export async function PATCH(request: Request) {
       });
       return "requested";
     });
+    if (result === "invalid") {
+      return NextResponse.json({ error: "ব্যাংকের নাম, অ্যাকাউন্টের নাম এবং অ্যাকাউন্ট নম্বর একসঙ্গে দিন।" }, { status: 400 });
+    }
     if (result === "stale") {
       return NextResponse.json({ error: "সেটিংস অন্য জায়গা থেকে বদলানো হয়েছে। সর্বশেষ তথ্য দেখতে পাতাটি রিফ্রেশ করুন।" }, { status: 409 });
     }

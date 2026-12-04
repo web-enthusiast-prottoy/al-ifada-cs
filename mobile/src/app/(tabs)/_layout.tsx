@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from "react-
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/app-text";
 import { FundIcon } from "@/components/fund-icon";
+import { StartupScreen } from "@/components/startup-screen";
 import { useAuth } from "@/context/AuthContext";
 import { colors, fonts } from "@/theme/tokens";
 
@@ -41,7 +42,7 @@ function ReturnsIcon({ focused }: TabIconProps) {
 export default function TabsLayout() {
   const { fontScale } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
-  const { bootstrapping, token, member } = useAuth();
+  const { bootstrapping, startupError, retryStartup, token, member } = useAuth();
 
   if (bootstrapping) {
     return (
@@ -51,6 +52,7 @@ export default function TabsLayout() {
     );
   }
 
+  if (startupError && !member) return <StartupScreen retry={retryStartup} />;
   if (!token || !member) {
     return <Redirect href="/(auth)/login" />;
   }

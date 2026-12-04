@@ -92,6 +92,9 @@ async function getSessionId(request?: Request) {
 export async function revokeSession(request: Request) {
   const id = await getSessionId(request);
   if (id) await prisma.authSession.deleteMany({ where: { id } });
+  if (!request.headers.has("authorization")) return true;
+  const cookie = (await cookies()).get(sessionCookie)?.value;
+  return Boolean(id && cookie && hashToken(cookie) === id);
 }
 
 export async function getAuthenticatedUser(request?: Request) {

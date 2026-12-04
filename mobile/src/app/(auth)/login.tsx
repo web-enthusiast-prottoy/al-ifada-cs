@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useFocusEffect, useRouter } from "expo-router";
+import { openURL } from "expo-linking";
 import { Check, Lock, Smartphone, X } from "lucide-react-native";
 import {
   Keyboard,
@@ -25,15 +26,16 @@ import {
   authStyles,
 } from "@/components/auth-ui";
 import { AppText } from "@/components/app-text";
+import { StartupScreen } from "@/components/startup-screen";
 import { AcsAlert } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
-import { getSavedPhone, setSavedPhone } from "@/lib/api";
+import { API_BASE_URL, getSavedPhone, setSavedPhone } from "@/lib/api";
 import { banglaDigitsToAscii } from "@/lib/format";
 import { colors, fonts } from "@/theme/tokens";
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { login, token, member } = useAuth();
+  const { bootstrapping, startupError, retryStartup, login, token, member } = useAuth();
   const { height } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
   const [phone, setPhone] = useState("");
@@ -92,6 +94,9 @@ export default function LoginScreen() {
       setLoading(false);
     }
   }
+
+  if (bootstrapping) return <StartupScreen />;
+  if (startupError && !member) return <StartupScreen retry={retryStartup} />;
 
   return (
     <SafeAreaView style={authStyles.mask}>
@@ -226,9 +231,12 @@ export default function LoginScreen() {
               সদস্যপদের আবেদনের সময় ব্যবহৃত ১১ সংখ্যার মোবাইল নম্বর ও পাসওয়ার্ড ব্যবহার করুন।
             </AppText>
             <AppText style={authStyles.body}>
-              পাসওয়ার্ড ভুলে গেলে বা অ্যাকাউন্টের সহায়তার জন্য আল-ইফাদা সমবায় কার্যালয়ে যোগাযোগ করুন।
+              পাসওয়ার্ড ভুলে গেলে আল-ইফাদা সমবায় কার্যালয়ের দেওয়া একবার ব্যবহারযোগ্য কোডটি ব্যবহার করুন।
             </AppText>
-            <AuthButton title="বুঝেছি" onPress={() => setHelpOpen(false)}
+            <AuthButton title="অফিসের কোড দিন" onPress={() => {
+              setHelpOpen(false);
+              void openURL(API_BASE_URL + "/login/reset").catch(() => setError("পাসওয়ার্ড পরিবর্তনের পাতা খোলা যায়নি।"));
+            }}
               icon={<Check size={19} color={colors.card} />} />
           </View>
         </SafeAreaView>

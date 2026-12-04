@@ -1,10 +1,10 @@
 import { ActivityIndicator, Image, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText } from "@/components/app-text";
-import { AuthSkyline } from "@/components/auth-ui";
+import { AuthButton, AuthSkyline } from "@/components/auth-ui";
 import { colors, fonts, spacing, typography } from "@/theme/tokens";
 
-export function StartupScreen({ fontsReady = true }: { fontsReady?: boolean }) {
+export function StartupScreen({ fontsReady = true, retry }: { fontsReady?: boolean; retry?: () => void }) {
   return (
     <SafeAreaView style={styles.screen}>
       <AuthSkyline />
@@ -19,8 +19,15 @@ export function StartupScreen({ fontsReady = true }: { fontsReady?: boolean }) {
           আল-ইফাদা কো-অপারেটিভ সেভিংস
         </AppText>
         <AppText style={[styles.subtitle, fontsReady && styles.subtitleFont]}>Al-Ifada Co-operative Savings</AppText>
-        <ActivityIndicator accessibilityLabel="অ্যাপ চালু হচ্ছে" size="small" color={colors.emerald800}
-          style={styles.spinner} />
+        {retry ? (
+          <View style={styles.retry}>
+            <AppText accessibilityRole="alert" style={styles.retryText}>সদস্যের তথ্য লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</AppText>
+            <AuthButton title="আবার চেষ্টা করুন" onPress={retry} />
+          </View>
+        ) : (
+          <ActivityIndicator accessibilityLabel="অ্যাপ চালু হচ্ছে" size="small" color={colors.emerald800}
+            style={styles.spinner} />
+        )}
       </View>
     </SafeAreaView>
   );
@@ -38,4 +45,6 @@ const styles = StyleSheet.create({
   subtitle: { ...typography.sm, color: colors.emerald800, textAlign: "center", marginTop: spacing.xs },
   subtitleFont: { fontFamily: fonts.english },
   spinner: { marginTop: spacing.xxl },
+  retry: { marginTop: spacing.xl, gap: spacing.md, width: "100%" },
+  retryText: { textAlign: "center", color: colors.emerald950, fontFamily: fonts.body },
 });

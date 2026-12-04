@@ -13,11 +13,11 @@ const limits = {
 async function consume(key: string, limit: number) {
   const [count] = await prisma.$queryRaw<{ attempts: number; expiresAt: Date }[]>`
     INSERT INTO "AuthThrottle" ("key", "attempts", "expiresAt")
-    VALUES (+"key"+String.raw, 1, timezone('UTC', CURRENT_TIMESTAMP) + INTERVAL '15 minutes')
+    VALUES (${key}, 1, timezone('UTC', CURRENT_TIMESTAMP) + INTERVAL '15 minutes')
     ON CONFLICT ("key") DO UPDATE
     SET "attempts" = CASE
           WHEN "AuthThrottle"."expiresAt" <= timezone('UTC', CURRENT_TIMESTAMP) THEN 1
-          ELSE LEAST("AuthThrottle"."attempts" + 1, +"limit"+String.raw + 1)
+          ELSE LEAST("AuthThrottle"."attempts" + 1, ${limit} + 1)
         END,
         "expiresAt" = CASE
           WHEN "AuthThrottle"."expiresAt" <= timezone('UTC', CURRENT_TIMESTAMP) THEN EXCLUDED."expiresAt"

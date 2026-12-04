@@ -20,10 +20,11 @@ let app;
 let port;
 
 async function api(path, { token, body, method = body ? "POST" : "GET" } = {}) {
+  const multipart = body instanceof FormData;
   const response = await fetch("http://127.0.0.1:" + port + "/api/v1" + path, {
     method,
-    headers: { ...(body && { "Content-Type": "application/json" }), ...(token && { Authorization: "Bearer " + token }) },
-    body: body ? JSON.stringify(body) : undefined,
+    headers: { ...(body && !multipart && { "Content-Type": "application/json" }), ...(token && { Authorization: "Bearer " + token }) },
+    body: multipart ? body : body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(15000),
   });
   return { status: response.status, data: await response.json() };
@@ -90,7 +91,7 @@ try {
   port = socket.address().port;
   await new Promise((resolve, reject) => socket.close((error) => error ? reject(error) : resolve()));
   app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)], {
-    env: { ...process.env, ACS_TOTP_KEY: randomBytes(32).toString("hex"), ACS_ASSISTED_VERIFICATION_ENABLED: "true" },
+    env: { ...process.env, JWT_SECRET: randomBytes(32).toString("hex"), ACS_TOTP_KEY: randomBytes(32).toString("hex"), ACS_ASSISTED_VERIFICATION_ENABLED: "true" },
     stdio: "inherit",
   });
   for (let tries = 0; tries < 60; tries++) {
@@ -120,11 +121,38 @@ try {
   for (const member of [savings, investorA, investorB]) await activate(member, operator);
   console.log("PASS assisted activation and staff MFA");
 
-  const submit = async (member) => (await expect("/member/payments", 201, { token: member.token, body: deposit })).payment;
+  const receivingAccount = "01700000006";
+  const priorSettings = await db.portalSettings.findUnique({ where: { id: 1 } });
+  const form = new FormData();
+  for (const [field, value] of Object.entries({
+    bkashNumber: receivingAccount, nagadNumber: "", rocketNumber: "", bankName: "", bankAccountName: "",
+    bankAccountNumber: "", bankBranch: "", bankRoutingNumber: "", installmentStartDay: "1", installmentEndDay: "10",
+    qardReasons: "", qardOfficeDocuments: "", qardRepaymentMonths: "", revision: String(priorSettings?.revision ?? 0),
+  })) form.set(field, value);
+  const savedSettings = await expect("/admin/settings", 200, { token: operator, method: "PATCH", body: form });
+  assert.equal(savedSettings.receivingApprovalPending, true);
+  const pending = await db.receivingAccountChange.findFirstOrThrow({ where: { status: "PENDING" } });
+  assert.equal((await expect("/member/payments", 200, { token: savings.token })).receivingAccounts.BKASH, undefined);
+  const settingsDecision = "/admin/settings/receiving-accounts/" + pending.id;
+  const settingsApproval = { decision: "APPROVED" };
+  await expect(settingsDecision, 403, { token: operator, body: settingsApproval });
+  await expect(settingsDecision, 200, { token: checker, body: settingsApproval });
+  const receiving = await expect("/member/payments", 200, { token: savings.token });
+  assert.equal(receiving.receivingAccounts.BKASH[0].value, receivingAccount);
+  assert.equal(receiving.receivingAccountRevision, pending.expectedRevision + 1);
+  assert.equal(await db.auditEvent.count({ where: { targetId: pending.id, targetType: "RECEIVING_ACCOUNT_CHANGE" } }), 2);
+  await expect("/member/payments", 409, {
+    token: savings.token, body: { ...deposit, receivingAccountRevision: pending.expectedRevision },
+  });
+  console.log("PASS independent receiving-account approval and stale revision rejection");
+
+  const submit = async (member) => (await expect("/member/payments", 201, {
+    token: member.token, body: { ...deposit, receivingAccountRevision: receiving.receivingAccountRevision },
+  })).payment;
   const payment = await submit(savings);
   const competing = await submit(investorA);
   const verify = (id) => "/admin/payments/" + id + "/verify";
-  const evidence = { statementReference: deposit.transactionId, statementAmount: deposit.amount, statementDate, receivingAccount: "01700000006" };
+  const evidence = { statementReference: deposit.transactionId, statementAmount: deposit.amount, statementDate, receivingAccount };
   await expect(verify(payment.id), 403, { token: savings.token, body: evidence });
   await expect(verify(payment.id), 200, { token: operator, body: evidence });
   await expect(verify(competing.id), 409, { token: checker, body: evidence });

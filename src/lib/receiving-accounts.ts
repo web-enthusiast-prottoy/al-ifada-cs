@@ -11,7 +11,7 @@ export const receivingAccountFields = [...mobileAccountFields, ...bankAccountFie
 type ReceivingAccountField = (typeof receivingAccountFields)[number][0];
 type ReceivingAccounts = Record<ReceivingAccountField, string>;
 
-export function readReceivingAccounts(input: unknown) {
+export function readReceivingAccounts(input: unknown, requireComplete = true) {
   if (!input || typeof input !== "object") return null;
   const record = input as Record<string, unknown>;
   const result = {} as ReceivingAccounts;
@@ -21,7 +21,7 @@ export function readReceivingAccounts(input: unknown) {
     result[key] = value.trim();
   }
   const bankComplete = result.bankName && result.bankAccountName && result.bankAccountNumber;
-  if (!bankComplete && bankAccountFields.some(([key]) => result[key])) return null;
+  if (requireComplete && !bankComplete && bankAccountFields.some(([key]) => result[key])) return null;
   return result;
 }
 
